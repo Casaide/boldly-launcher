@@ -31,6 +31,9 @@
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <!-- Routines with start: every are booked again after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Videos: the phone's own videos, read from the media store, never changed. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
@@ -127,6 +130,29 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Videos: every video on the phone, in its own icon and task. -->
+        <activity
+            android:name=".VideosActivity"
+            android:exported="true"
+            android:label="Videos"
+            android:icon="@mipmap/ic_videos"
+            android:taskAffinity="casa.cassidy.boldly.videos"
+            android:screenOrientation="portrait"
+            android:theme="@style/Home">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The player: full screen, turns with the video, keeps playing through a rotation. -->
+        <activity
+            android:name=".PlayerActivity"
+            android:exported="false"
+            android:taskAffinity="casa.cassidy.boldly.videos"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Player" />
 
         <!-- A full-screen view made of files (apps/<name>/app.json), such as the scanner. -->
         <activity
