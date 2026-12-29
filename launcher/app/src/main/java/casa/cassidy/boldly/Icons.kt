@@ -38,11 +38,19 @@ class Icons(private val pm: PackageManager) {
         })
         val glyph = glyph(pkg, icon, size)
         if (glyph == null) return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
-        // The glyph is drawn for the square tile; the circle needs it smaller.
-        val (dx, dy) = centred(glyph)
+        // Sized by the logo's own visible shape, not its artwork's padding, so
+        // every brand reads at a glance: equal weight (the same area for a
+        // square N as for a wordmark), never wider or taller than fits inside
+        // the ring.
+        // Small or faint outlying bits (a flash dot, fading waves) barely
+        // count: the box holds the logo's weight, not its last pixel. Every
+        // part of it still stays inside the ring.
+        val box = weighed(glyph) ?: return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
+        val k = minOf(WEIGHT * size / sqrt(box.w * box.h), REACH * size / maxOf(box.w, box.h), INSIDE * size / box.reach)
         canvas.save()
-        canvas.scale(CIRCLE_GLYPH, CIRCLE_GLYPH, size / 2f, size / 2f)
-        canvas.drawBitmap(glyph, dx, dy, tint(colour))
+        canvas.translate(size / 2f, size / 2f)
+        canvas.scale(k, k)
+        canvas.drawBitmap(glyph, -box.cx, -box.cy, tint(colour))
         canvas.restore()
         return bitmap
     }
@@ -267,28 +275,41 @@ class Icons(private val pm: PackageManager) {
         return ok
     }
 
-    // How far to move a glyph so its drawn part sits in the middle of the
-    // tile: an app's artwork is often off centre in its own layer, and a
-    // lifted logo is wherever it was on the full icon.
-    private fun centred(b: Bitmap): Pair<Float, Float> {
-        val w = b.width
-        val px = IntArray(w * b.height)
-        b.getPixels(px, 0, w, 0, 0, w, b.height)
-        var left = w
-        var right = -1
-        var top = b.height
-        var bottom = -1
+    // Where a logo's weight sits: the middle and size of the box holding all
+    // but TRIM of its ink on each side, and how far its farthest drawn pixel
+    // is from that middle. Null when nothing shows.
+    class Weighed(val cx: Float, val cy: Float, val w: Float, val h: Float, val reach: Float)
+
+    private fun weighed(b: Bitmap): Weighed? {
+        val w = b.width; val hgt = b.height
+        val px = IntArray(w * hgt)
+        b.getPixels(px, 0, w, 0, 0, w, hgt)
+        val cols = LongArray(w); val rows = LongArray(hgt)
+        var total = 0L
+        for (i in px.indices) {
+            val a = Color.alpha(px[i]).toLong()
+            if (a < 40) continue
+            cols[i % w] += a; rows[i / w] += a; total += a
+        }
+        if (total == 0L) return null
+        fun span(m: LongArray): Pair<Float, Float> {
+            val cut = total * TRIM
+            var acc = 0L; var lo = 0
+            while (lo < m.size - 1 && acc + m[lo] < cut) { acc += m[lo]; lo++ }
+            acc = 0L; var hi = m.size - 1
+            while (hi > lo && acc + m[hi] < cut) { acc += m[hi]; hi-- }
+            return lo.toFloat() to (hi + 1).toFloat()
+        }
+        val (l, r) = span(cols); val (t, bt) = span(rows)
+        val cx = (l + r) / 2; val cy = (t + bt) / 2
+        var far = 0f
         for (i in px.indices) {
             if (Color.alpha(px[i]) < 40) continue
-            val x = i % w
-            val y = i / w
-            if (x < left) left = x
-            if (x > right) right = x
-            if (y < top) top = y
-            if (y > bottom) bottom = y
+            val dx = kotlin.math.abs(i % w + 0.5f - cx); val dy = kotlin.math.abs(i / w + 0.5f - cy)
+            val d = sqrt(dx * dx + dy * dy)
+            if (d > far) far = d
         }
-        if (right < 0) return 0f to 0f
-        return (w - 1 - right - left) / 2f to (b.height - 1 - bottom - top) / 2f
+        return Weighed(cx, cy, maxOf(r - l, 1f), maxOf(bt - t, 1f), maxOf(far, 1f))
     }
 
     private fun bucket(c: Int) = (Color.red(c) shr 4 shl 8) or (Color.green(c) shr 4 shl 4) or (Color.blue(c) shr 4)
@@ -326,7 +347,7 @@ class Icons(private val pm: PackageManager) {
 
     companion object {
         // Bump when the drawing changes, so cached icons are redrawn.
-        const val STYLE = 6
+        const val STYLE = 8
         // Most edge colours treated as background, for gradients.
         const val BACKGROUNDS = 12
         // Largest share of the tile a glyph may cover. A logo disc inside the
@@ -348,6 +369,13 @@ class Icons(private val pm: PackageManager) {
         val NEUTRAL = Color.parseColor("#3a4052")
         val NIGHT_NEUTRAL = Color.parseColor("#D5DBEA")
         val NIGHT_FILL = Color.parseColor("#1C2547")
-        const val CIRCLE_GLYPH = 0.62f
+        // A logo's area as a share of the circle (its square root), and the
+        // most its longest side may take.
+        const val WEIGHT = 0.50f
+        const val REACH = 0.64f
+        // Share of a logo's ink left out on each side when finding its box,
+        // and how far from the middle any part may reach (the ring is at 0.48).
+        const val TRIM = 0.03f
+        const val INSIDE = 0.43f
     }
 }

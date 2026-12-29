@@ -112,6 +112,8 @@ if [ ! -d out/vim ]; then
     syntax/gitrebase.vim syntax/gitconfig.vim syntax/conf.vim syntax/yaml.vim syntax/toml.vim syntax/make.vim syntax/kotlin.vim \
     syntax/rust.vim syntax/lua.vim ftplugin/gitcommit.vim ftplugin/sh.vim ftplugin/vim.vim "$HERE/out/vim/")
 fi
+# Ours: CUE (vim has none) and Boldly's colours. Copied every build, so edits land.
+cp -r "$HERE/vim/." "$HERE/out/vim/"
 
 for l in git:COPYING vim:LICENSE ncurses:COPYING zlib:LICENSE curl:COPYING mbedtls:LICENSE; do
   cp "$SRC/${l%%:*}/${l#*:}" "out/licences/${l%%:*}.txt"

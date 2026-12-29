@@ -111,7 +111,7 @@ class AppStore(private val context: Context) {
         val users = context.getSystemService(UserManager::class.java).userProfiles
         val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
         return users.flatMap { user ->
-            launcher.getActivityList(null, user).filter { it.componentName.packageName != context.packageName || it.componentName.className == VideosActivity::class.java.name }.map {
+            launcher.getActivityList(null, user).filter { it.componentName.packageName != context.packageName }.map {
                 App(it.componentName.packageName, it.componentName.className, it.label.toString().trim(), user,
                     runCatching { context.packageManager.getPackageInfo(it.componentName.packageName, 0).longVersionCode }.getOrDefault(0))
             }

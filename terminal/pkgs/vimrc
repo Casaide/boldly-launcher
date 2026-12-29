@@ -5,6 +5,10 @@ set wrap linebreak breakindent display=lastline scrolloff=3
 set tabstop=2 shiftwidth=2 softtabstop=2 expandtab
 set showmode ruler
 set mouse=a ttymouse=sgr
+" Boldly's code colours, in true colour; Terminal says light or dark in COLORFGBG.
+set termguicolors
+let &background = $COLORFGBG =~# ';0$' ? 'dark' : 'light'
+silent! colorscheme boldly
 " The title tells Terminal the mode, so the right keys show.
 set title titlestring=vim\ %{mode()} titleold=
 augroup boldly

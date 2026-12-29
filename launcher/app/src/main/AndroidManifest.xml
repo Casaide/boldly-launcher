@@ -31,9 +31,6 @@
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <!-- Routines with start: every are booked again after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Videos: the phone's own videos, read from the media store, never changed. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
@@ -76,6 +73,7 @@
         android:label="Boldly"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
         android:largeHeap="false"
         android:theme="@style/Home">
@@ -131,26 +129,20 @@
             </intent-filter>
         </service>
 
-        <!-- Videos: every video on the phone, in its own icon and task. -->
+        <!-- Linking to a Jellyfin server: its address and sign-in stay on the phone. -->
         <activity
-            android:name=".VideosActivity"
-            android:exported="true"
-            android:label="Videos"
-            android:icon="@mipmap/ic_videos"
-            android:taskAffinity="casa.cassidy.boldly.videos"
+            android:name=".MediaLinkActivity"
+            android:exported="false"
+            android:taskAffinity="casa.cassidy.boldly.player"
             android:screenOrientation="portrait"
-            android:theme="@style/Home">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Home" />
 
         <!-- The player: full screen, turns with the video, keeps playing through a rotation. -->
         <activity
             android:name=".PlayerActivity"
             android:exported="false"
-            android:taskAffinity="casa.cassidy.boldly.videos"
+            android:taskAffinity="casa.cassidy.boldly.player"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Player" />
 
