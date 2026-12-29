@@ -73,6 +73,7 @@
         android:label="Boldly"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
         android:largeHeap="false"
         android:theme="@style/Home">
