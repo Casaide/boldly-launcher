@@ -139,6 +139,9 @@ class Jellyfin private constructor(private val context: Context) {
     }
 
     private fun plain(e: Exception): String = when (e) {
+        // The lookup itself refused: Android or a VPN keeps Boldly off the network.
+        is java.net.UnknownHostException if generateSequence(e as Throwable) { it.cause }.any { it.message?.contains("ECONNREFUSED") == true || it.message?.contains("EACCES") == true } ->
+            "The phone isn't letting Boldly use the network. In Tailscale's split tunnelling, include Boldly (or all apps), and check Boldly's network access in Android's settings."
         is java.net.UnknownHostException -> "The phone can't find that name. Is Tailscale connected, with MagicDNS on? Check the spelling too."
         is java.net.SocketTimeoutException -> "The server didn't answer in time. Is it on, and is Tailscale connected on both?"
         is java.net.ConnectException, is java.net.NoRouteToHostException -> "Nothing answered at that address. Is Jellyfin running there, and is the port right?"
