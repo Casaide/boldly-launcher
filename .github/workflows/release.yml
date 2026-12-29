@@ -1,0 +1,42 @@
+name: Release
+# Like Ekho's release flow, for builds made elsewhere (Boldly's source is private).
+# Push an orphan branch incoming/<tag> holding one APK and notes.md ("What's new").
+# <tag> is boldly-<versionName> or terminal-<versionName>. This makes release <tag>
+# on main with that APK, then deletes the branch. incoming/probe only checks Actions runs.
+on:
+  push:
+    branches: ['incoming/**']
+permissions: {}
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Release with APK
+    # Creates the release and its tag, and deletes the incoming branch.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release
+        run: |
+          set -e
+          tag=${BRANCH#incoming/}
+          if [ "$tag" != probe ]; then
+            case $tag in
+              boldly-*) title="Boldly ${tag#boldly-}" ;;
+              terminal-*) title="Boldly Terminal ${tag#terminal-}" ;;
+              *) echo "Unknown tag $tag"; exit 1 ;;
+            esac
+            set -- *.apk
+            [ $# = 1 ] && [ -f "$1" ] || { echo "Need exactly one APK"; exit 1; }
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target main \
+              --title "$title" --notes-file notes.md "$1" $(ls *.tar.* build.sh 2>/dev/null || true)
+          fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
