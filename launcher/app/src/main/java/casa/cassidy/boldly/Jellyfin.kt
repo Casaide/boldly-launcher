@@ -105,23 +105,47 @@ class Jellyfin private constructor(private val context: Context) {
     private fun call(base: String, method: String, path: String, token: String?, body: JSONObject? = null): String {
         val c = try { URL(base + path).openConnection() as HttpURLConnection } catch (e: Exception) { throw Problem("That server address doesn't look right") }
         try {
-            c.requestMethod = method; c.connectTimeout = 8000; c.readTimeout = 20000
+            // The first connection over Tailscale can take a while to set up.
+        c.requestMethod = method; c.connectTimeout = 15000; c.readTimeout = 20000
             c.setRequestProperty("Authorization", header(token)); c.setRequestProperty("Accept", "application/json")
             if (body != null) {
                 c.doOutput = true; c.setRequestProperty("Content-Type", "application/json")
                 c.outputStream.use { it.write(body.toString().toByteArray()) }
             }
-            val code = try { c.responseCode } catch (e: Exception) { throw Problem("Can't reach your Jellyfin. Is the phone on Tailscale or at home?") }
+            val code = try { c.responseCode } catch (e: Exception) { throw Problem(why(e)) }
             if (code == 401 || code == 403) {
                 if (token != null && token == account?.token) { account = null; prefs.edit().remove("account").apply() }
                 throw Problem(if (token == null) "Jellyfin said no to that name and password" else "Jellyfin signed this phone out. Open Videos and link again")
             }
+            if (code !in 200..299) lastDetail = "HTTP $code ${c.responseMessage.orEmpty()} for ${path.substringBefore('?')}"
             if (code == 404) throw Problem("Jellyfin doesn't have that")
             if (code !in 200..299) throw Problem("Jellyfin couldn't do that just now")
             return c.inputStream.use { String(it.readBytes()) }
         } catch (e: Problem) { throw e }
-        catch (e: Exception) { throw Problem("Can't reach your Jellyfin. Is the phone on Tailscale or at home?") }
+        catch (e: Exception) { throw Problem(why(e)) }
         finally { c.disconnect() }
+    }
+
+    // The last failure exactly as Android gave it, for the Link screen's
+    // Copy details only: it can name the server, so it never goes into a
+    // result, an error or the log.
+    @Volatile var lastDetail = ""
+        private set
+
+    // Which step failed, in words, with what to try next. Never the address itself.
+    private fun why(e: Exception): String {
+        lastDetail = generateSequence(e as Throwable) { it.cause }.take(4).joinToString("\ncaused by ") { "${it.javaClass.name}: ${it.message}" }
+        return plain(e)
+    }
+
+    private fun plain(e: Exception): String = when (e) {
+        is java.net.UnknownHostException -> "The phone can't find that name. Is Tailscale connected, with MagicDNS on? Check the spelling too."
+        is java.net.SocketTimeoutException -> "The server didn't answer in time. Is it on, and is Tailscale connected on both?"
+        is java.net.ConnectException, is java.net.NoRouteToHostException -> "Nothing answered at that address. Is Jellyfin running there, and is the port right?"
+        is javax.net.ssl.SSLHandshakeException, is java.security.cert.CertificateException -> "The server's certificate wasn't accepted. Try http:// with the port instead, or check the name matches the certificate."
+        is javax.net.ssl.SSLException -> "The secure connection failed. If the address has a port, try http:// instead of https://."
+        is SecurityException -> "Android won't let Boldly use the network. Check Boldly's Network permission in Android's settings."
+        else -> "Can't reach your Jellyfin (${e.javaClass.simpleName}). Is the phone on Tailscale or at home?"
     }
 
     private fun get(path: String): String { val a = need(); return call(a.url, "GET", path, a.token) }
@@ -163,13 +187,26 @@ class Jellyfin private constructor(private val context: Context) {
     // The server's own name, and whether it takes Quick Connect codes. Needs no account.
     fun find(typed: String): Server {
         var first: Problem? = null
+        val tried = StringBuilder()
         for (b in guesses(typed)) {
-            val info = try { JSONObject(call(b, "GET", "/System/Info/Public", null)) }
-                catch (e: Problem) { if (first == null) first = e; continue } catch (e: Exception) { continue }
-            if (!info.has("Id") && !info.has("ServerName")) continue
+            lastDetail = ""
+            val text = try { call(b, "GET", "/System/Info/Public", null) }
+                catch (e: Problem) {
+                    // Something answered, but not as Jellyfin does.
+                    val p = if (e.message == "Jellyfin doesn't have that" || e.message == "Jellyfin couldn't do that just now") Problem("Something answers at that address, but it isn't Jellyfin. Check the address.") else e
+                    if (first == null) first = p
+                    tried.append(b).append("\n  ").append(lastDetail.ifEmpty { p.message }).append('\n'); continue
+                }
+            val info = runCatching { JSONObject(text) }.getOrNull()
+            if (info == null) lastDetail = "Not JSON: " + text.take(160)
+            if (info == null || (!info.has("Id") && !info.has("ServerName"))) {
+                if (first == null) first = Problem("Something answers at that address, but it isn't Jellyfin. Check the address.")
+                tried.append(b).append("\n  ").append(lastDetail.ifEmpty { "answered without a Jellyfin id" }).append('\n'); continue
+            }
             val quick = runCatching { call(b, "GET", "/QuickConnect/Enabled", null).trim() == "true" }.getOrDefault(false)
             return Server(b, info.optString("ServerName", "Jellyfin"), quick)
         }
+        lastDetail = tried.toString().trim()
         throw first ?: Problem("That isn't a Jellyfin server")
     }
 
