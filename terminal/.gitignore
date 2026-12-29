@@ -3,3 +3,6 @@ local.properties
 app/src/main/assets/pkgs/
 app/src/main/assets/packages/
 /out/
+.gradle/
+build/
+app/build/
