@@ -1,8 +1,8 @@
 name: Release
-# Like Ekho's release flow, for builds made elsewhere (Boldly's source is private).
-# Push an orphan branch incoming/<tag> holding one APK and notes.md ("What's new").
+# Like Ekho's release flow, for APKs built and signed elsewhere.
+# Push a branch from main, incoming/<tag>, holding one APK and notes.md ("What's new").
 # <tag> is boldly-<versionName> or terminal-<versionName>. This makes release <tag>
-# on main with that APK, then deletes the branch. incoming/probe only checks Actions runs.
+# on main with that APK, then deletes the branch. incoming/probe* only checks Actions runs.
 on:
   push:
     branches: ['incoming/**']
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -e
           tag=${BRANCH#incoming/}
-          if [ "$tag" != probe ]; then
+          case $tag in probe*) ;; *)
             case $tag in
               boldly-*) title="Boldly ${tag#boldly-}" ;;
               terminal-*) title="Boldly Terminal ${tag#terminal-}" ;;
@@ -38,6 +38,6 @@ jobs:
             [ $# = 1 ] && [ -f "$1" ] || { echo "Need exactly one APK"; exit 1; }
             out=$(gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target main \
               --title "$title" --notes-file notes.md "$1" $(ls *.tar.* build.sh 2>/dev/null || true) 2>&1) || { echo "::error::Release: $out"; exit 1; }
-          fi
+          esac
           # Errors go out as annotations, which can be read without the log.
           out=$(gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" 2>&1) || { echo "::error::Deleting $BRANCH: $out"; exit 1; }
