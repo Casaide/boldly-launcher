@@ -5,11 +5,13 @@ uses: ["link", "carry", "new"]
 view: {
 	root: "root"
 	components: [
-		{id: "root", component: "Column", gap: 16, children: ["unlinked", "away-box", "carry-l", "carry", "new-l", "new", "more"]},
+		{id: "root", component: "Column", gap: 16, children: ["unlinked", "trouble", "away-box", "carry-l", "carry", "new-l", "new", "more"]},
 		{id: "unlinked", component: "Card", warm: true, hide: {path: "/v/linked"}, children: ["u-t", "u-s", "u-b"], gap: 8},
 		{id: "u-t", component: "Text", style: "title", text: "Your films and series"},
 		{id: "u-s", component: "Text", style: "small", text: "Link this phone to your Jellyfin to watch them here. The address and sign-in stay on this phone."},
 		{id: "u-b", component: "Button", label: "Link Jellyfin", action: {event: {name: "run", context: {name: "media.link"}}}},
+		// What went wrong with the link, said plainly.
+		{id: "trouble", component: "Text", style: "small", text: "{/v/trouble}", show: {path: "/v/trouble"}},
 		// Troubles only once linked: before that the card above says what to do.
 		{id: "away-box", component: "Column", show: {path: "/v/linked"}, children: ["away"]},
 		{id: "away", component: "Text", style: "small", text: "{/state/away/carry}", show: {path: "/state/away/carry"}},

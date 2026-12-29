@@ -47,7 +47,14 @@ class Jellyfin private constructor(private val context: Context) {
     class Account(val url: String, val token: String, val user: String, val name: String, val server: String)
 
     private val prefs = context.getSharedPreferences("boldly-media", Context.MODE_PRIVATE)
-    @Volatile private var account: Account? = runCatching { load() }.getOrNull()
+    @Volatile private var held: Account? = null
+    // Read from the sealed copy when first needed, and again if that failed
+    // (the key store can be locked just after the phone starts).
+    private var account: Account?
+        get() = held ?: runCatching { load() }.onFailure { trouble = "The saved link couldn't be opened (${it.javaClass.simpleName})" }.getOrNull()?.also { held = it }
+        set(v) { held = v }
+    // The last thing that went wrong with the link, for Videos to show.
+    @Volatile var trouble = ""
 
     val linked get() = account != null
     val who get() = account?.let { "${it.name} on ${it.server}" }
@@ -75,14 +82,14 @@ class Jellyfin private constructor(private val context: Context) {
     private fun save(a: Account) {
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val body = c.doFinal(JSONObject().put("url", a.url).put("token", a.token).put("user", a.user).put("name", a.name).put("server", a.server).toString().toByteArray())
-        prefs.edit().putString("account", Base64.encodeToString(c.iv + body, Base64.NO_WRAP)).apply()
-        account = a
+        prefs.edit().putString("account", Base64.encodeToString(c.iv + body, Base64.NO_WRAP)).commit()
+        account = a; trouble = ""
     }
 
     fun unlink() {
         val a = account
-        account = null
-        prefs.edit().remove("account").apply()
+        prefs.edit().remove("account").commit()
+        account = null; trouble = ""
         // Tell the server this phone signed out, so its token stops working.
         if (a != null) Thread { runCatching { call(a.url, "POST", "/Sessions/Logout", a.token) } }.start()
     }
@@ -115,8 +122,10 @@ class Jellyfin private constructor(private val context: Context) {
             val code = try { c.responseCode } catch (e: Exception) { throw Problem(why(e)) }
             if (code == 403 && token != null) { lastDetail = "HTTP 403 for ${path.substringBefore('?')}"; throw Problem("Jellyfin doesn't let this account do that") }
             if (code == 401 || code == 403) {
-                if (token != null && token == account?.token) { account = null; prefs.edit().remove("account").apply() }
-                throw Problem(if (token == null) "Jellyfin said no to that name and password" else "Jellyfin signed this phone out. Open Videos and link again")
+                // Kept linked: unlinking is the person's choice, and the reason stays on screen.
+                lastDetail = "HTTP $code for ${path.substringBefore('?')}"
+                if (token != null) trouble = "Jellyfin didn't accept this phone's sign-in ($lastDetail). If it keeps happening, unlink and link again."
+                throw Problem(if (token == null) "Jellyfin said no to that name and password" else trouble)
             }
             if (code !in 200..299) lastDetail = "HTTP $code ${c.responseMessage.orEmpty()} for ${path.substringBefore('?')}"
             if (code == 404) throw Problem("Jellyfin doesn't have that")
@@ -428,7 +437,7 @@ class Jellyfin private constructor(private val context: Context) {
 
     val verbs: List<Verb> get() = listOf(
         Verb("media.status", "Jellyfin", "read", "video", "Whether this phone is linked to your Jellyfin, and as whom", noun = "your Jellyfin") {
-            JSONObject().put("linked", linked).put("server", account?.server ?: "").put("user", account?.name ?: "")
+            JSONObject().put("linked", linked).put("server", account?.server ?: "").put("user", account?.name ?: "").put("trouble", trouble)
         },
         Verb("media.resume", "Carry on watching", "read", "video", "Films stopped part way and the next episode of each series you watch",
             mapOf("limit?" to "int & >0 & <=100 | *12"), noun = "what you were watching", fields = mapOf("media" to field("list", name = "what to carry on"))) { p ->
