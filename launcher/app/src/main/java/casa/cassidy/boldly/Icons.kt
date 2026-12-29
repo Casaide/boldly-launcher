@@ -42,13 +42,15 @@ class Icons(private val pm: PackageManager) {
         // every brand reads at a glance: equal weight (the same area for a
         // square N as for a wordmark), never wider or taller than fits inside
         // the ring.
-        val box = bounds(glyph) ?: return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
-        val w = box.width().toFloat(); val h = box.height().toFloat()
-        val k = minOf(WEIGHT * size / sqrt(w * h), REACH * size / maxOf(w, h))
+        // Small or faint outlying bits (a flash dot, fading waves) barely
+        // count: the box holds the logo's weight, not its last pixel. Every
+        // part of it still stays inside the ring.
+        val box = weighed(glyph) ?: return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
+        val k = minOf(WEIGHT * size / sqrt(box.w * box.h), REACH * size / maxOf(box.w, box.h), INSIDE * size / box.reach)
         canvas.save()
         canvas.translate(size / 2f, size / 2f)
         canvas.scale(k, k)
-        canvas.drawBitmap(glyph, -box.exactCenterX(), -box.exactCenterY(), tint(colour))
+        canvas.drawBitmap(glyph, -box.cx, -box.cy, tint(colour))
         canvas.restore()
         return bitmap
     }
@@ -273,19 +275,41 @@ class Icons(private val pm: PackageManager) {
         return ok
     }
 
-    // The drawn part of a glyph, or null when nothing shows.
-    private fun bounds(b: Bitmap): android.graphics.Rect? {
-        val w = b.width
-        val px = IntArray(w * b.height)
-        b.getPixels(px, 0, w, 0, 0, w, b.height)
-        var left = w; var right = -1; var top = b.height; var bottom = -1
+    // Where a logo's weight sits: the middle and size of the box holding all
+    // but TRIM of its ink on each side, and how far its farthest drawn pixel
+    // is from that middle. Null when nothing shows.
+    class Weighed(val cx: Float, val cy: Float, val w: Float, val h: Float, val reach: Float)
+
+    private fun weighed(b: Bitmap): Weighed? {
+        val w = b.width; val hgt = b.height
+        val px = IntArray(w * hgt)
+        b.getPixels(px, 0, w, 0, 0, w, hgt)
+        val cols = LongArray(w); val rows = LongArray(hgt)
+        var total = 0L
+        for (i in px.indices) {
+            val a = Color.alpha(px[i]).toLong()
+            if (a < 40) continue
+            cols[i % w] += a; rows[i / w] += a; total += a
+        }
+        if (total == 0L) return null
+        fun span(m: LongArray): Pair<Float, Float> {
+            val cut = total * TRIM
+            var acc = 0L; var lo = 0
+            while (lo < m.size - 1 && acc + m[lo] < cut) { acc += m[lo]; lo++ }
+            acc = 0L; var hi = m.size - 1
+            while (hi > lo && acc + m[hi] < cut) { acc += m[hi]; hi-- }
+            return lo.toFloat() to (hi + 1).toFloat()
+        }
+        val (l, r) = span(cols); val (t, bt) = span(rows)
+        val cx = (l + r) / 2; val cy = (t + bt) / 2
+        var far = 0f
         for (i in px.indices) {
             if (Color.alpha(px[i]) < 40) continue
-            val x = i % w; val y = i / w
-            if (x < left) left = x; if (x > right) right = x
-            if (y < top) top = y; if (y > bottom) bottom = y
+            val dx = kotlin.math.abs(i % w + 0.5f - cx); val dy = kotlin.math.abs(i / w + 0.5f - cy)
+            val d = sqrt(dx * dx + dy * dy)
+            if (d > far) far = d
         }
-        return if (right < 0) null else android.graphics.Rect(left, top, right + 1, bottom + 1)
+        return Weighed(cx, cy, maxOf(r - l, 1f), maxOf(bt - t, 1f), maxOf(far, 1f))
     }
 
     private fun bucket(c: Int) = (Color.red(c) shr 4 shl 8) or (Color.green(c) shr 4 shl 4) or (Color.blue(c) shr 4)
@@ -323,7 +347,7 @@ class Icons(private val pm: PackageManager) {
 
     companion object {
         // Bump when the drawing changes, so cached icons are redrawn.
-        const val STYLE = 7
+        const val STYLE = 8
         // Most edge colours treated as background, for gradients.
         const val BACKGROUNDS = 12
         // Largest share of the tile a glyph may cover. A logo disc inside the
@@ -349,5 +373,9 @@ class Icons(private val pm: PackageManager) {
         // most its longest side may take.
         const val WEIGHT = 0.50f
         const val REACH = 0.64f
+        // Share of a logo's ink left out on each side when finding its box,
+        // and how far from the middle any part may reach (the ring is at 0.48).
+        const val TRIM = 0.03f
+        const val INSIDE = 0.43f
     }
 }
