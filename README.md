@@ -1,0 +1,23 @@
+# Boldly launcher builds
+
+Testing builds of **Boldly**, a home screen for Android, and **Boldly Terminal**, its mobile-first terminal. This repository holds release files only. The source isn't here.
+
+## Get updates with Obtainium
+
+Tap a link on your phone with [Obtainium](https://github.com/ImranR98/Obtainium) installed. The filters are already set, so each app only sees its own releases.
+
+- [Add Boldly to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522casa.cassidy.boldly%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FCasaide%252Fboldly-launcher%2522%252C%2522author%2522%253A%2522Casaide%2522%252C%2522name%2522%253A%2522Boldly%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255EBoldly%2520%255B0-9%255D%255C%2522%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eboldly-%255B0-9%255D%255C%2522%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255Eboldly-(.%252B)%2524%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%25221%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%257D%2522%257D)
+- [Add Boldly Terminal to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522casa.cassidy.boldly.term%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FCasaide%252Fboldly-launcher%2522%252C%2522author%2522%253A%2522Casaide%2522%252C%2522name%2522%253A%2522Boldly%2520Terminal%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255EBoldly%2520Terminal%2520%255B0-9%255D%255C%2522%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eboldly-terminal-%255B0-9%255D%255C%2522%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255Eterminal-(.%252B)%2524%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%25221%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%257D%2522%257D)
+
+## How releases are named
+
+| App | Release title | Tag | File |
+| --- | --- | --- | --- |
+| Boldly (`casa.cassidy.boldly`) | `Boldly 0.1-<commit>` | `boldly-0.1-<commit>` | `boldly-0.1-<commit>.apk` |
+| Boldly Terminal (`casa.cassidy.boldly.term`) | `Boldly Terminal 0.1-<commit>` | `terminal-0.1-<commit>` | `boldly-terminal-0.1-<commit>-arm64.apk` |
+
+The part after the app's tag prefix is the APK's version name, and every build has a higher version code. Builds are signed with Boldly's own key, so a new one installs over the last.
+
+## Licences
+
+Boldly Terminal ships git and vim (GPL v2) with ncurses, zlib, curl and Mbed TLS. Each Terminal release carries the exact source of those and the script that built them, beside the APK.
