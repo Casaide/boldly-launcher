@@ -1,0 +1,92 @@
+name: Boldly Terminal
+# Every merge to main that changes terminal/ is a release, as in Ekho. The
+# version comes from the Conventional Commits under terminal/ since the last
+# terminal-* tag: a breaking change or feat bumps minor while on 0.x, anything
+# else bumps patch. Built for arm64 and signed with the Boldly key from the
+# repository's secrets; the source of the GPL tools goes beside the APK.
+on:
+  push:
+    branches: [main]
+    paths: ['terminal/**']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release-terminal
+  cancel-in-progress: false
+env:
+  NDK: '30.0.16248370'
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Release Boldly Terminal
+    timeout-minutes: 120
+    # Creates the release and its tag; reads the pull requests it ships.
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          node-version: 22
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: terminal/core/go.mod
+          cache: false
+      - name: Next version and release notes
+        run: |
+          last=$(sh .github/prs.sh 'terminal-*' terminal "$RUNNER_TEMP/prs.json")
+          node .github/notes.mjs release "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/notes.md"
+          if [ -z "$last" ]; then next=0.1.0; else
+            log=$(git log --format='%s%n%b' "$last..HEAD" -- terminal)
+            IFS=. read -r major minor patch <<< "${last#terminal-}"
+            if printf '%s\n' "$log" | grep -qE '^[a-z]+(\(.+\))?!:|^BREAKING CHANGE|^feat(\(.+\))?:'; then
+              minor=$((minor + 1)); patch=0
+            else patch=$((patch + 1)); fi
+            next="$major.$minor.$patch"
+          fi
+          echo "Releasing terminal-$next (last: ${last:-none})"
+          echo "VERSION=$next" >> "$GITHUB_ENV"
+        shell: bash
+      - name: Build tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq autoconf automake libtool pkg-config > /dev/null
+          sudo mkdir -p /system/bin && sudo ln -sf /bin/sh /system/bin/sh
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK" > /dev/null
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      # git, vim and the WebAssembly packages take long to build; they only
+      # change with their build scripts and pins.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            terminal/pkgs/out
+            /tmp/boldly-pkgs
+            terminal/packages/out
+          key: terminal-pkgs-${{ env.NDK }}-${{ hashFiles('terminal/pkgs/build.sh', 'terminal/pkgs/android-shim.h', 'terminal/packages/build.sh', 'terminal/packages/*/package.cue') }}
+      - name: Build and sign
+        env:
+          BOLDLY_KEYSTORE: ${{ secrets.BOLDLY_KEYSTORE }}
+          BOLDLY_KEYSTORE_PASSWORD: ${{ secrets.BOLDLY_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$BOLDLY_KEYSTORE" ] || { echo "::error::Add the BOLDLY_KEYSTORE and BOLDLY_KEYSTORE_PASSWORD secrets"; exit 1; }
+          export BOLDLY_KEYS=$(sh .github/signing.sh)
+          BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/out" sh terminal/build.sh
+          mv "$RUNNER_TEMP"/out/boldly-terminal-*.apk "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk"
+          rm -f "$RUNNER_TEMP/boldly.p12" "$RUNNER_TEMP/boldly.properties"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" | grep -q 'CN=Boldly'
+          sh terminal/pkgs/source.sh "$VERSION" "$RUNNER_TEMP/out"
+      - name: Release
+        run: |
+          gh release create "terminal-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Boldly Terminal $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" "$RUNNER_TEMP/out/boldly-terminal-$VERSION-source.tar.gz"
