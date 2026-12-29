@@ -80,7 +80,10 @@ object Sessions {
     val all = mutableListOf<Session>()
     private var next = 0
 
+    /** Dark look when the shell started: programs read it from COLORFGBG. */
+    var dark = false
     fun init(app: Application) {
+        dark = Look.of(app).dark
         home = File(File(app.filesDir, "home").apply { mkdirs() }.canonicalPath)
         tmp = app.cacheDir
         // The boldly command lives in the APK's native libs (the only place Android lets an
@@ -205,7 +208,7 @@ object Sessions {
     /** Starts the phone's own shell. */
     /** The phone shell's environment, for the shell and for plugin scripts. */
     fun env() = listOf(
-        "HOME=${home.path}", "TMPDIR=${tmp.path}", "TERM=xterm-256color", "COLORTERM=truecolor",
+        "HOME=${home.path}", "TMPDIR=${tmp.path}", "TERM=xterm-256color", "COLORTERM=truecolor", "COLORFGBG=${if (dark) "15;0" else "0;15"}",
         "LANG=en_US.UTF-8", "ENV=${home.path}/.mkshrc", "BOLDLY_SOCK=${Bridge.name}",
         "PATH=${bin.path}:/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin:/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin",
         "ANDROID_DATA=/data", "ANDROID_ROOT=/system",
