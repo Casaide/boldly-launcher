@@ -99,7 +99,7 @@ class Jellyfin private constructor(private val context: Context) {
 
     fun url(path: String) = need().url + path
 
-    private fun need(): Account = account ?: throw Problem("Link your Jellyfin first: open Videos and tap Link")
+    private fun need(): Account = account ?: throw Problem("Link your Jellyfin first")
 
     // Every failure becomes a plain sentence that never names the server.
     private fun call(base: String, method: String, path: String, token: String?, body: JSONObject? = null): String {
@@ -113,6 +113,7 @@ class Jellyfin private constructor(private val context: Context) {
                 c.outputStream.use { it.write(body.toString().toByteArray()) }
             }
             val code = try { c.responseCode } catch (e: Exception) { throw Problem(why(e)) }
+            if (code == 403 && token != null) { lastDetail = "HTTP 403 for ${path.substringBefore('?')}"; throw Problem("Jellyfin doesn't let this account do that") }
             if (code == 401 || code == 403) {
                 if (token != null && token == account?.token) { account = null; prefs.edit().remove("account").apply() }
                 throw Problem(if (token == null) "Jellyfin said no to that name and password" else "Jellyfin signed this phone out. Open Videos and link again")
