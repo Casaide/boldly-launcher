@@ -68,23 +68,32 @@ class MediaLinkActivity : Activity() {
     }
 
     private fun address() {
-        head("Link Jellyfin", "Your films and series, from your Jellyfin server. Type its address as you would in a browser, such as your-server:8096. It stays on this phone.")
+        head("Link Jellyfin", "Your films and series, from your Jellyfin server. Type its address as you would in a browser, such as your-server.ts.net. It stays on this phone.")
         val field = input("Server address", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         body.addView(field, lp(22))
-        val note = words("", 14f, look.soft)
+        // Room for two lines kept from the start, so nothing below moves when it says something.
+        val note = words("", 14f, look.soft).apply { minLines = 2 }
         val go = button("Find it") {}
+        var busy = false
         val find = {
-            note.text = "Looking…"; go.isEnabled = false
-            val typed = field.text.toString()
-            Thread {
-                val r = runCatching { jf.find(typed) }
-                main.post { go.isEnabled = true; r.onSuccess { s -> if (s.quick) quick(s) else password(s) }.onFailure { note.text = it.message ?: "Not found" } }
-            }.start()
+            if (!busy) {
+                busy = true
+                go.text = "Looking…"; note.text = ""
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
+                val typed = field.text.toString()
+                Thread {
+                    val r = runCatching { jf.find(typed) }
+                    main.post {
+                        busy = false; go.text = "Find it"
+                        r.onSuccess { s -> if (s.quick) quick(s) else password(s) }.onFailure { note.text = it.message ?: "Not found" }
+                    }
+                }.start()
+            }
         }
         go.setOnClickListener { find() }
         field.setOnEditorActionListener { _, a, _ -> if (a == EditorInfo.IME_ACTION_GO) { find(); true } else false }
         field.imeOptions = EditorInfo.IME_ACTION_GO
-        body.addView(go, lp(14, wrap = true))
+        body.addView(go, LinearLayout.LayoutParams(dp(150f).toInt(), -2).apply { topMargin = dp(14f).toInt() })
         body.addView(note, lp(12))
         body.addView(words("On Tailscale? Use the server's Tailscale name or address. The phone needs Tailscale on to reach it.", 13f, look.soft), lp(28))
         field.requestFocus()
@@ -126,18 +135,19 @@ class MediaLinkActivity : Activity() {
         val name = input("Name", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         val pass = input("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         body.addView(name, lp(22)); body.addView(pass, lp(10))
-        val note = words("", 14f, look.soft)
+        val note = words("", 14f, look.soft).apply { minLines = 2 }
         val go = button("Sign in") {}
         go.setOnClickListener {
-            note.text = "Signing in…"; go.isEnabled = false
+            if (go.text != "Sign in") return@setOnClickListener
+            go.text = "Signing in…"; note.text = ""
             val u = name.text.toString(); val p = pass.text.toString()
             pass.text.clear()
             Thread {
                 val r = runCatching { jf.signIn(s, u, p) }
-                main.post { go.isEnabled = true; r.onSuccess { linked() }.onFailure { note.text = it.message } }
+                main.post { go.text = "Sign in"; r.onSuccess { linked() }.onFailure { note.text = it.message } }
             }.start()
         }
-        body.addView(go, lp(14, wrap = true)); body.addView(note, lp(12))
+        body.addView(go, LinearLayout.LayoutParams(dp(150f).toInt(), -2).apply { topMargin = dp(14f).toInt() }); body.addView(note, lp(12))
         name.requestFocus()
     }
 

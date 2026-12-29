@@ -142,17 +142,35 @@ class Jellyfin private constructor(private val context: Context) {
 
     class Server(val base: String, val name: String, val quick: Boolean)
 
+    // The ways an address might have been meant, as typed first: behind
+    // Tailscale Serve or a proxy, Jellyfin answers on https with no port;
+    // on its own, on http at 8096.
+    fun guesses(typed: String): List<String> {
+        val b = base(typed)
+        val scheme = b.substringBefore("://"); val rest = b.substringAfter("://")
+        val host = rest.substringBefore('/').substringBefore(':'); val path = rest.substringAfter('/', "").let { if (it.isEmpty()) "" else "/$it" }
+        val port = Regex(":(\\d+)").find(rest.substringBefore('/'))?.groupValues?.get(1)
+        val said = typed.trim().startsWith("http")
+        return listOfNotNull(
+            b,
+            if (port != null) "$scheme://$host$path" else null,
+            if (!said || scheme == "http") "https://$host$path" else null,
+            if (port == null) "http://$host:8096$path" else null,
+            if (scheme == "https" && port != null) "http://$host:$port$path" else null,
+        ).distinct()
+    }
+
     // The server's own name, and whether it takes Quick Connect codes. Needs no account.
     fun find(typed: String): Server {
-        val b = base(typed)
-        val info = runCatching { JSONObject(call(b, "GET", "/System/Info/Public", null)) }.getOrElse {
-            // Typed without a port: try Jellyfin's usual one.
-            if (!Regex(":\\d+").containsMatchIn(b.substringAfter("://"))) return find("$b:8096")
-            throw it
+        var first: Problem? = null
+        for (b in guesses(typed)) {
+            val info = try { JSONObject(call(b, "GET", "/System/Info/Public", null)) }
+                catch (e: Problem) { if (first == null) first = e; continue } catch (e: Exception) { continue }
+            if (!info.has("Id") && !info.has("ServerName")) continue
+            val quick = runCatching { call(b, "GET", "/QuickConnect/Enabled", null).trim() == "true" }.getOrDefault(false)
+            return Server(b, info.optString("ServerName", "Jellyfin"), quick)
         }
-        if (!info.has("Id") && !info.has("ServerName")) throw Problem("That isn't a Jellyfin server")
-        val quick = runCatching { call(b, "GET", "/QuickConnect/Enabled", null).trim() == "true" }.getOrDefault(false)
-        return Server(b, info.optString("ServerName", "Jellyfin"), quick)
+        throw first ?: Problem("That isn't a Jellyfin server")
     }
 
     fun signIn(s: Server, user: String, password: String) {
