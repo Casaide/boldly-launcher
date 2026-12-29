@@ -19,9 +19,20 @@ Tap a link on your phone with [Obtainium](https://github.com/ImranR98/Obtainium)
 | App | Release title | Tag | File |
 | --- | --- | --- | --- |
 | Boldly (`casa.cassidy.boldly`) | `Boldly 0.1-<commit>` | `boldly-0.1-<commit>` | `boldly-0.1-<commit>.apk` |
-| Boldly Terminal (`casa.cassidy.boldly.term`) | `Boldly Terminal 0.1-<commit>` | `terminal-0.1-<commit>` | `boldly-terminal-0.1-<commit>-arm64.apk` |
+| Boldly Terminal (`casa.cassidy.boldly.term`) | `Boldly Terminal <x.y.z>` | `terminal-<x.y.z>` | `boldly-terminal-<x.y.z>-arm64.apk` |
 
 The part after the app's tag prefix is the APK's version name, and every build has a higher version code. Builds are signed with Boldly's own key, so a new one installs over the last.
+
+## How a release is made
+
+Every pull request merged into `main` that changes `launcher/` or `terminal/` makes a release of that app, built and signed by GitHub Actions. Its notes are the "What's new" sections of the pull requests it ships, so every pull request needs one (a check makes sure). Terminal's version follows Conventional Commits: `feat:` or a breaking change bumps the minor version, anything else the patch.
+
+Signing needs two repository secrets, set once by an owner:
+
+- `BOLDLY_KEYSTORE`: the Boldly keystore (PKCS12), base64-encoded
+- `BOLDLY_KEYSTORE_PASSWORD`: its password
+
+Keep the keystore safe: Android only installs updates signed with the same key, so a new key means uninstalling once.
 
 ## Licences
 

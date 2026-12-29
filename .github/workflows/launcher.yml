@@ -1,0 +1,61 @@
+name: Boldly
+# Every merge to main that changes launcher/ is a release, as in Ekho: built
+# and signed here with the Boldly key from the repository's secrets, published
+# as "Boldly 0.1-<commit>" (tag boldly-0.1-<commit>, file boldly-0.1-<commit>.apk),
+# which is what Obtainium follows. The notes are the "What's new" sections of
+# the pull requests it ships; with none, it stops before building.
+on:
+  push:
+    branches: [main]
+    paths: ['launcher/**']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release-boldly
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Release Boldly
+    # Creates the release and its tag; reads the pull requests it ships.
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          node-version: 22
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Release notes
+        run: |
+          last=$(sh .github/prs.sh 'boldly-*' launcher "$RUNNER_TEMP/prs.json")
+          node .github/notes.mjs release "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/notes.md"
+          echo "VERSION=0.1-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - name: Android SDK platform and build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Build and sign
+        env:
+          BOLDLY_KEYSTORE: ${{ secrets.BOLDLY_KEYSTORE }}
+          BOLDLY_KEYSTORE_PASSWORD: ${{ secrets.BOLDLY_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$BOLDLY_KEYSTORE" ] || { echo "::error::Add the BOLDLY_KEYSTORE and BOLDLY_KEYSTORE_PASSWORD secrets"; exit 1; }
+          export BOLDLY_KEYS=$(sh .github/signing.sh)
+          BOLDLY_OUT="$RUNNER_TEMP/out" sh launcher/build.sh
+          mv "$RUNNER_TEMP"/out/boldly-*.apk "$RUNNER_TEMP/boldly-$VERSION.apk"
+          rm -f "$RUNNER_TEMP/boldly.p12" "$RUNNER_TEMP/boldly.properties"
+          # Obtainium only updates in place with the same certificate and a higher versionCode.
+          sh .github/check-apk.sh "$RUNNER_TEMP/boldly-$VERSION.apk" boldly-
+      - name: Release
+        run: |
+          gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Boldly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"
