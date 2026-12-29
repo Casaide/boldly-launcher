@@ -1,0 +1,13 @@
+" Boldly Terminal's vim defaults for a phone. Your ~/.vimrc comes after and wins.
+source $VIMRUNTIME/defaults.vim
+let g:skip_defaults_vim = 1
+set wrap linebreak breakindent display=lastline scrolloff=3
+set tabstop=2 shiftwidth=2 softtabstop=2 expandtab
+set showmode ruler
+set mouse=a ttymouse=sgr
+" The title tells Terminal the mode, so the right keys show.
+set title titlestring=vim\ %{mode()} titleold=
+augroup boldly
+  autocmd!
+  autocmd ModeChanged * let &titlestring = 'vim ' . mode()
+augroup END

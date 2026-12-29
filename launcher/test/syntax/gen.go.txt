@@ -1,0 +1,226 @@
+// Writes the cases Boldly's Kotlin port of Subroutine's syntax is checked
+// against, made by Subroutine's own syntax package:
+//   go run ./syngen > boldly/test/syntax/cases.json
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/casaide/subroutine/compose"
+	"github.com/casaide/subroutine/host"
+	"github.com/casaide/subroutine/std"
+	"github.com/casaide/subroutine/syntax"
+)
+
+// The verbs of Subroutine's own syntax tests, and a few of Boldly's phone verbs.
+const radios = `name: "radios", version: "0.1.0"
+entities: radio: {label: "name"}
+verbs: {
+	"radio.scan": {title: "Radios", tier: "read", shape: "list", result: "radio", items: "devices", params: {}}
+	"bluetooth.scan": {title: "Bluetooth", tier: "read", shape: "list", result: "radio", items: "devices", params: {}}
+	"task.create": {title: "Add", tier: "act", params: {list: string, title: string}}
+	"notice.tell": {title: "Tell", tier: "act", params: {title: string}}
+	"phone.vibrate": {title: "Vibrate", tier: "act", params: {ms: int}}
+	"torch.on": {title: "Torch on", tier: "act", params: {}}
+	"torch.set": {title: "Torch", tier: "act", params: {on: bool}}
+	"battery.get": {title: "Battery", tier: "read", params: {}}
+	"volume.set": {title: "Set volume", tier: "act", params: {level: int & >=0 & <=100}}
+	"notification.list": {title: "Notifications", tier: "read", shape: "list", items: "items", params: {}}
+	"app.open": {title: "Open an app", tier: "act", params: {app: string}}
+}`
+
+type param struct {
+	Name     string `json:"name"`
+	Optional bool   `json:"optional,omitempty"`
+	Type     string `json:"type"`
+}
+type verb struct {
+	Tier   string  `json:"tier"`
+	Items  string  `json:"items,omitempty"`
+	Value  bool    `json:"value,omitempty"`
+	Params []param `json:"params"`
+}
+type draft struct {
+	Title  string   `json:"title,omitempty"`
+	Every  string   `json:"every,omitempty"`
+	On     string   `json:"on,omitempty"`
+	Item   string   `json:"item,omitempty"`
+	Params []string `json:"params,omitempty"`
+	When   string   `json:"when,omitempty"`
+	As     string   `json:"as,omitempty"`
+	Steps  []any    `json:"steps"`
+}
+type printCase struct {
+	Name  string `json:"name"`
+	Draft draft  `json:"draft"`
+	Text  string `json:"text"`
+}
+type parseCase struct {
+	Text  string `json:"text"`
+	Draft *draft `json:"draft,omitempty"`
+	Again string `json:"again,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+type lightCase struct {
+	Line string `json:"line"`
+	Want string `json:"want"`
+}
+
+func of(d compose.Draft) draft {
+	b, _ := json.Marshal(d.Steps)
+	var steps []any
+	json.Unmarshal(b, &steps)
+	if steps == nil {
+		steps = []any{}
+	}
+	return draft{d.Title, d.Every, d.On, d.Item, d.Params, d.When, d.As, steps}
+}
+
+func main() {
+	h, err := host.NewIn(context.Background(), "", std.Real(), []byte(radios))
+	if err != nil {
+		panic(err)
+	}
+	cat := h.Cat
+	verbs := map[string]verb{}
+	for _, id := range cat.Verbs() {
+		vb, _ := cat.Verb(id)
+		v := verb{Tier: vb.Tier, Items: vb.Items, Params: []param{}}
+		for _, p := range cat.Params(id) {
+			v.Params = append(v.Params, param{p.Name, p.Optional, p.Type})
+		}
+		if vb.Items == "" {
+			for _, a := range cat.Adapters() {
+				if a.Own && slices.Contains(a.Verbs, id) {
+					v.Value = true
+				}
+			}
+		}
+		verbs[id] = v
+	}
+	var prints []printCase
+	for _, ex := range compose.Examples() {
+		d, err := compose.FromSource(ex.Source)
+		if err != nil {
+			panic(err)
+		}
+		dd := of(d)
+		d.Steps = dd.Steps
+		prints = append(prints, printCase{ex.Name, dd, syntax.String(cat, d)})
+	}
+	extra := map[string]compose.Draft{
+		"car-is-near": {Title: "Car is near", Every: "5m", Steps: []any{
+			map[string]any{"call": "bluetooth.scan", "as": "around"},
+			map[string]any{"call": "list.where", "with": map[string]any{"in": "$around.devices", "field": "name", "op": "=", "value": "Car"}, "as": "car"},
+			map[string]any{"if": map[string]any{"value": "$car.items", "op": "notEmpty"}, "once": "$car.items", "then": []any{
+				map[string]any{"call": "notice.tell", "with": map[string]any{"title": "The car is near"}}}}}},
+		"radio-gone": {Title: "Radio gone", Every: "5m", Steps: []any{
+			map[string]any{"call": "radio.scan", "as": "scan"},
+			map[string]any{"if": map[string]any{"value": "$scan.devices", "op": "empty"}, "for": 2.0, "once": "$scan.devices", "then": []any{
+				map[string]any{"call": "notice.tell", "with": map[string]any{"title": "Nothing heard"}}}}}},
+		"phone": {Title: "Low battery dim", Steps: []any{
+			map[string]any{"call": "battery.get", "as": "b"},
+			map[string]any{"if": map[string]any{"value": "$b.level", "op": "<", "than": 20.0}, "then": []any{
+				map[string]any{"call": "volume.set", "with": map[string]any{"level": 30.0}},
+				map[string]any{"call": "torch.set", "with": map[string]any{"on": false}}},
+				"else": []any{map[string]any{"call": "app.open", "with": map[string]any{"app": "@music"}}}},
+			map[string]any{"set": "n", "to": 0.0},
+			map[string]any{"repeat": []any{map[string]any{"set": "n", "to": "$n"}}, "until": map[string]any{"value": "$n", "op": ">=", "than": 3.0}},
+			map[string]any{"try": []any{map[string]any{"call": "torch.on"}}, "catch": []any{map[string]any{"call": "notice.tell", "with": map[string]any{"title": "No torch: ${error}"}}}},
+			map[string]any{"give": map[string]any{"ok": true, "says": "done", "list": []any{1.0, "two words", nil}}}}},
+		"when-light": {Title: "Torch by light", Params: []string{"dark"}, When: "sensors.light", As: "light", Steps: []any{
+			map[string]any{"if": map[string]any{"value": "$light.lux", "op": "<", "than": "$dark"}, "for": "2s", "once": true, "then": []any{map[string]any{"call": "torch.on"}}}}},
+		"when-event": {When: "sensors.light", As: "event", Steps: []any{
+			map[string]any{"if": map[string]any{"value": "$event.lux", "op": ">", "than": 40.0}, "for": "10s", "once": "$event.id", "then": []any{map[string]any{"call": "torch.on"}}}}},
+		"takes": {Params: []string{"n"}, Steps: []any{
+			map[string]any{"call": "num.add", "with": map[string]any{"a": "$n", "b": 1.0}, "as": "r"},
+			map[string]any{"give": "$r.value"}}},
+	}
+	names := slices.Sorted(func(yield func(string) bool) {
+		for k := range extra {
+			if !yield(k) {
+				return
+			}
+		}
+	})
+	for _, n := range names {
+		d := extra[n]
+		dd := of(d)
+		d.Steps = dd.Steps
+		prints = append(prints, printCase{n, dd, syntax.String(cat, d)})
+	}
+	texts := []string{
+		"radio.scan > list.sort field: rssi desc: true > list.first 3",
+		"takes n › r = num.add a: $n b: 1 › flow.give $r.value",
+		"radio.scan > list.sort field=rssi",
+		"radio.scan > list.sort field=rssi desc=true",
+		"radio.scan > list.sort field=rssi > list.first n=3",
+		`notice.tell title="hi there"`,
+		"scan = radio.scan › list.count in=$scan.devices",
+		`radio.scan > list.where field=rssi op=">" value=-70`,
+		`radio.scan > list.where field=rssi op=> value=-70`,
+		`radio.scan > list.where field=rssi op=>= value=-70`,
+		"scan = radio.scan",
+		"radio.scan > list.first > map.get key=items",
+		"radio.scan > list.sort field=rssi > list.get at=0 > map.get key=name",
+		"radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }",
+		`radio.scan › flow.each as device { notice.tell title: ${device.name} }`,
+		`title "Torch when dark" › time.every 15m › b = battery.get › flow.if $b.level < 20 { torch.on } else { volume.set 30 }`,
+		"title \"Two lines\"\nbattery.get\nnotice.tell title: hi",
+		"var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3",
+		"flow.try { torch.on } catch { notice.tell title: $error }",
+		"on media as film › notice.tell title: ${film.title}",
+		"notification.list › flow.each as n max 5 { notice.tell title: $n.title }",
+		"notice.tell title: \"quote \\\" inside\" › flow.give {a: 1, b: [true, nothing]}",
+		"radio.scan > flow.if $x.count > { notice.tell title: hi }",
+		"flow.if $x.count { }",
+		"flow.each $x { }",
+		"hello",
+		"list.first in: [1] 2 3",
+		"flow.try { flow.stop }",
+		"radio.scan > flow.if $scan1.devices empty for { }",
+		"flow.if $a == 1 { torch.on",
+		"notice.tell title:",
+		`title "Torch by light" > takes dark, bright > when sensors.light as light > flow.if $light.lux < $dark for 2s once { torch.on } > flow.if $light.lux > $bright for 2s once { torch.on }`,
+		"when sensors.light > flow.if $event.lux < 5 for 2s once $event.id { torch.on }",
+		"when sensors.light as event › battery.get",
+		"radio.scan › flow.if empty for 5m once { notice.tell title: gone }",
+		"flow.if $a.x > 1 for 3 { torch.on }",
+		"flow.if $a.x > 1 for 0s { torch.on }",
+		"flow.if $a.x > 1 for 2 s { torch.on }",
+		"flow.if $a.x > 1 for 1d { torch.on }",
+		"when",
+		"when sensors.light as",
+	}
+	var parses []parseCase
+	for _, t := range texts {
+		d, _, errs := syntax.Parse(cat, t)
+		if len(errs) > 0 {
+			parses = append(parses, parseCase{Text: t, Error: errs[0].Message})
+			continue
+		}
+		dd := of(d)
+		parses = append(parses, parseCase{Text: t, Draft: &dd, Again: syntax.String(cat, d)})
+	}
+	c := syntax.Colours{Verb: "<v>", Own: "<o>", Flow: "<f>", Name: "<n>", Ref: "<r>", Label: "<l>", Str: "<s>", Lit: "<#>", Punct: "<p>", Reset: "</>"}
+	var lights []lightCase
+	for _, l := range append([]string{`title "Tidy" › takes over › full = my.nearly-full over: $over › flow.each $full as disk { volume.clean id: $disk.id n: 2 }`}, texts[:20]...) {
+		lights = append(lights, lightCase{l, syntax.Highlight(l, c)})
+	}
+	for i := range prints {
+		lights = append(lights, lightCase{prints[i].Text, syntax.Highlight(prints[i].Text, c)})
+	}
+	e := json.NewEncoder(os.Stdout)
+	e.SetEscapeHTML(false)
+	e.SetIndent("", " ")
+	e.Encode(map[string]any{
+		"about":  "Made by Subroutine's syntax package (" + strings.TrimSpace(version()) + ") with boldly/test/syntax/gen. Boldly's Syntax.kt must give the same.",
+		"verbs":  verbs, "print": prints, "parse": parses, "highlight": lights,
+	})
+}
+
+func version() string { return "github.com/casaide/subroutine 6aeb163 (main)" }

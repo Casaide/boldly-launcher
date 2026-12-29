@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Terminal's mark: a prompt chevron and cursor in Boldly's three strand colours,
+     4-wide round strokes like Boldly's mark, inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#1F6CC4" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" android:pathData="M32,38 C38,43 44,48 50,54" />
+    <path android:strokeColor="#7B5CE0" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" android:pathData="M50,54 C44,60 38,65 32,70" />
+    <path android:strokeColor="#F0704A" android:strokeWidth="4" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M58,70 C64,69 70,69 78,70" />
+</vector>

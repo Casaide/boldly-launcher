@@ -1,0 +1,1853 @@
+{
+ "about": "Made by Subroutine's syntax package (github.com/casaide/subroutine 6aeb163 (main)) with boldly/test/syntax/gen. Boldly's Syntax.kt must give the same.",
+ "highlight": [
+  {
+   "line": "title \"Tidy\" › takes over › full = my.nearly-full over: $over › flow.each $full as disk { volume.clean id: $disk.id n: 2 }",
+   "want": "<f>title</> <s>\"Tidy\"</> <p>›</> <f>takes</> <n>over</> <p>›</> <n>full</> <p>=</> <o>my.nearly-full</> <l>over:</> <r>$over</> <p>›</> <f>flow.each</> <r>$full</> <f>as</> <n>disk</> <p>{</> <v>volume.clean</> <l>id:</> <r>$disk.id</> <l>n:</> <#>2</> <p>}</>"
+  },
+  {
+   "line": "radio.scan > list.sort field: rssi desc: true > list.first 3",
+   "want": "<v>radio.scan</> > <v>list.sort</> <l>field:</> rssi <l>desc:</> <#>true</> > <v>list.first</> <#>3</>"
+  },
+  {
+   "line": "takes n › r = num.add a: $n b: 1 › flow.give $r.value",
+   "want": "<f>takes</> <n>n</> <p>›</> <n>r</> <p>=</> <v>num.add</> <l>a:</> <r>$n</> <l>b:</> <#>1</> <p>›</> <f>flow.give</> <r>$r.value</>"
+  },
+  {
+   "line": "radio.scan > list.sort field=rssi",
+   "want": "<v>radio.scan</> > <v>list.sort</> <l>field=</>rssi"
+  },
+  {
+   "line": "radio.scan > list.sort field=rssi desc=true",
+   "want": "<v>radio.scan</> > <v>list.sort</> <l>field=</>rssi <l>desc=</><#>true</>"
+  },
+  {
+   "line": "radio.scan > list.sort field=rssi > list.first n=3",
+   "want": "<v>radio.scan</> > <v>list.sort</> <l>field=</>rssi > <v>list.first</> <l>n=</><#>3</>"
+  },
+  {
+   "line": "notice.tell title=\"hi there\"",
+   "want": "<v>notice.tell</> <l>title=</><s>\"hi there\"</>"
+  },
+  {
+   "line": "scan = radio.scan › list.count in=$scan.devices",
+   "want": "<n>scan</> <p>=</> <v>radio.scan</> <p>›</> <v>list.count</> <l>in=</><r>$scan.devices</>"
+  },
+  {
+   "line": "radio.scan > list.where field=rssi op=\">\" value=-70",
+   "want": "<v>radio.scan</> > <v>list.where</> <l>field=</>rssi <l>op=</><s>\">\"</> <l>value=</><#>-70</>"
+  },
+  {
+   "line": "radio.scan > list.where field=rssi op=> value=-70",
+   "want": "<v>radio.scan</> > <v>list.where</> <l>field=</>rssi <l>op=</>> <l>value=</><#>-70</>"
+  },
+  {
+   "line": "radio.scan > list.where field=rssi op=>= value=-70",
+   "want": "<v>radio.scan</> > <v>list.where</> <l>field=</>rssi <l>op=</>>= <l>value=</><#>-70</>"
+  },
+  {
+   "line": "scan = radio.scan",
+   "want": "<n>scan</> <p>=</> <v>radio.scan</>"
+  },
+  {
+   "line": "radio.scan > list.first > map.get key=items",
+   "want": "<v>radio.scan</> > <v>list.first</> > <v>map.get</> <l>key=</>items"
+  },
+  {
+   "line": "radio.scan > list.sort field=rssi > list.get at=0 > map.get key=name",
+   "want": "<v>radio.scan</> > <v>list.sort</> <l>field=</>rssi > <v>list.get</> <l>at=</><#>0</> > <v>map.get</> <l>key=</>name"
+  },
+  {
+   "line": "radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }",
+   "want": "<v>radio.scan</> <p>›</> <f>flow.if</> empty for <#>2</> once <p>{</> <v>notice.tell</> <l>title:</> <s>\"Nothing heard\"</> <p>}</>"
+  },
+  {
+   "line": "radio.scan › flow.each as device { notice.tell title: ${device.name} }",
+   "want": "<v>radio.scan</> <p>›</> <f>flow.each</> <f>as</> <n>device</> <p>{</> <v>notice.tell</> <l>title:</> <r>${device.name}</> <p>}</>"
+  },
+  {
+   "line": "title \"Torch when dark\" › time.every 15m › b = battery.get › flow.if $b.level < 20 { torch.on } else { volume.set 30 }",
+   "want": "<f>title</> <s>\"Torch when dark\"</> <p>›</> <v>time.every</> 15m <p>›</> <n>b</> <p>=</> <v>battery.get</> <p>›</> <f>flow.if</> <r>$b.level</> < <#>20</> <p>{</> <v>torch.on</> <p>}</> <f>else</> <p>{</> <v>volume.set</> <#>30</> <p>}</>"
+  },
+  {
+   "line": "title \"Two lines\"\nbattery.get\nnotice.tell title: hi",
+   "want": "<f>title</> <s>\"Two lines\"</><p>\n</><v>battery.get</><p>\n</><v>notice.tell</> <l>title:</> hi"
+  },
+  {
+   "line": "var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3",
+   "want": "<v>var.set</> <n>n</> <p>=</> <#>0</> <p>›</> <f>flow.repeat</> <p>{</> <v>var.set</> <n>n</> <p>=</> <r>$n</> <p>}</> until <r>$n</> >= <#>3</>"
+  },
+  {
+   "line": "flow.try { torch.on } catch { notice.tell title: $error }",
+   "want": "<f>flow.try</> <p>{</> <v>torch.on</> <p>}</> catch <p>{</> <v>notice.tell</> <l>title:</> <r>$error</> <p>}</>"
+  },
+  {
+   "line": "on media as film › notice.tell title: ${film.title}",
+   "want": "<f>on</> media <f>as</> <n>film</> <p>›</> <v>notice.tell</> <l>title:</> <r>${film.title}</>"
+  },
+  {
+   "line": "title \"A service is down\" › time.every 5m › services = service.list › list.where in: $services.checks field: status op: \"!=\" value: ok › flow.if notEmpty once { notice.tell title: \"A service is down\" }",
+   "want": "<f>title</> <s>\"A service is down\"</> <p>›</> <v>time.every</> 5m <p>›</> <n>services</> <p>=</> <v>service.list</> <p>›</> <v>list.where</> <l>in:</> <r>$services.checks</> <l>field:</> status <l>op:</> <s>\"!=\"</> <l>value:</> ok <p>›</> <f>flow.if</> notEmpty once <p>{</> <v>notice.tell</> <l>title:</> <s>\"A service is down\"</> <p>}</>"
+  },
+  {
+   "line": "title \"Add to watch list\" › on media as film › task.create list: Watchlist title: ${film.name}",
+   "want": "<f>title</> <s>\"Add to watch list\"</> <p>›</> <f>on</> media <f>as</> <n>film</> <p>›</> <v>task.create</> <l>list:</> Watchlist <l>title:</> <r>${film.name}</>"
+  },
+  {
+   "line": "title \"Battery low\" › time.every 15m › b = battery.get › flow.if $b.level < 20 once $b.level { phone.notify text: \"${b.level}% left\" title: \"Battery low\" }",
+   "want": "<f>title</> <s>\"Battery low\"</> <p>›</> <v>time.every</> 15m <p>›</> <n>b</> <p>=</> <v>battery.get</> <p>›</> <f>flow.if</> <r>$b.level</> < <#>20</> once <r>$b.level</> <p>{</> <v>phone.notify</> <l>text:</> <s>\"${b.level}% left\"</> <l>title:</> <s>\"Battery low\"</> <p>}</>"
+  },
+  {
+   "line": "title \"Car is near\" › time.every 5m › bluetooth.scan › list.where field: name op: \"=\" value: Car › flow.if notEmpty once { notice.tell title: \"The car is near\" }",
+   "want": "<f>title</> <s>\"Car is near\"</> <p>›</> <v>time.every</> 5m <p>›</> <v>bluetooth.scan</> <p>›</> <v>list.where</> <l>field:</> name <l>op:</> <s>\"=\"</> <l>value:</> Car <p>›</> <f>flow.if</> notEmpty once <p>{</> <v>notice.tell</> <l>title:</> <s>\"The car is near\"</> <p>}</>"
+  },
+  {
+   "line": "title \"Drives nearly full\" › drives = volume.list › list.where in: $drives.volumes field: percent op: \">\" value: 90 › flow.each as drive { notice.tell title: \"${drive.label} is nearly full\" }",
+   "want": "<f>title</> <s>\"Drives nearly full\"</> <p>›</> <n>drives</> <p>=</> <v>volume.list</> <p>›</> <v>list.where</> <l>in:</> <r>$drives.volumes</> <l>field:</> percent <l>op:</> <s>\">\"</> <l>value:</> <#>90</> <p>›</> <f>flow.each</> <f>as</> <n>drive</> <p>{</> <v>notice.tell</> <l>title:</> <s>\"${drive.label} is nearly full\"</> <p>}</>"
+  },
+  {
+   "line": "title \"Five-minute timer\" › time.wait for: 5m › phone.vibrate ms: 800 › notice.tell title: \"Time's up\"",
+   "want": "<f>title</> <s>\"Five-minute timer\"</> <p>›</> <v>time.wait</> <l>for:</> 5m <p>›</> <v>phone.vibrate</> <l>ms:</> <#>800</> <p>›</> <v>notice.tell</> <l>title:</> <s>\"Time's up\"</>"
+  },
+  {
+   "line": "title \"Nearest three\" › radio.scan › list.sort field: rssi desc: true › list.first n: 3",
+   "want": "<f>title</> <s>\"Nearest three\"</> <p>›</> <v>radio.scan</> <p>›</> <v>list.sort</> <l>field:</> rssi <l>desc:</> <#>true</> <p>›</> <v>list.first</> <l>n:</> <#>3</>"
+  },
+  {
+   "line": "title \"Note by voice\" › heard = speech.listen › notice.tell title: ${heard.utterance.text}",
+   "want": "<f>title</> <s>\"Note by voice\"</> <p>›</> <n>heard</> <p>=</> <v>speech.listen</> <p>›</> <v>notice.tell</> <l>title:</> <r>${heard.utterance.text}</>"
+  },
+  {
+   "line": "title \"Random device\" › bluetooth.scan › one = rand.pick › flow.give $one.value",
+   "want": "<f>title</> <s>\"Random device\"</> <p>›</> <v>bluetooth.scan</> <p>›</> <n>one</> <p>=</> <v>rand.pick</> <p>›</> <f>flow.give</> <r>$one.value</>"
+  },
+  {
+   "line": "title \"Restart a service that stays down\" › time.every 5m › services = service.list › down = list.where in: $services.checks field: status op: \"!=\" value: ok › flow.if $down.items notEmpty for 2 once $down.items { flow.each $down.items as svc { service.restart name: $svc.name } › notice.tell title: \"Restarted a service that stayed down\" open: /services }",
+   "want": "<f>title</> <s>\"Restart a service that stays down\"</> <p>›</> <v>time.every</> 5m <p>›</> <n>services</> <p>=</> <v>service.list</> <p>›</> <n>down</> <p>=</> <v>list.where</> <l>in:</> <r>$services.checks</> <l>field:</> status <l>op:</> <s>\"!=\"</> <l>value:</> ok <p>›</> <f>flow.if</> <r>$down.items</> notEmpty for <#>2</> once <r>$down.items</> <p>{</> <f>flow.each</> <r>$down.items</> <f>as</> <n>svc</> <p>{</> <v>service.restart</> <l>name:</> <r>$svc.name</> <p>}</> <p>›</> <v>notice.tell</> <l>title:</> <s>\"Restarted a service that stayed down\"</> <l>open:</> /services <p>}</>"
+  },
+  {
+   "line": "title \"Roll a die\" › rand.int from: 1 to: 6",
+   "want": "<f>title</> <s>\"Roll a die\"</> <p>›</> <v>rand.int</> <l>from:</> <#>1</> <l>to:</> <#>6</>"
+  },
+  {
+   "line": "title \"Strongest Wi-Fi\" › around = wifi.scan › list.where in: $around.networks field: rssi op: \">\" value: -70 › list.sort field: rssi desc: true",
+   "want": "<f>title</> <s>\"Strongest Wi-Fi\"</> <p>›</> <n>around</> <p>=</> <v>wifi.scan</> <p>›</> <v>list.where</> <l>in:</> <r>$around.networks</> <l>field:</> rssi <l>op:</> <s>\">\"</> <l>value:</> <#>-70</> <p>›</> <v>list.sort</> <l>field:</> rssi <l>desc:</> <#>true</>"
+  },
+  {
+   "line": "title \"Toss a coin\" › rand.pick in: [heads, tails]",
+   "want": "<f>title</> <s>\"Toss a coin\"</> <p>›</> <v>rand.pick</> <l>in:</> <p>[</>heads<p>,</> tails<p>]</>"
+  },
+  {
+   "line": "title \"What tag is this?\" › tag = nfc.read › notice.tell title: \"Tag ${tag.tag.id}\" text: ${tag.tag.tech}",
+   "want": "<f>title</> <s>\"What tag is this?\"</> <p>›</> <n>tag</> <p>=</> <v>nfc.read</> <p>›</> <v>notice.tell</> <l>title:</> <s>\"Tag ${tag.tag.id}\"</> <l>text:</> <r>${tag.tag.tech}</>"
+  },
+  {
+   "line": "title \"Car is near\" › time.every 5m › bluetooth.scan › list.where field: name op: \"=\" value: Car › flow.if notEmpty once { notice.tell title: \"The car is near\" }",
+   "want": "<f>title</> <s>\"Car is near\"</> <p>›</> <v>time.every</> 5m <p>›</> <v>bluetooth.scan</> <p>›</> <v>list.where</> <l>field:</> name <l>op:</> <s>\"=\"</> <l>value:</> Car <p>›</> <f>flow.if</> notEmpty once <p>{</> <v>notice.tell</> <l>title:</> <s>\"The car is near\"</> <p>}</>"
+  },
+  {
+   "line": "title \"Low battery dim\" › b = battery.get › flow.if $b.level < 20 { volume.set level: 30 › torch.set on: false } else { app.open app: @music } › var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3 › flow.try { torch.on } catch { notice.tell title: \"No torch: ${error}\" } › flow.give {list: [1, \"two words\", nothing], ok: true, says: done}",
+   "want": "<f>title</> <s>\"Low battery dim\"</> <p>›</> <n>b</> <p>=</> <v>battery.get</> <p>›</> <f>flow.if</> <r>$b.level</> < <#>20</> <p>{</> <v>volume.set</> <l>level:</> <#>30</> <p>›</> <v>torch.set</> <l>on:</> <#>false</> <p>}</> <f>else</> <p>{</> <v>app.open</> <l>app:</> @music <p>}</> <p>›</> <v>var.set</> <n>n</> <p>=</> <#>0</> <p>›</> <f>flow.repeat</> <p>{</> <v>var.set</> <n>n</> <p>=</> <r>$n</> <p>}</> until <r>$n</> >= <#>3</> <p>›</> <f>flow.try</> <p>{</> <v>torch.on</> <p>}</> catch <p>{</> <v>notice.tell</> <l>title:</> <s>\"No torch: ${error}\"</> <p>}</> <p>›</> <f>flow.give</> <p>{</><l>list:</> <p>[</><#>1</><p>,</> <s>\"two words\"</><p>,</> nothing<p>]</><p>,</> <l>ok:</> <#>true</><p>,</> <l>says:</> done<p>}</>"
+  },
+  {
+   "line": "title \"Radio gone\" › time.every 5m › radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }",
+   "want": "<f>title</> <s>\"Radio gone\"</> <p>›</> <v>time.every</> 5m <p>›</> <v>radio.scan</> <p>›</> <f>flow.if</> empty for <#>2</> once <p>{</> <v>notice.tell</> <l>title:</> <s>\"Nothing heard\"</> <p>}</>"
+  },
+  {
+   "line": "takes n › r = num.add a: $n b: 1 › flow.give $r.value",
+   "want": "<f>takes</> <n>n</> <p>›</> <n>r</> <p>=</> <v>num.add</> <l>a:</> <r>$n</> <l>b:</> <#>1</> <p>›</> <f>flow.give</> <r>$r.value</>"
+  },
+  {
+   "line": "when sensors.light › flow.if $event.lux > 40 for 10s once $event.id { torch.on }",
+   "want": "when <v>sensors.light</> <p>›</> <f>flow.if</> <r>$event.lux</> > <#>40</> for 10s once <r>$event.id</> <p>{</> <v>torch.on</> <p>}</>"
+  },
+  {
+   "line": "title \"Torch by light\" › takes dark › when sensors.light as light › flow.if $light.lux < $dark for 2s once { torch.on }",
+   "want": "<f>title</> <s>\"Torch by light\"</> <p>›</> <f>takes</> <n>dark</> <p>›</> when <v>sensors.light</> <f>as</> <n>light</> <p>›</> <f>flow.if</> <r>$light.lux</> < <r>$dark</> for 2s once <p>{</> <v>torch.on</> <p>}</>"
+  }
+ ],
+ "parse": [
+  {
+   "text": "radio.scan > list.sort field: rssi desc: true > list.first 3",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "as": "sort2",
+      "call": "list.sort",
+      "with": {
+       "desc": true,
+       "field": "rssi",
+       "in": "$scan1.devices"
+      }
+     },
+     {
+      "call": "list.first",
+      "with": {
+       "in": "$sort2.items",
+       "n": 3
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.sort field: rssi desc: true › list.first n: 3"
+  },
+  {
+   "text": "takes n › r = num.add a: $n b: 1 › flow.give $r.value",
+   "draft": {
+    "params": [
+     "n"
+    ],
+    "steps": [
+     {
+      "as": "r",
+      "call": "num.add",
+      "with": {
+       "a": "$n",
+       "b": 1
+      }
+     },
+     {
+      "give": "$r.value"
+     }
+    ]
+   },
+   "again": "takes n › r = num.add a: $n b: 1 › flow.give $r.value"
+  },
+  {
+   "text": "radio.scan > list.sort field=rssi",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.sort",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices"
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.sort field: rssi"
+  },
+  {
+   "text": "radio.scan > list.sort field=rssi desc=true",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.sort",
+      "with": {
+       "desc": true,
+       "field": "rssi",
+       "in": "$scan1.devices"
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.sort field: rssi desc: true"
+  },
+  {
+   "text": "radio.scan > list.sort field=rssi > list.first n=3",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "as": "sort2",
+      "call": "list.sort",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices"
+      }
+     },
+     {
+      "call": "list.first",
+      "with": {
+       "in": "$sort2.items",
+       "n": 3
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.sort field: rssi › list.first n: 3"
+  },
+  {
+   "text": "notice.tell title=\"hi there\"",
+   "draft": {
+    "steps": [
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "hi there"
+      }
+     }
+    ]
+   },
+   "again": "notice.tell title: \"hi there\""
+  },
+  {
+   "text": "scan = radio.scan › list.count in=$scan.devices",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.count",
+      "with": {
+       "in": "$scan.devices"
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.count"
+  },
+  {
+   "text": "radio.scan > list.where field=rssi op=\">\" value=-70",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.where",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices",
+       "op": ">",
+       "value": -70
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.where field: rssi op: \">\" value: -70"
+  },
+  {
+   "text": "radio.scan > list.where field=rssi op=> value=-70",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.where",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices",
+       "op": ">",
+       "value": -70
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.where field: rssi op: \">\" value: -70"
+  },
+  {
+   "text": "radio.scan > list.where field=rssi op=>= value=-70",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "call": "list.where",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices",
+       "op": ">=",
+       "value": -70
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.where field: rssi op: \">=\" value: -70"
+  },
+  {
+   "text": "scan = radio.scan",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan",
+      "call": "radio.scan"
+     }
+    ]
+   },
+   "again": "radio.scan"
+  },
+  {
+   "text": "radio.scan > list.first > map.get key=items",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "as": "first2",
+      "call": "list.first",
+      "with": {
+       "in": "$scan1.devices"
+      }
+     },
+     {
+      "call": "map.get",
+      "with": {
+       "in": "$first2",
+       "key": "items"
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.first › map.get key: items"
+  },
+  {
+   "text": "radio.scan > list.sort field=rssi > list.get at=0 > map.get key=name",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "as": "sort2",
+      "call": "list.sort",
+      "with": {
+       "field": "rssi",
+       "in": "$scan1.devices"
+      }
+     },
+     {
+      "as": "get3",
+      "call": "list.get",
+      "with": {
+       "at": 0,
+       "in": "$sort2.items"
+      }
+     },
+     {
+      "call": "map.get",
+      "with": {
+       "in": "$get3.value",
+       "key": "name"
+      }
+     }
+    ]
+   },
+   "again": "radio.scan › list.sort field: rssi › list.get at: 0 › map.get key: name"
+  },
+  {
+   "text": "radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "for": 2,
+      "if": {
+       "op": "empty",
+       "value": "$scan1.devices"
+      },
+      "once": "$scan1.devices",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "Nothing heard"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "again": "radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }"
+  },
+  {
+   "text": "radio.scan › flow.each as device { notice.tell title: ${device.name} }",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "as": "device",
+      "do": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "${device.name}"
+        }
+       }
+      ],
+      "each": "$scan1.devices"
+     }
+    ]
+   },
+   "again": "radio.scan › flow.each as device { notice.tell title: ${device.name} }"
+  },
+  {
+   "text": "title \"Torch when dark\" › time.every 15m › b = battery.get › flow.if $b.level < 20 { torch.on } else { volume.set 30 }",
+   "draft": {
+    "title": "Torch when dark",
+    "every": "15m",
+    "steps": [
+     {
+      "as": "b",
+      "call": "battery.get"
+     },
+     {
+      "else": [
+       {
+        "call": "volume.set",
+        "with": {
+         "level": 30
+        }
+       }
+      ],
+      "if": {
+       "op": "<",
+       "than": 20,
+       "value": "$b.level"
+      },
+      "then": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "again": "title \"Torch when dark\" › time.every 15m › b = battery.get › flow.if $b.level < 20 { torch.on } else { volume.set level: 30 }"
+  },
+  {
+   "text": "title \"Two lines\"\nbattery.get\nnotice.tell title: hi",
+   "draft": {
+    "title": "Two lines",
+    "steps": [
+     {
+      "call": "battery.get"
+     },
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "hi"
+      }
+     }
+    ]
+   },
+   "again": "title \"Two lines\" › battery.get › notice.tell title: hi"
+  },
+  {
+   "text": "var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3",
+   "draft": {
+    "steps": [
+     {
+      "set": "n",
+      "to": 0
+     },
+     {
+      "repeat": [
+       {
+        "set": "n",
+        "to": "$n"
+       }
+      ],
+      "until": {
+       "op": ">=",
+       "than": 3,
+       "value": "$n"
+      }
+     }
+    ]
+   },
+   "again": "var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3"
+  },
+  {
+   "text": "flow.try { torch.on } catch { notice.tell title: $error }",
+   "draft": {
+    "steps": [
+     {
+      "catch": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "$error"
+        }
+       }
+      ],
+      "try": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "again": "flow.try { torch.on } catch { notice.tell title: $error }"
+  },
+  {
+   "text": "on media as film › notice.tell title: ${film.title}",
+   "draft": {
+    "on": "media",
+    "item": "film",
+    "steps": [
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "${film.title}"
+      }
+     }
+    ]
+   },
+   "again": "on media as film › notice.tell title: ${film.title}"
+  },
+  {
+   "text": "notification.list › flow.each as n max 5 { notice.tell title: $n.title }",
+   "draft": {
+    "steps": [
+     {
+      "as": "list1",
+      "call": "notification.list"
+     },
+     {
+      "as": "n",
+      "do": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "$n.title"
+        }
+       }
+      ],
+      "each": "$list1.items",
+      "max": 5
+     }
+    ]
+   },
+   "again": "notification.list › flow.each as n max 5 { notice.tell title: $n.title }"
+  },
+  {
+   "text": "notice.tell title: \"quote \\\" inside\" › flow.give {a: 1, b: [true, nothing]}",
+   "draft": {
+    "steps": [
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "quote \" inside"
+      }
+     },
+     {
+      "give": {
+       "a": 1,
+       "b": [
+        true,
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "again": "notice.tell title: \"quote \\\" inside\" › flow.give {a: 1, b: [true, nothing]}"
+  },
+  {
+   "text": "radio.scan > flow.if $x.count > { notice.tell title: hi }",
+   "error": "> needs a value after it"
+  },
+  {
+   "text": "flow.if $x.count { }",
+   "error": "flow.if's condition needs one of == != > >= < <= empty notEmpty"
+  },
+  {
+   "text": "flow.each $x { }",
+   "error": "flow.each takes a list and a name for each item: flow.each $around.devices as device { … }"
+  },
+  {
+   "text": "hello",
+   "error": "`hello` isn't a step: a step is a verb like wifi.scan, or a flow like flow.if"
+  },
+  {
+   "text": "list.first in: [1] 2 3",
+   "error": "list.first takes no more values: write them as label: value"
+  },
+  {
+   "text": "flow.try { flow.stop }",
+   "error": "flow.try { … } needs catch { … } after it"
+  },
+  {
+   "text": "radio.scan > flow.if $scan1.devices empty for { }",
+   "error": "for takes how many runs in a row or how long: for 2, for 2s"
+  },
+  {
+   "text": "flow.if $a == 1 { torch.on",
+   "error": "flow.if's { has no }"
+  },
+  {
+   "text": "notice.tell title:",
+   "error": "title: needs a value after it"
+  },
+  {
+   "text": "title \"Torch by light\" > takes dark, bright > when sensors.light as light > flow.if $light.lux < $dark for 2s once { torch.on } > flow.if $light.lux > $bright for 2s once { torch.on }",
+   "error": "`{` isn't a step: a step is a verb like wifi.scan, or a flow like flow.if"
+  },
+  {
+   "text": "when sensors.light > flow.if $event.lux < 5 for 2s once $event.id { torch.on }",
+   "draft": {
+    "when": "sensors.light",
+    "steps": [
+     {
+      "for": "2s",
+      "if": {
+       "op": "<",
+       "than": 5,
+       "value": "$event.lux"
+      },
+      "once": "$event.id",
+      "then": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "again": "when sensors.light › flow.if $event.lux < 5 for 2s once $event.id { torch.on }"
+  },
+  {
+   "text": "when sensors.light as event › battery.get",
+   "draft": {
+    "when": "sensors.light",
+    "as": "event",
+    "steps": [
+     {
+      "call": "battery.get"
+     }
+    ]
+   },
+   "again": "when sensors.light › battery.get"
+  },
+  {
+   "text": "radio.scan › flow.if empty for 5m once { notice.tell title: gone }",
+   "draft": {
+    "steps": [
+     {
+      "as": "scan1",
+      "call": "radio.scan"
+     },
+     {
+      "for": "5m",
+      "if": {
+       "op": "empty",
+       "value": "$scan1.devices"
+      },
+      "once": "$scan1.devices",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "gone"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "again": "radio.scan › flow.if empty for 5m once { notice.tell title: gone }"
+  },
+  {
+   "text": "flow.if $a.x > 1 for 3 { torch.on }",
+   "draft": {
+    "steps": [
+     {
+      "for": 3,
+      "if": {
+       "op": ">",
+       "than": 1,
+       "value": "$a.x"
+      },
+      "then": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "again": "flow.if $a.x > 1 for 3 { torch.on }"
+  },
+  {
+   "text": "flow.if $a.x > 1 for 0s { torch.on }",
+   "error": "for takes how many runs in a row or how long: for 2, for 2s"
+  },
+  {
+   "text": "flow.if $a.x > 1 for 2 s { torch.on }",
+   "error": "flow.if needs { … } with its steps"
+  },
+  {
+   "text": "flow.if $a.x > 1 for 1d { torch.on }",
+   "error": "for takes how many runs in a row or how long: for 2, for 2s"
+  },
+  {
+   "text": "when",
+   "error": "when takes the event it runs on: when sensors.light as reading"
+  },
+  {
+   "text": "when sensors.light as",
+   "error": "as takes what the event's reading is called: when sensors.light as reading"
+  }
+ ],
+ "print": [
+  {
+   "name": "services-down",
+   "draft": {
+    "title": "A service is down",
+    "every": "5m",
+    "steps": [
+     {
+      "as": "services",
+      "call": "service.list"
+     },
+     {
+      "as": "down",
+      "call": "list.where",
+      "with": {
+       "field": "status",
+       "in": "$services.checks",
+       "op": "!=",
+       "value": "ok"
+      }
+     },
+     {
+      "if": {
+       "op": "notEmpty",
+       "value": "$down.items"
+      },
+      "once": "$down.items",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "A service is down"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"A service is down\" › time.every 5m › services = service.list › list.where in: $services.checks field: status op: \"!=\" value: ok › flow.if notEmpty once { notice.tell title: \"A service is down\" }"
+  },
+  {
+   "name": "add-to-watchlist",
+   "draft": {
+    "title": "Add to watch list",
+    "on": "media",
+    "item": "film",
+    "steps": [
+     {
+      "call": "task.create",
+      "with": {
+       "list": "Watchlist",
+       "title": "${film.name}"
+      }
+     }
+    ]
+   },
+   "text": "title \"Add to watch list\" › on media as film › task.create list: Watchlist title: ${film.name}"
+  },
+  {
+   "name": "battery-low",
+   "draft": {
+    "title": "Battery low",
+    "every": "15m",
+    "steps": [
+     {
+      "as": "b",
+      "call": "battery.get"
+     },
+     {
+      "if": {
+       "op": "<",
+       "than": 20,
+       "value": "$b.level"
+      },
+      "once": "$b.level",
+      "then": [
+       {
+        "call": "phone.notify",
+        "with": {
+         "text": "${b.level}% left",
+         "title": "Battery low"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Battery low\" › time.every 15m › b = battery.get › flow.if $b.level < 20 once $b.level { phone.notify text: \"${b.level}% left\" title: \"Battery low\" }"
+  },
+  {
+   "name": "car-near",
+   "draft": {
+    "title": "Car is near",
+    "every": "5m",
+    "steps": [
+     {
+      "as": "around",
+      "call": "bluetooth.scan"
+     },
+     {
+      "as": "car",
+      "call": "list.where",
+      "with": {
+       "field": "name",
+       "in": "$around.devices",
+       "op": "=",
+       "value": "Car"
+      }
+     },
+     {
+      "if": {
+       "op": "notEmpty",
+       "value": "$car.items"
+      },
+      "once": "$car.items",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "The car is near"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Car is near\" › time.every 5m › bluetooth.scan › list.where field: name op: \"=\" value: Car › flow.if notEmpty once { notice.tell title: \"The car is near\" }"
+  },
+  {
+   "name": "disks-full",
+   "draft": {
+    "title": "Drives nearly full",
+    "steps": [
+     {
+      "as": "drives",
+      "call": "volume.list"
+     },
+     {
+      "as": "full",
+      "call": "list.where",
+      "with": {
+       "field": "percent",
+       "in": "$drives.volumes",
+       "op": ">",
+       "value": 90
+      }
+     },
+     {
+      "as": "drive",
+      "do": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "${drive.label} is nearly full"
+        }
+       }
+      ],
+      "each": "$full.items"
+     }
+    ]
+   },
+   "text": "title \"Drives nearly full\" › drives = volume.list › list.where in: $drives.volumes field: percent op: \">\" value: 90 › flow.each as drive { notice.tell title: \"${drive.label} is nearly full\" }"
+  },
+  {
+   "name": "timer",
+   "draft": {
+    "title": "Five-minute timer",
+    "steps": [
+     {
+      "call": "time.wait",
+      "with": {
+       "for": "5m"
+      }
+     },
+     {
+      "call": "phone.vibrate",
+      "with": {
+       "ms": 800
+      }
+     },
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "Time's up"
+      }
+     }
+    ]
+   },
+   "text": "title \"Five-minute timer\" › time.wait for: 5m › phone.vibrate ms: 800 › notice.tell title: \"Time's up\""
+  },
+  {
+   "name": "nearest-radios",
+   "draft": {
+    "title": "Nearest three",
+    "steps": [
+     {
+      "as": "around",
+      "call": "radio.scan"
+     },
+     {
+      "as": "nearest",
+      "call": "list.sort",
+      "with": {
+       "desc": true,
+       "field": "rssi",
+       "in": "$around.devices"
+      }
+     },
+     {
+      "as": "three",
+      "call": "list.first",
+      "with": {
+       "in": "$nearest.items",
+       "n": 3
+      }
+     }
+    ]
+   },
+   "text": "title \"Nearest three\" › radio.scan › list.sort field: rssi desc: true › list.first n: 3"
+  },
+  {
+   "name": "say-it",
+   "draft": {
+    "title": "Note by voice",
+    "steps": [
+     {
+      "as": "heard",
+      "call": "speech.listen"
+     },
+     {
+      "call": "notice.tell",
+      "with": {
+       "title": "${heard.utterance.text}"
+      }
+     }
+    ]
+   },
+   "text": "title \"Note by voice\" › heard = speech.listen › notice.tell title: ${heard.utterance.text}"
+  },
+  {
+   "name": "random-device",
+   "draft": {
+    "title": "Random device",
+    "steps": [
+     {
+      "as": "around",
+      "call": "bluetooth.scan"
+     },
+     {
+      "as": "one",
+      "call": "rand.pick",
+      "with": {
+       "in": "$around.devices"
+      }
+     },
+     {
+      "give": "$one.value"
+     }
+    ]
+   },
+   "text": "title \"Random device\" › bluetooth.scan › one = rand.pick › flow.give $one.value"
+  },
+  {
+   "name": "fail-over",
+   "draft": {
+    "title": "Restart a service that stays down",
+    "every": "5m",
+    "steps": [
+     {
+      "as": "services",
+      "call": "service.list"
+     },
+     {
+      "as": "down",
+      "call": "list.where",
+      "with": {
+       "field": "status",
+       "in": "$services.checks",
+       "op": "!=",
+       "value": "ok"
+      }
+     },
+     {
+      "for": 2,
+      "if": {
+       "op": "notEmpty",
+       "value": "$down.items"
+      },
+      "once": "$down.items",
+      "then": [
+       {
+        "as": "svc",
+        "do": [
+         {
+          "call": "service.restart",
+          "with": {
+           "name": "$svc.name"
+          }
+         }
+        ],
+        "each": "$down.items"
+       },
+       {
+        "call": "notice.tell",
+        "with": {
+         "open": "/services",
+         "title": "Restarted a service that stayed down"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Restart a service that stays down\" › time.every 5m › services = service.list › down = list.where in: $services.checks field: status op: \"!=\" value: ok › flow.if $down.items notEmpty for 2 once $down.items { flow.each $down.items as svc { service.restart name: $svc.name } › notice.tell title: \"Restarted a service that stayed down\" open: /services }"
+  },
+  {
+   "name": "dice",
+   "draft": {
+    "title": "Roll a die",
+    "steps": [
+     {
+      "as": "roll",
+      "call": "rand.int",
+      "with": {
+       "from": 1,
+       "to": 6
+      }
+     }
+    ]
+   },
+   "text": "title \"Roll a die\" › rand.int from: 1 to: 6"
+  },
+  {
+   "name": "wifi-strongest",
+   "draft": {
+    "title": "Strongest Wi-Fi",
+    "steps": [
+     {
+      "as": "around",
+      "call": "wifi.scan"
+     },
+     {
+      "as": "strong",
+      "call": "list.where",
+      "with": {
+       "field": "rssi",
+       "in": "$around.networks",
+       "op": ">",
+       "value": -70
+      }
+     },
+     {
+      "as": "strongest",
+      "call": "list.sort",
+      "with": {
+       "desc": true,
+       "field": "rssi",
+       "in": "$strong.items"
+      }
+     }
+    ]
+   },
+   "text": "title \"Strongest Wi-Fi\" › around = wifi.scan › list.where in: $around.networks field: rssi op: \">\" value: -70 › list.sort field: rssi desc: true"
+  },
+  {
+   "name": "coin",
+   "draft": {
+    "title": "Toss a coin",
+    "steps": [
+     {
+      "as": "side",
+      "call": "rand.pick",
+      "with": {
+       "in": [
+        "heads",
+        "tails"
+       ]
+      }
+     }
+    ]
+   },
+   "text": "title \"Toss a coin\" › rand.pick in: [heads, tails]"
+  },
+  {
+   "name": "tag-tell",
+   "draft": {
+    "title": "What tag is this?",
+    "steps": [
+     {
+      "as": "tag",
+      "call": "nfc.read"
+     },
+     {
+      "call": "notice.tell",
+      "with": {
+       "text": "${tag.tag.tech}",
+       "title": "Tag ${tag.tag.id}"
+      }
+     }
+    ]
+   },
+   "text": "title \"What tag is this?\" › tag = nfc.read › notice.tell title: \"Tag ${tag.tag.id}\" text: ${tag.tag.tech}"
+  },
+  {
+   "name": "car-is-near",
+   "draft": {
+    "title": "Car is near",
+    "every": "5m",
+    "steps": [
+     {
+      "as": "around",
+      "call": "bluetooth.scan"
+     },
+     {
+      "as": "car",
+      "call": "list.where",
+      "with": {
+       "field": "name",
+       "in": "$around.devices",
+       "op": "=",
+       "value": "Car"
+      }
+     },
+     {
+      "if": {
+       "op": "notEmpty",
+       "value": "$car.items"
+      },
+      "once": "$car.items",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "The car is near"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Car is near\" › time.every 5m › bluetooth.scan › list.where field: name op: \"=\" value: Car › flow.if notEmpty once { notice.tell title: \"The car is near\" }"
+  },
+  {
+   "name": "phone",
+   "draft": {
+    "title": "Low battery dim",
+    "steps": [
+     {
+      "as": "b",
+      "call": "battery.get"
+     },
+     {
+      "else": [
+       {
+        "call": "app.open",
+        "with": {
+         "app": "@music"
+        }
+       }
+      ],
+      "if": {
+       "op": "<",
+       "than": 20,
+       "value": "$b.level"
+      },
+      "then": [
+       {
+        "call": "volume.set",
+        "with": {
+         "level": 30
+        }
+       },
+       {
+        "call": "torch.set",
+        "with": {
+         "on": false
+        }
+       }
+      ]
+     },
+     {
+      "set": "n",
+      "to": 0
+     },
+     {
+      "repeat": [
+       {
+        "set": "n",
+        "to": "$n"
+       }
+      ],
+      "until": {
+       "op": ">=",
+       "than": 3,
+       "value": "$n"
+      }
+     },
+     {
+      "catch": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "No torch: ${error}"
+        }
+       }
+      ],
+      "try": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     },
+     {
+      "give": {
+       "list": [
+        1,
+        "two words",
+        null
+       ],
+       "ok": true,
+       "says": "done"
+      }
+     }
+    ]
+   },
+   "text": "title \"Low battery dim\" › b = battery.get › flow.if $b.level < 20 { volume.set level: 30 › torch.set on: false } else { app.open app: @music } › var.set n = 0 › flow.repeat { var.set n = $n } until $n >= 3 › flow.try { torch.on } catch { notice.tell title: \"No torch: ${error}\" } › flow.give {list: [1, \"two words\", nothing], ok: true, says: done}"
+  },
+  {
+   "name": "radio-gone",
+   "draft": {
+    "title": "Radio gone",
+    "every": "5m",
+    "steps": [
+     {
+      "as": "scan",
+      "call": "radio.scan"
+     },
+     {
+      "for": 2,
+      "if": {
+       "op": "empty",
+       "value": "$scan.devices"
+      },
+      "once": "$scan.devices",
+      "then": [
+       {
+        "call": "notice.tell",
+        "with": {
+         "title": "Nothing heard"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Radio gone\" › time.every 5m › radio.scan › flow.if empty for 2 once { notice.tell title: \"Nothing heard\" }"
+  },
+  {
+   "name": "takes",
+   "draft": {
+    "params": [
+     "n"
+    ],
+    "steps": [
+     {
+      "as": "r",
+      "call": "num.add",
+      "with": {
+       "a": "$n",
+       "b": 1
+      }
+     },
+     {
+      "give": "$r.value"
+     }
+    ]
+   },
+   "text": "takes n › r = num.add a: $n b: 1 › flow.give $r.value"
+  },
+  {
+   "name": "when-event",
+   "draft": {
+    "when": "sensors.light",
+    "as": "event",
+    "steps": [
+     {
+      "for": "10s",
+      "if": {
+       "op": ">",
+       "than": 40,
+       "value": "$event.lux"
+      },
+      "once": "$event.id",
+      "then": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "text": "when sensors.light › flow.if $event.lux > 40 for 10s once $event.id { torch.on }"
+  },
+  {
+   "name": "when-light",
+   "draft": {
+    "title": "Torch by light",
+    "params": [
+     "dark"
+    ],
+    "when": "sensors.light",
+    "as": "light",
+    "steps": [
+     {
+      "for": "2s",
+      "if": {
+       "op": "<",
+       "than": "$dark",
+       "value": "$light.lux"
+      },
+      "once": true,
+      "then": [
+       {
+        "call": "torch.on"
+       }
+      ]
+     }
+    ]
+   },
+   "text": "title \"Torch by light\" › takes dark › when sensors.light as light › flow.if $light.lux < $dark for 2s once { torch.on }"
+  }
+ ],
+ "verbs": {
+  "app.open": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "app",
+     "type": "text"
+    }
+   ]
+  },
+  "battery.get": {
+   "tier": "read",
+   "params": []
+  },
+  "bluetooth.scan": {
+   "tier": "read",
+   "items": "devices",
+   "params": []
+  },
+  "list.count": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    }
+   ]
+  },
+  "list.first": {
+   "tier": "read",
+   "items": "items",
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    },
+    {
+     "name": "n",
+     "optional": true,
+     "type": "a whole number"
+    }
+   ]
+  },
+  "list.get": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    },
+    {
+     "name": "at",
+     "type": "a whole number"
+    }
+   ]
+  },
+  "list.sort": {
+   "tier": "read",
+   "items": "items",
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    },
+    {
+     "name": "field",
+     "type": "text"
+    },
+    {
+     "name": "desc",
+     "optional": true,
+     "type": "true or false"
+    }
+   ]
+  },
+  "list.where": {
+   "tier": "read",
+   "items": "items",
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    },
+    {
+     "name": "field",
+     "type": "text"
+    },
+    {
+     "name": "op",
+     "type": "\">\" | \"<\" | \"=\" | \"!=\""
+    },
+    {
+     "name": "value",
+     "type": "any value"
+    }
+   ]
+  },
+  "map.get": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a map"
+    },
+    {
+     "name": "key",
+     "type": "text"
+    }
+   ]
+  },
+  "map.keys": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a map"
+    }
+   ]
+  },
+  "map.set": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a map"
+    },
+    {
+     "name": "key",
+     "type": "text"
+    },
+    {
+     "name": "to",
+     "type": "any value"
+    }
+   ]
+  },
+  "notice.tell": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "title",
+     "type": "text"
+    }
+   ]
+  },
+  "notification.list": {
+   "tier": "read",
+   "items": "items",
+   "params": []
+  },
+  "num.add": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.div": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.max": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.min": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.mod": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.mul": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.round": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    }
+   ]
+  },
+  "num.sub": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "a number"
+    },
+    {
+     "name": "b",
+     "type": "a number"
+    }
+   ]
+  },
+  "phone.vibrate": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "ms",
+     "type": "a whole number"
+    }
+   ]
+  },
+  "radio.scan": {
+   "tier": "read",
+   "items": "devices",
+   "params": []
+  },
+  "rand.int": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "from",
+     "type": "a whole number"
+    },
+    {
+     "name": "to",
+     "type": "a whole number"
+    }
+   ]
+  },
+  "rand.pick": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    }
+   ]
+  },
+  "task.create": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "list",
+     "type": "text"
+    },
+    {
+     "name": "title",
+     "type": "text"
+    }
+   ]
+  },
+  "text.has": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "text"
+    },
+    {
+     "name": "b",
+     "type": "text"
+    }
+   ]
+  },
+  "text.join": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "in",
+     "type": "a list"
+    },
+    {
+     "name": "with",
+     "optional": true,
+     "type": "text"
+    }
+   ]
+  },
+  "text.length": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "text"
+    }
+   ]
+  },
+  "text.split": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "a",
+     "type": "text"
+    },
+    {
+     "name": "with",
+     "type": "text"
+    }
+   ]
+  },
+  "time.now": {
+   "tier": "read",
+   "value": true,
+   "params": []
+  },
+  "time.wait": {
+   "tier": "read",
+   "value": true,
+   "params": [
+    {
+     "name": "for",
+     "type": "text"
+    }
+   ]
+  },
+  "torch.on": {
+   "tier": "act",
+   "params": []
+  },
+  "torch.set": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "on",
+     "type": "true or false"
+    }
+   ]
+  },
+  "volume.set": {
+   "tier": "act",
+   "params": [
+    {
+     "name": "level",
+     "type": "a whole number"
+    }
+   ]
+  }
+ }
+}

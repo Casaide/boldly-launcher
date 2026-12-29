@@ -1,0 +1,448 @@
+# The Boldly folder
+
+This folder is the Boldly home screen. Each file below sets one part of it.
+The launcher watches the folder: save a file and the home screen changes
+within about a second. Edit the files in place; nothing else is needed.
+
+- `home.cue`: the clock, the date, cards, and the apps and folders above
+  the dock.
+- `dock.cue`: the apps along the bottom.
+- `theme.cue`: the background, colours and motion.
+- `menu.cue`: what holding empty home (and holding an app) offers. See
+  "menu.cue" below.
+- `widgets/<name>.cue`: one file per widget, a small live window on the
+  home screen that can open a full view. See "Widgets" below.
+- `apps.json`: written by the launcher. Every app on the phone (`label`,
+  `pkg`) and which app fills each role. Read it; don't edit it.
+- `status.json`: written by the launcher after every change. For each file,
+  whether it was used and any problems. Read it after an edit.
+
+Files are plain CUE: `key: value`, one a line, no outer braces, quotes only
+for text, `//` comments (kept when Boldly saves). JSON is CUE too, so JSON
+works as well, and an older `home.json` is still read (it becomes `home.cue`
+the first time it's saved; when both are there, the `.cue` is used).
+`apps.json`, `status.json` and `capabilities.json` are written by Boldly for
+programs and stay JSON. A key you leave out keeps its default. If a file can't be
+read (a typo, a wrong type, too many items), the launcher keeps the last
+copy that worked and says why in `status.json`. A key it doesn't know is
+skipped and noted, and the rest is used.
+
+## Apps
+
+An app is its package name, like `"org.mozilla.firefox"`, or a role:
+`"@phone"`, `"@messages"`, `"@camera"`, `"@browser"`, `"@email"`, `"@maps"`,
+`"@music"`, `"@calendar"`, `"@settings"`, `"@agent"` (Claude or another
+assistant app), `"@terminal"`, `"@editor"`, `"@notes"`. A role means whichever app the phone uses for it.
+Take package names from `apps.json`. Apps that aren't on the phone are left
+out and noted in `status.json`.
+
+## home.cue
+
+```cue
+clock: {show: true, hours: 24}
+date: true
+items: [
+	"org.mozilla.firefox",
+	"@maps",
+	{
+		folder: "Social"
+		apps: ["org.thoughtcrime.securesms", "com.whatsapp"]
+	},
+]
+cards: [{title: "Gym door", text: "4821#"}]
+```
+
+- `clock.show`: true or false. `clock.hours`: 12 or 24.
+- `date`: show the date under the clock.
+- `catchup`: the catch-up line under the date (who wrote, missed calls; a
+  tap opens catch-up from the top). True unless set to false. The
+  `catchup` widget shows the same on the grid.
+- `items`: up to 24 things, in order, flowing into rows of four just above
+  the dock. Each is an app, a folder `{ "folder": "Name", "apps": [ …up to 12 ] }`,
+  or a widget `{ "widget": "today", "size": [4, 2] }` (see Widgets).
+  Any item may take `"size": [columns, rows]` (each 1 to 4, default [1, 1]).
+  Kinds the launcher doesn't know yet are skipped and noted. (`apps` is an
+  older name for a list of app items and still works.)
+- The person also arranges home by hand: dragging apps from All apps to home
+  or the dock, moving them, dropping one on another to make a folder, and
+  removing them. Those changes are written into `items` here and `apps` in
+  dock.cue, keeping your other keys. Read the file again before editing it.
+- `cards`: up to 4 cards above the apps. `text` is needed (at most 280
+  characters, new lines allowed); `title` is optional.
+  The person can swipe a card away. That hides it on the phone and leaves
+  this file alone; changing a card's title or text shows it again. Remove
+  cards that are no longer needed.
+
+Yours (routines) can also show in All apps as apps: home.cue
+`"allApps": ["torch-switch"]` lists them by routine name. Each shows with the
+"yours" icon and glows while it's on (torch). Off unless listed.
+
+## agents.cue
+
+The person's AI apps and which one helps by default. Every place Boldly
+offers help (hold home, Give to, Ask in Put together, `"@agent"`) goes to the
+default; holding the agent's icon offers the others.
+
+```cue
+default: "claude"
+agents: [
+	{id: "claude", name: "Claude", app: "com.anthropic.claude"},
+	{id: "chatgpt", name: "ChatGPT", app: "com.openai.chatgpt"},
+	{id: "qvac", name: "QV.AC", app: "io.tether.qvac.workbench"},
+]
+```
+
+Agents are plain apps: Boldly shares text or files to them, and they answer
+by sharing a reply back (Open with Boldly). status.json lists which are
+installed and what each takes.
+
+## maps.cue
+
+Which map app Boldly hands places and directions to, until Boldly has a map
+of its own. `"@maps"` follows it too.
+
+```cue
+default: "app.organicmaps"
+```
+
+Left out, Boldly uses the app Android opens map links with, or asks once
+which one when there are several. Organic Maps, OsmAnd, Magic Earth, Google
+Maps and Waze get their own directions links; any other map app gets the
+place. The capabilities are `maps.show` (`to` or `lat`/`lon`, `name`),
+`maps.search` (`what`, near where the phone is), `maps.directions` (the
+same as show, plus `by`: drive, walk, cycle or transit), `maps.apps` and
+`maps.use` (`app`). Use these names in routines, not an app's own links:
+Boldly's own map will answer the same ones later. Every place in an answer,
+and every calendar event with a where, offers Directions and Open in maps.
+
+## dock.cue
+
+```cue
+apps: ["@phone", "@messages", "@camera", "@browser"]
+labels: true
+```
+
+- `apps`: up to 5 apps.
+- `labels`: show app names under the dock icons.
+
+## theme.cue
+
+```cue
+background: "strands/flight"
+morning: "strands/calm"
+paper: "#F7F5F0"
+ink: "#1A2444"
+accent: "#1F6CC4"
+drift: "gentle"
+motion: {install: "burst", morning: "gentle", unlock: "none"}
+```
+
+- `background`: `strands/flight`, `strands/calm`, `strands/warp`, or the
+  file name of a .jpg, .png or .webp you put in this folder.
+- `morning`: the background the first unlock of the morning rises into.
+- `paper`, `ink`, `accent`: colours as `#RRGGBB`. Paper is behind
+  everything, ink is text, accent is card titles and buttons.
+- `drift`: how the strands move on home: `"off"`, `"gentle"` (default:
+  the lines keep sliding slowly along themselves while home is on screen,
+  and a touch sends a little extra slip from the finger) or `"lively"`
+  (more and quicker). `true` means gentle. To fine-tune, give an object:
+  `{"mode": "gentle", "always": true, "flow": 5, "pace": 10, "slide": 8,
+  "speed": 140, "width": 110, "reach": 120, "settle": 2.5}`: always keeps
+  it flowing (false: only after a touch), flow is how far the lines slide
+  (dp), pace the seconds for one wave to pass, slide the extra slip from a
+  touch (dp), speed how fast that slip travels (dp a second), width its
+  length (dp), reach how far to each side of the finger (dp), settle the
+  seconds until it has faded. Keys left out keep the mode's values. It
+  stops behind All apps, menus and other apps, with the screen off, in
+  battery saver, when the phone's animations are off, and before Android 13.
+- `motion`: what plays on the first start after install, on the first
+  unlock of each morning (4 am to noon) and on every other unlock. Each is
+  `burst`, `gentle` or `none`.
+
+## menu.cue
+
+```cue
+items: [
+	{app: "@agent"},
+	{do: "open-file"},
+	{app: "@terminal"},
+	{do: "recent-files", max: 2},
+	{do: "look"},
+	{do: "add-widget"},
+	{do: "undo"},
+]
+apps: {
+	"com.anthropic.claude": [{label: "Continue on my Mac", link: "https://..."}]
+}
+dev: false
+```
+
+- `items`: up to 8, in order. Each is one of:
+  - `{"app": ...}`: an app or role. Shown as a big round tile at the top (up
+    to 4 tiles). Apps that aren't on the phone are left out.
+  - `{"do": ...}`: `open-file` (a tile: open any file in the app that opens
+    it), `recent-files` (files opened from this menu, `max` 1 to 5),
+    `look` (Auto, Light, Dark), `add-widget`, `undo` (only shown when there's
+    something to undo), `share-setup`, `apply-setup` (review and apply a
+    Boldly setup file), `edit-menu`.
+  - `{"label": ..., "link": ...}`: opens the link.
+  - `{"files": "Documents"}`: a folder on the phone.
+  - `{"run": "torch.set", "with": {"on": true}, "label": "Torch"}`: an
+    capability or routine (see "Capabilities").
+  - `{"do": "capabilities"}`: the Capabilities sheet. It is shown after Add
+    widget anyway unless menu.cue says `"capabilities": false`.
+  Any item can have a `label`. "Share my setup" and "Edit this menu" are
+  always at the bottom.
+- `apps`: extra lines in an app's own hold menu, by package name, after its
+  shortcuts. Each is `{"label", "link"}` or `{"app"}`.
+- `dev`: `true` adds testing tools (frame times, replays).
+
+## Capabilities
+
+What the phone can do, as Subroutine verbs (the same format as the Boldly
+engine, github.com/casaide/boldly), each a read (only looks) or an act
+(changes something). The whole list is `capabilities.json` in this folder,
+which Boldly writes on every start: each entry's `name`, `title`, `tier`,
+`params` (CUE constraints), `summary` and, for reads, `fields` (what each
+result field means: `kind` bool/percent/number/text, `yes`/`no` words). The
+hold menu, Put together and Terminal all show that same list.
+
+Routines (the person's own, shown as "Yours") are files in `routines/`,
+`<name>.cue`. People and agents write them in Subroutine's one syntax, one
+step a line, and Boldly keeps them in the stored CUE form:
+
+    title "Torch off when it's on"
+    t = torch.get
+    flow.if $t.on == true {
+      torch.off
+    } else {
+      notice.tell title: "It was off"
+    }
+
+A step is `[name =] verb label: value ...`; `$t.on` reads an earlier result
+and `${t.on}` puts it into text. Flow: `flow.if … { } else { }`,
+`flow.each $list as x { }`, `flow.repeat { } until …`, `flow.try { } catch { }`,
+`var.set n = 0`, `flow.give $x`, `flow.stop`, `my.<routine>` runs one of
+yours. It starts by hand, with `time.every 15m`, or `when <event> as x` (runs
+on each reading). On an if, `for 3` or `for 2s` waits until it has held that
+long, and `once` (or `once $x.id`) fires once until it stops holding.
+The stored form (`steps: [{call: "torch.get", as: "t"}, …]`) and JSON are
+read too. On home a
+routine is the item `{"routine": "<name>"}`, a folder link
+`{"files": "Documents"}` (or "Pictures", "Documents/Trips"; optional
+"label"; Downloads opens in the phone's Files app), and a full-screen app
+from `apps/<name>/app.cue` is `{"view": "<name>"}`, on home or in
+dock.cue's "apps" (it shows as an app, listed in All apps too). The person
+adds folders from the hold menu (Add a folder), which writes the same line.
+
+The person decides what runs: a read asks once, an act asks each time
+unless they chose Always, and sending, paying, deleting or installing
+always asks. Every run is logged with what started it.
+
+## Answering from an agent app
+
+When the person asks you (in Claude, ChatGPT, QV.AC or another agent app)
+to make or change something, answer with whole files, each in its own
+fenced block with its path on the line before it:
+
+    <!-- boldly:file routines/torch-switch.cue -->
+    ```subroutine
+    title "Torch switch"
+    torch.toggle
+    ```
+
+Paths: home.cue, dock.cue, theme.cue, menu.cue, agents.cue, maps.cue,
+widgets/<name>.cue, routines/<name>.cue, apps/<name>/<file>.cue (send every
+file of a new app). Words around the blocks are fine. The person shares your
+answer to Boldly (or copies it and taps Use what you copied); Boldly checks
+each file, says what would change, and only Try it changes anything. Undo
+puts it all back. Nothing you send runs by itself.
+
+## Shared as one file
+
+"Share my setup" on the phone puts this whole folder in one Markdown file,
+`boldly-setup.md`, each file under a `<!-- boldly:file NAME -->` line in a
+fenced block. To change the home from there, give back that file with the
+blocks edited, or only the changed files: a file named `home.cue`,
+`dock.cue` or `theme.cue` (or the old `.json` names), or Markdown with each
+file's name just above its block. The person opens it with Boldly, sees what will change,
+and taps Apply (and can undo it).
+
+Keep it calm: the home screen should feel bright, friendly and quiet.
+
+## Widgets
+
+A widget is a small window on the home screen: the next meeting, the
+battery, what's playing, a list you keep. Each one is a file in the
+`widgets` folder, and home.cue puts it on the grid as an item:
+
+```cue
+widget: "today"
+size: [4, 2]
+```
+
+`"today"` means `widgets/today.cue`. `size` is `[columns, rows]` on the
+four-column grid, each 1 to 4; `[4, 1]` is a strip across the screen.
+
+Android widgets from other apps (the Claude app's included) are items too:
+`{ "android": "<package>/<class>", "id": 42, "size": [4, 2] }`. The person
+adds those from the hold menu (hold empty space, Add widget), because
+Android asks them to allow it; the launcher writes the item with its `id`.
+Move or resize them, but don't invent one. Holding any widget gives its
+sizes and Remove.
+
+### A widget file
+
+```cue
+title: "Battery"
+live: ["battery"]
+tap: "@settings"
+view: {
+	root: "b"
+	components: [
+		{id: "b", component: "Column", children: ["pc", "bar"]},
+		{
+			id: "pc"
+			component: "Text"
+			style: "big"
+			text: "{/battery/percent}%"
+		},
+		{
+			id: "bar"
+			component: "Bar"
+			value: {path: "/battery/level"}
+		},
+	]
+	data: {}
+}
+```
+
+- `view`: what shows on home. Needed.
+- `full`: a bigger view, opened by a tap on the widget as one solid sheet.
+  Optional; written the same way as `view`.
+- `tap`: `"full"` (the default when there is a `full` view), or an app to
+  open, like `"@calendar"`.
+- `title`: shown at the top of the full view and in the Add widget list.
+- `size`: the size it gets when the person adds it from the Add widget
+  list, `[columns, rows]`; `[4, 1]` when left out. home.cue's item size wins.
+- `live`: phone values the widget reads (below). They refresh every minute
+  and whenever home comes back.
+
+A view is a `root` id, a flat list of `components`, and `data`. Each
+component has an `id`, a `component` (a part, below) and its props. A prop
+is a value, or `{ "path": "/battery/level" }` to read it from the data.
+Text can fill itself: `"{/time/day}, {/battery/text}"`. Children are
+`"children": ["id", …]`, or `"child": "id"`, or a template that repeats for
+each item of a list in the data:
+`"children": { "componentId": "row", "path": "/calendar/events" }`, where
+paths inside the template without a leading `/` read the item (`{ "path": "title" }`).
+Any part takes `"show"` or `"hide"` with a path, to appear only when the
+value is true (or false).
+
+### Parts
+
+- `Text`: `text`, `style` one of `title`, `big`, `body` (default), `small`,
+  `label`.
+- `Row`, `Column`: hold children. `align`: `start`, `center`, `end`,
+  `between`.
+- `Spacer`: empty space that pushes things apart.
+- `Bar`: `value` from 0 to 1, drawn as a filled bar.
+- `App`: `app` (a package or role), shown as its logo; a tap opens it.
+  `label` replaces its name, or `false` hides it.
+- `Button`: `label` and `action`.
+- `List`: holds a template of children.
+
+### Actions
+
+A Button (or an App) takes
+`"action": { "event": { "name": "open", "context": { "app": "@maps" } } }`.
+
+- `open`: opens `app`.
+- `catchup`: opens catch-up (also as `"tap": "catchup"`).
+- `full`: opens the widget's full view.
+- `media`: controls what's playing; `do` is `toggle`, `next` or
+  `previous`.
+- `run`: runs a capability or one of the person's routines:
+  `{"name": "run", "context": {"name": "torch.set", "with": {"on": true}}}`.
+  Boldly asks the person first where it must (see "Capabilities").
+- `directions` and `map`: hands a place to the map app (see maps.json):
+  `{"name": "directions", "context": {"to": {"path": "where"}, "name": {"path": "title"}}}`.
+  `to` is an address or "lat,lon"; `by` is drive (the default), walk, cycle or transit.
+
+Nothing else can be done from a widget.
+
+### Live values
+
+- `time`: `hm` ("14:05"), `day` ("Tuesday"), `date` ("29 December").
+- `battery`: `percent`, `level` (0 to 1), `charging`, `text` ("82%, charging").
+- `calendar`: the next 24 hours. `events` (each `title`, `when`, `where`), `next`
+  (the first one), `soon` (the first two), `empty`.
+- `music`: `playing`, `title`, `artist`, `app`, `none` (nothing playing).
+- `catchup`: who wrote, from the phone's notifications (read on the phone
+  only). `says` ("Maria and Teo wrote. Mum called twice."), `count`, `empty`,
+  `access` (false until notification access is allowed), and `people`, the
+  first three, each `who`, `app`, `last`.
+
+`widgets/` starts with three examples: `today`, `battery` and `music`.
+A widget file that can't be used keeps its last good copy, like the other
+files, and `status.json` says why. Keep widgets small and calm: a few words,
+one number, one or two buttons.
+
+Never let a widget just report that there's nothing there. An empty state
+offers the next thing to do: no music playing shows what was last played
+with a button to resume it (or the music apps to start one), no meetings
+shows a button to open the calendar, an empty list offers to add to it.
+
+## Full-screen apps
+
+An app made of files fills the screen, the way a widget fills a tile. Each
+one is a folder `apps/<name>/`. Boldly ships two examples, **the scanner**
+(`apps/scanner/`), a toy that reads the phone's sensors, and **Torch by
+light** (`apps/torch/`), which turns the torch on in the dark.
+Read them to see how everything fits. To make your own, copy the folder to a new name and
+change it; the copy appears on its own. Updates to Boldly never overwrite
+an example file someone changed, and never bring back a deleted one.
+The files are CUE: plain values, bare keys, `//` comments. Older apps' `.json`
+files (JSON with `//` comment lines) still work; where both are there, the
+`.cue` one is read. Anything that acts is a Subroutine routine in `routines/`.
+
+- `app.cue`: `title`, `glyph`, `start` (first screen), `state` (switches
+  and picks the screens change). Small apps can keep everything here.
+- `live.cue`: live sources, by name. `{watch: "sensors", with: {...}}`
+  starts `sensors.watch` and keeps taking new samples; `{read:
+  "wifi.link", every: 500}` asks again every 500 ms. Only the open
+  screen's sources run, and all stop when you leave. The first use asks.
+- `values.cue`: values made from sources, `{from: "mag", do:
+  "magnitude", of: "magnet"}`. `from: "a|b"` takes the first running
+  source. Kinds: last, magnitude, heading, tilt, shake, rate, hz, loud,
+  pitch, note, bands, devices, device, field, stir, sky, echo, count, scale.
+- `screens/<name>.cue`: a screen. `title`, `uses` (live sources), and a
+  `view` like a widget's, or `tabs` `[{label, view}]`, and `effects`
+  `[{if: "/state/buzz", buzz: 25, rate: {path: "/v/field"}, min: 70, max: 250}]`
+  (buzz or `click: true`, faster as the value nears max). Effects are the
+  phone's own feedback, not acts.
+- `routines`: in `app.cue`, the routines this app runs while it is open:
+  `routines: {"by-light": {while: "auto", with: {dark: "/state/dark", bright: "/state/bright"}}}`
+  runs `apps/<app>/routines/by-light.cue` while the switch `auto` is on,
+  with its params read from state. That routine is ordinary Subroutine:
+  `title "Torch by light" › takes dark, bright › when sensors.light as light
+  › flow.if $light.lux < $dark for 2s once { torch.on }
+  › flow.if $light.lux > $bright for 2s once { torch.off }`.
+  `when sensors.<kind> as <name>` runs it on each new reading of a sensor a
+  running source watches (`{lux}` for light, `{field}` for magnet, `{value}`
+  for the rest). `for 2s` waits until it has held that long (checked on a
+  clock, so a steady light still counts); `once` acts when it turns true,
+  not again until it clears. Leave a gap between the two levels so it never
+  flickers. The switch asks once, when it's turned on, for what the routine
+  acts on; off, or leaving the app, ends that. Nothing keeps running with the
+  app closed. Old JSON `rules` still run in apps that have them.
+
+Text reads `{/v/<value>}`, `{/state/<key>}` and `{/live/<source>/...}`.
+Parts: the widget parts, plus `Card` (`warm`: strands colours), `Grid`
+(`columns`), `Tile` (`title`, `mark`, `hue`, `reading`, `spark`), `Dial`
+(`value`, `min`, `max`, `mark`, `unit`, `compass`; `"scale": "sqrt"` spreads out the low end; `"range": {"low": {"path": "/state/dark"}, "high": {"path": "/state/bright"}, "labels": ["On", "Off"], "drag": true}` marks and labels two levels, shades the zone between and, with `drag`, lets them be moved on the dial, saving the state keys), `Chart` (`value`,
+`seconds`), `Bars` (`values`), `Radar` (`items`, `target`, `range`, `sky`),
+`Meter` (`value` 0..1), `Spark`, and `Result` (`run`, `with`: any
+capability's answer drawn as a list, table, number or place). Actions:
+`go {screen, tab}`, `back`, `toggle {key, on?, off?}` (`on`/`off`: `{name, with}` run when it turns on or off), `set {key, to, then}`,
+`run {name, with}` (asks like any capability).

@@ -1,6 +1,11 @@
-# Boldly launcher builds
+# Boldly launcher
 
-Testing builds of **Boldly**, a home screen for Android, and **Boldly Terminal**, its mobile-first terminal. This repository holds release files only. The source isn't here.
+**Boldly**, a home screen for Android, and **Boldly Terminal**, its mobile-first terminal: source and testing builds.
+
+- [`launcher/`](launcher): the home screen (Kotlin, Android framework only). See its README to build.
+- [`terminal/`](terminal): Boldly Terminal, a Kotlin app with its Go core in [`terminal/core/`](terminal/core).
+
+The engine, file formats and shared tests live in [Casaide/boldly](https://github.com/Casaide/boldly).
 
 ## Get updates with Obtainium
 
@@ -19,5 +24,7 @@ Tap a link on your phone with [Obtainium](https://github.com/ImranR98/Obtainium)
 The part after the app's tag prefix is the APK's version name, and every build has a higher version code. Builds are signed with Boldly's own key, so a new one installs over the last.
 
 ## Licences
+
+The source is under the Apache License 2.0 (`LICENSE`); `launcher/NOTICE` and `terminal/NOTICE` list what each app includes.
 
 Boldly Terminal ships git and vim (GPL v2) with ncurses, zlib, curl and Mbed TLS. Each Terminal release carries the exact source of those and the script that built them, beside the APK.

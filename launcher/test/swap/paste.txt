@@ -1,0 +1,12 @@
+"live": {
+  "light": { "watch": "sensors", "with": { "sensors": "light", "hz": 5 } }
+},
+"values": {
+  "lux": { "from": "light", "do": "last", "of": "light" }
+},
+"rules": [
+  { "if": "/state/auto", "when": { "path": "/v/lux" },
+    "below": { "path": "/state/dark" }, "for": "2s", "run": "torch.on" },
+  { "if": "/state/auto", "when": { "path": "/v/lux" },
+    "above": { "path": "/state/bright" }, "for": "2s", "run": "torch.off" }
+]

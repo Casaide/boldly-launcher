@@ -1,0 +1,148 @@
+package casa.cassidy.boldly
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+import casa.cassidy.boldly.kit.Picture
+import casa.cassidy.boldly.kit.ResultView
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+
+// A capability's answer as a card near the bottom of home, in its group's
+// colour. It opens at once, waiting with Cancel, then shows the answer
+// drawn as what it is (Show), with actions that fit: Open in maps and the
+// nearest name for a place, Copy, Add to home, See details for the raw
+// data. It stays until closed.
+class ResultCard(private val act: HomeActivity) {
+    private val look get() = act.setup.look
+    private val work = Executors.newCachedThreadPool()
+    private var holder: View? = null
+    private var job: Future<*>? = null
+
+    private fun dp(v: Float) = act.dp(v)
+    private fun px(v: Float) = act.dp(v).toInt()
+
+    // Runs it and shows what comes back, drawn by ResultView (plots,
+    // tables, meters, places). `other` takes answers that need more than a
+    // card (a permission, a whole list screen); true closes the card.
+    fun run(name: String, params: JSONObject, cause: String, other: (Engine.Result) -> Boolean = { false }) {
+        val c = open(name)
+        if (name.endsWith(".watch")) { c.view.run(name, params, cause); return }
+        c.view.loading(scan = name.endsWith(".scan") || name.endsWith(".listen") || name.endsWith(".echo") || name == "location.get")
+        job = work.submit {
+            val r = act.engine.run(name, params, cause)
+            if (Thread.currentThread().isInterrupted) return@submit
+            act.main.post {
+                if (holder !== c.holder) return@post
+                when {
+                    r.denied || other(r) -> close()
+                    r.ok -> c.view.show(name, r.value)
+                    else -> c.view.failed(r.error ?: "That didn't work")
+                }
+            }
+        }
+    }
+
+    private inner class Card(val name: String, val holder: View, val box: LinearLayout, val view: ResultView, val actions: LinearLayout, val colour: Int) {
+        init {
+            view.onFailed = { msg -> if (msg == "Cancelled") close() else { actions.removeAllViews(); actions.addView(chip("Try again", colour) { run(name, JSONObject(), "menu") }) } }
+            view.onShown = { said, v, place -> shown(said, v, place) }
+        }
+
+        private fun shown(said: String, v: Any?, place: JSONObject?) {
+            actions.removeAllViews()
+            val verb = act.engine.verb(name)
+            if (place != null) {
+                val la = place.optDouble("lat"); val lo = place.optDouble("lon")
+                val near = TextView(act).apply { textSize = 15f; setTextColor(look.ink); visibility = View.GONE; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+                box.addView(near, 2)
+                work.execute {
+                    val n = runCatching {
+                        @Suppress("DEPRECATION")
+                        android.location.Geocoder(act).getFromLocation(la, lo, 1)?.firstOrNull()?.let { a ->
+                            listOfNotNull(a.thoroughfare?.let { t -> listOfNotNull(t, a.subThoroughfare).joinToString(" ") }, a.locality ?: a.subAdminArea, a.countryName).distinct().joinToString(", ")
+                        }
+                    }.getOrNull()
+                    if (!n.isNullOrEmpty()) act.main.post { near.text = "Near $n"; near.visibility = View.VISIBLE }
+                }
+            }
+            actions.addView(chip("Copy", colour) {
+                act.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(act.engine.title(name), said + (place?.let { "\n${it.optDouble("lat")}, ${it.optDouble("lon")}" } ?: "")))
+                act.notice("Copied", null)
+            })
+            if (verb != null) actions.addView(chip("Add to home", colour) { close(); act.putOnHome(name) })
+        }
+    }
+
+    private fun open(name: String): Card {
+        close(now = true)
+        val verb = act.engine.verb(name)
+        val colour = verb?.let { Color.parseColor(act.engine.groupOf(it.entity).colour) } ?: look.accent
+        val box = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(16f), px(8f), px(6f), px(14f))
+            background = GradientDrawable().apply { cornerRadius = dp(24f); setColor(look.card); setStroke(px(1f), Wash.alpha(colour, 0.35f)) }
+            elevation = dp(10f)
+            isClickable = true
+        }
+        val head = TextView(act).apply { text = act.engine.title(name).uppercase(); textSize = 11f; setTextColor(colour); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.14f; setPadding(px(10f), 0, 0, 0) }
+        val close = ImageView(act).apply {
+            setImageDrawable(act.getDrawable(R.drawable.g_remove)?.mutate()?.apply { setTint(look.soft) })
+            contentDescription = "Close"; setPadding(px(11f), px(11f), px(11f), px(11f))
+            setOnClickListener { close() }
+        }
+        box.addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(act.capabilityIcon(verb?.glyph ?: "routine", colour), LinearLayout.LayoutParams(px(26f), px(26f)))
+            addView(head, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(close, LinearLayout.LayoutParams(px(42f), px(42f)))
+        })
+        val view = ResultView(act, look, Wash.colours(act.setup)).apply { setPadding(0, px(2f), px(10f), 0) }
+        box.addView(view)
+        val actions = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, px(12f), 0, 0) }
+        box.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(actions) })
+
+        val h = FrameLayout(act)
+        h.addView(box, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { val m = px(12f); setMargins(m, 0, m, act.aboveDock()) })
+        act.stage.addView(h, FrameLayout.LayoutParams(-1, -1))
+        box.translationY = dp(28f); box.alpha = 0f
+        box.animate().translationY(0f).alpha(1f).setDuration(220).start()
+        holder = h
+        return Card(name, h, box, view, actions, colour)
+    }
+
+    val showing get() = holder != null
+
+    fun close(now: Boolean = false) {
+        job?.cancel(true); job = null
+        val h = holder ?: return
+        holder = null
+        if (now) act.stage.removeView(h) else h.animate().alpha(0f).setDuration(150).withEndAction { act.stage.removeView(h) }.start()
+    }
+
+    // The answer in one sentence, never JSON: the verb's field meanings,
+    // then Picture.
+    fun says(name: String, v: Any?): String = act.engine.verb(name)?.says(v) ?: Picture.of(name, v).says.ifEmpty { "${act.engine.title(name)}: done" }
+
+    private fun chip(t: String, colour: Int, run: () -> Unit) = TextView(act).apply {
+        text = t; textSize = 14f; setTextColor(colour); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setPadding(px(14f), px(8f), px(14f), px(8f))
+        background = GradientDrawable().apply { cornerRadius = dp(18f); setColor(Wash.alpha(colour, 0.13f)) }
+        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = px(8f) }
+        setOnClickListener { run() }
+    }
+}

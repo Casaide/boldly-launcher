@@ -1,0 +1,137 @@
+package casa.cassidy.boldly
+
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.service.notification.StatusBarNotification
+import java.util.concurrent.CopyOnWriteArrayList
+
+// The phone's notifications for catch-up, through the listener Boldly
+// already has (MediaWatch). Read only on the phone, never sent anywhere.
+// The actions a notification carries (open, reply, mark read) are kept by
+// key and only fire when the person taps, or allows a capability to.
+object Inbox {
+    class Held(val open: PendingIntent?, val reply: Notification.Action?, val read: Notification.Action?, val actions: List<Notification.Action> = emptyList())
+
+    private val held = HashMap<String, Held>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private val main = Handler(Looper.getMainLooper())
+    private val changed = Runnable { listeners.forEach { it() } }
+
+    val connected get() = MediaWatch.running != null
+
+    fun listen(f: () -> Unit) { listeners.add(f) }
+
+    // Called by the listener; many posts in a burst become one refresh.
+    fun poke() { main.removeCallbacks(changed); main.postDelayed(changed, 300) }
+
+    // Everything showing now that catch-up can use, newest first.
+    fun notes(context: Context): List<Note> {
+        val w = MediaWatch.running ?: return emptyList()
+        val list = runCatching { w.activeNotifications }.getOrNull().orEmpty()
+        synchronized(held) {
+            held.clear()
+            return list.mapNotNull { describe(context, it) }.sortedByDescending { it.postedAt }
+        }
+    }
+
+    private fun describe(context: Context, sbn: StatusBarNotification): Note? {
+        if (sbn.packageName == context.packageName || sbn.isOngoing) return null
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        val x = n.extras
+        val pm = context.packageManager
+        val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
+        val reply = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
+        val read = n.actions?.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
+        held[sbn.key] = Held(n.contentIntent, reply, read, n.actions?.toList() ?: emptyList())
+        return Note(
+            key = sbn.key, pkg = sbn.packageName, app = label, category = n.category ?: "",
+            title = x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "",
+            text = x.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "",
+            big = x.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: "",
+            lines = x.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() } ?: emptyList(),
+            conversation = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString() ?: "",
+            group = x.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION),
+            messages = messages(x),
+            canReply = reply != null,
+            choices = reply?.remoteInputs?.flatMap { it.choices?.map(CharSequence::toString) ?: emptyList() } ?: emptyList(),
+            postedAt = sbn.postTime,
+        )
+    }
+
+    private fun messages(x: Bundle): List<Message> {
+        val list = runCatching { x.getParcelableArray(Notification.EXTRA_MESSAGES, Bundle::class.java) }.getOrNull() ?: return emptyList()
+        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(list).map {
+            Message(it.senderPerson?.name?.toString() ?: "", it.text?.toString() ?: "", it.timestamp)
+        }
+    }
+
+    private fun get(key: String) = synchronized(held) { held[key] } ?: throw Problem("That notification is gone")
+
+    // Opens what the notification opens (its chat, its email).
+    fun open(context: Context, key: String) {
+        val intent = get(key).open ?: throw Problem("That notification doesn't open anything")
+        val options = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle()
+        intent.send(context, 0, null, null, null, null, options)
+    }
+
+    // Sends through the app's own reply action. Only after the person's OK.
+    fun reply(context: Context, key: String, text: String) {
+        if (text.isBlank()) throw Problem("Nothing to send")
+        val action = get(key).reply ?: throw Problem("This one can't be answered from here. Open it instead.")
+        val fill = Intent()
+        val results = Bundle()
+        for (input in action.remoteInputs) results.putCharSequence(input.resultKey, text)
+        RemoteInput.addResultsToIntent(action.remoteInputs, fill, results)
+        action.actionIntent.send(context, 0, fill)
+    }
+
+    // A button the notification itself carries, by its words ("Call back",
+    // "Message"). False when it has none, so the caller can open it instead.
+    fun press(key: String, words: Regex): Boolean {
+        val a = get(key).actions.firstOrNull { it.remoteInputs.isNullOrEmpty() && words.containsMatchIn(it.title?.toString() ?: "") } ?: return false
+        a.actionIntent.send()
+        return true
+    }
+
+    fun markRead(key: String): Boolean {
+        val action = get(key).read ?: return false
+        runCatching { action.actionIntent.send() }
+        return true
+    }
+
+    // Gone from the phone for good: Android can't bring a cleared one back.
+    fun clear(keys: List<String>) {
+        val w = MediaWatch.running ?: throw Problem(NEEDS)
+        keys.forEach { runCatching { w.cancelNotification(it) } }
+    }
+
+    // Hidden until then, when Android shows it again.
+    fun later(keys: List<String>, ms: Long) {
+        val w = MediaWatch.running ?: throw Problem(NEEDS)
+        keys.forEach { runCatching { w.snoozeNotification(it, ms) } }
+    }
+
+    fun settings(context: Context): Intent {
+        val c = ComponentName(context, MediaWatch::class.java)
+        return Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, c.flattenToString())
+            .takeIf { context.packageManager.resolveActivity(it, 0) != null } ?: Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    }
+
+    // When catch-up was last looked at: "since 23:10".
+    fun seen(context: Context) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).getLong("seen", 0L)
+    fun saw(context: Context, at: Long = System.currentTimeMillis()) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).edit().putLong("seen", at).apply()
+
+    fun digest(context: Context) = Catchup.digest(notes(context), me = "", now = System.currentTimeMillis())
+
+    const val NEEDS = "Boldly needs notification access for catch-up. Allow it in Settings, Notification access."
+}

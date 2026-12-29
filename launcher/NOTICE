@@ -1,0 +1,12 @@
+Boldly launcher for Android
+Copyright 2026 Casaide
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Parts that come from other Casaide projects, under the same licence:
+- link/ (Nip44, Schnorr, Event, Gift, WebSocket): ported from Ekho's
+  framework-only Java, https://github.com/Casaide/ekho
+- Routines follow Subroutine's syntax, https://github.com/Casaide/subroutine
+
+Test vectors in test/link are the published BIP-340 vectors (bitcoin/bips,
+BSD-2-Clause) and NIP-44 vectors (paulmillr/nip44).

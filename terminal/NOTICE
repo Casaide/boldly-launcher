@@ -1,0 +1,18 @@
+Boldly Terminal
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or builds on:
+
+- Fonts: Outfit (Rodrigo Fuenzalida) and Geist Mono (Vercel), SIL Open Font
+  License 1.1.
+- Screen engine: charm.land/cvt (Apache-2.0); libghostty-vt from Ghostty (MIT)
+  as the planned engine behind the same interface.
+- golang.org/x/crypto (BSD-3-Clause) for SSH.
+- wazero (Apache-2.0) to run WebAssembly packages: ripgrep (MIT/Unlicense),
+  jaq (MIT), RustPython (MIT).
+- Programs built from unmodified upstream source and shipped in the app:
+  git (GPL-2.0), vim (Vim licence), ncurses (MIT-style), zlib (zlib),
+  curl (curl licence), Mbed TLS (Apache-2.0). Each release carries a source
+  archive with their exact source, the build script and the small Android
+  shim (pkgs/source.sh makes it). Their licences are in the app under
+  assets/pkgs/licences.

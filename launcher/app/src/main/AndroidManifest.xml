@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- The link with Claude: sealed Nostr messages through public relays, only while Boldly is on screen. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Widgets: the calendar widget's events (asked for only when such a widget is on home). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Abilities: timer.start and alarm.set hand the clock app a timer or alarm without opening it. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!-- Phone capabilities (kit/): asked for the first time a capability needs one, never at start. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- Routines with start: every are booked again after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
+    <!-- Boldly's own apps (Terminal), signed with the same key, may use its capabilities. -->
+    <permission
+        android:name="casa.cassidy.boldly.permission.ENGINE"
+        android:label="Use Boldly's capabilities"
+        android:protectionLevel="signature" />
+
+    <!-- Package visibility: apps with a launcher entry, and the apps behind each role. -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="casa.cassidy.boldly.CAPABILITIES" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="text/plain" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="geo" /></intent>
+        <!-- Map apps' own links (Maps.kt): directions and searches handed to them. -->
+        <package android:name="app.organicmaps" />
+        <package android:name="net.osmand.plus" />
+        <package android:name="net.osmand" />
+        <package android:name="com.generalmagic.magicearth" />
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.waze" />
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
+        <intent><action android:name="android.settings.SETTINGS" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_MUSIC" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_CALENDAR" /></intent>
+    </queries>
+
+    <application
+        android:label="Boldly"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:largeHeap="false"
+        android:theme="@style/Home">
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="screenSize|screenLayout|smallestScreenSize|orientation|keyboardHidden|density|keyboard|locale|fontScale|layoutDirection|navigation|touchscreen|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Open a Boldly file (setup.md, home.json…) from another app: shows what would change, Apply or not. -->
+        <activity
+            android:name=".OpenActivity"
+            android:exported="true"
+            android:label="Open with Boldly"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Open">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
+        <!-- What's playing, for the music widget: media sessions are only
+             visible to a notification listener. Boldly doesn't read notifications. -->
+        <service
+            android:name=".MediaWatch"
+            android:exported="true"
+            android:label="Boldly music widget"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- A full-screen view made of files (apps/<name>/app.json), such as the scanner. -->
+        <activity
+            android:name=".kit.AppActivity"
+            android:exported="false"
+            android:documentLaunchMode="intoExisting"
+            android:screenOrientation="portrait"
+            android:theme="@style/Home" />
+
+        <!-- Runs routines that start on their own (start: every), and books them again after a restart. -->
+        <receiver
+            android:name=".kit.EveryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Asks Android for a permission the first time a capability needs it. -->
+        <activity
+            android:name=".kit.AskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="casa.cassidy.boldly.ask"
+            android:theme="@style/Open" />
+
+        <!-- The question before an action runs, over whatever is on screen. -->
+        <activity
+            android:name=".ApproveActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="casa.cassidy.boldly.approve"
+            android:theme="@style/Open" />
+
+        <!-- Open to bind, but EngineService answers only apps signed with Boldly's key
+             (checked per call: a signature permission is never granted to an app
+             installed before Boldly). -->
+        <service
+            android:name=".EngineService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="casa.cassidy.boldly.ENGINE" />
+            </intent-filter>
+        </service>
+
+        <!-- Link with Claude from an anypath://add link (tapped or scanned): shows both keys, only Link sends. -->
+        <activity
+            android:name=".link.LinkActivity"
+            android:exported="true"
+            android:label="Link with Claude"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Open">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="anypath" android:host="add" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name=".Shared"
+            android:authorities="casa.cassidy.boldly.shared"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- The Boldly folder in the Files app (FolderProvider). -->
+        <provider
+            android:name=".FolderProvider"
+            android:authorities="casa.cassidy.boldly.files"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+    </application>
+</manifest>
