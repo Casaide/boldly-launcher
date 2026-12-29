@@ -83,7 +83,8 @@ jobs:
           BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/out" sh terminal/build.sh
           mv "$RUNNER_TEMP"/out/boldly-terminal-*.apk "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk"
           rm -f "$RUNNER_TEMP/boldly.p12" "$RUNNER_TEMP/boldly.properties"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" | grep -q 'CN=Boldly'
+          # Obtainium only updates in place with the same certificate and a higher versionCode.
+          sh .github/check-apk.sh "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" terminal-
           sh terminal/pkgs/source.sh "$VERSION" "$RUNNER_TEMP/out"
       - name: Release
         run: |
