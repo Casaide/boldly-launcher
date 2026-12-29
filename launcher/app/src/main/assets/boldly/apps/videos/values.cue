@@ -1,5 +1,6 @@
 // The lists the screens show, as /v/<name>.
 linked: {from: "link", do: "field", path: "linked"}
+trouble: {from: "link", do: "field", path: "trouble"}
 carry: {from: "carry", do: "field", path: "media"}
 new: {from: "new", do: "field", path: "media"}
 films: {from: "films", do: "field", path: "media"}

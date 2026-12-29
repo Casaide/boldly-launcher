@@ -342,7 +342,7 @@ class AppActivity : Activity() {
         })
         if (tabs != null && tabs.length() > 1) col.addView(tabRow(tabs), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f).toInt(); bottomMargin = dp(6f).toInt() })
         val body = render.build(view) { root() }
-        col.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(12f).toInt() })
         stage.addView(col, FrameLayout.LayoutParams(-1, -1))
         stage.requestApplyInsets()
         update()
@@ -421,6 +421,10 @@ class AppActivity : Activity() {
     }
 
     private fun whiten(v: View) {
+        // A button on the strands colours: a white pill with the deep strand colour, so it reads.
+        if (v is TextView && v.isClickable && v.background is GradientDrawable) {
+            v.setTextColor(strands.first()); (v.background as GradientDrawable).setColor(0xF2FFFFFF.toInt()); return
+        }
         if (v is TextView) { v.setTextColor(if (v.textSize < dp(15f)) 0xF2FFFFFF.toInt() else 0xFFFFFFFF.toInt()); v.setShadowLayer(dp(6f), 0f, dp(1f), 0x33000000) }
         if (v is android.view.ViewGroup) for (i in 0 until v.childCount) whiten(v.getChildAt(i))
     }
@@ -510,6 +514,8 @@ class AppActivity : Activity() {
         val h = Handler(t.looper); bg = h
         val srcs = (0 until uses.length()).mapNotNull { i -> uses.optString(i).let { n -> live.optJSONObject(n)?.let { n to it } } }
         srcs.forEach { running.add(it.first) }
+        // Coming back starts clean: a trouble from before (not linked yet, say) is asked again.
+        srcs.forEach { away.remove(it.first) }; state.put("away", away)
         // One question for everything this screen reads, not one card each.
         h.post {
             val reads = srcs.map { (_, s) -> s.optString("watch").takeIf { it.isNotEmpty() }?.let { "$it.watch" } ?: s.optString("read") }
@@ -541,6 +547,7 @@ class AppActivity : Activity() {
         val with = filled(src.optJSONObject("with"))
         val r = Engine.of(this).run(first, with, "view")
         if (!r.ok) { away.put(name, r.error ?: "away"); state.put("away", away); main.post { update() }; return }
+        if (away.remove(name) != null) { state.put("away", away); main.post { update() } }
         if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) } }
         val every = src.optLong("every", if (group.isNotEmpty()) 120 else 1000).coerceAtLeast(50)
         val again = with
@@ -550,6 +557,7 @@ class AppActivity : Activity() {
                 val v = if (group.isNotEmpty()) verbs["$group.take"] else verbs[first]
                 val got = runCatching { v?.run?.invoke(if (group.isNotEmpty()) JSONObject() else again) }.getOrElse { e -> away.put(name, e.message ?: "away"); null }
                 (got as? JSONObject)?.let { g ->
+                    away.remove(name)
                     synchronized(raw) {
                         // Streams: keep the newest samples when a take came back empty.
                         val keep = raw.optJSONObject(name)
