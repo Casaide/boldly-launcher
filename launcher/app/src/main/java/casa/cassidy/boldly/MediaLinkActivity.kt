@@ -74,6 +74,18 @@ class MediaLinkActivity : Activity() {
         // Room for two lines kept from the start, so nothing below moves when it says something.
         val note = words("", 14f, look.soft).apply { minLines = 2 }
         val go = button("Find it") {}
+        // The same address in the browser: shows whether it's the phone, the server or Boldly.
+        val browse = button("Try it in the browser", filled = false) {
+            runCatching {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(jf.base(field.text.toString()))))
+            }.onFailure { note.text = "That address doesn't look right" }
+        }.apply { visibility = View.GONE }
+        // Exactly what Android said, to paste to whoever helps.
+        val details = button("Copy details", filled = false) {
+            val text = "Boldly ${packageManager.getPackageInfo(packageName, 0).versionName}, Android ${android.os.Build.VERSION.RELEASE}\n" + jf.lastDetail
+            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Boldly", text))
+            note.text = "Copied. Paste it to Claude."
+        }.apply { visibility = View.GONE }
         var busy = false
         val find = {
             if (!busy) {
@@ -85,7 +97,7 @@ class MediaLinkActivity : Activity() {
                     val r = runCatching { jf.find(typed) }
                     main.post {
                         busy = false; go.text = "Find it"
-                        r.onSuccess { s -> if (s.quick) quick(s) else password(s) }.onFailure { note.text = it.message ?: "Not found" }
+                        r.onSuccess { s -> if (s.quick) quick(s) else password(s) }.onFailure { note.text = it.message ?: "Not found"; browse.visibility = View.VISIBLE; details.visibility = View.VISIBLE }
                     }
                 }.start()
             }
@@ -95,6 +107,8 @@ class MediaLinkActivity : Activity() {
         field.imeOptions = EditorInfo.IME_ACTION_GO
         body.addView(go, LinearLayout.LayoutParams(dp(150f).toInt(), -2).apply { topMargin = dp(14f).toInt() })
         body.addView(note, lp(12))
+        body.addView(browse, lp(4, wrap = true))
+        body.addView(details, lp(8, wrap = true))
         body.addView(words("On Tailscale? Use the server's Tailscale name or address. The phone needs Tailscale on to reach it.", 13f, look.soft), lp(28))
         field.requestFocus()
     }
