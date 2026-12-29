@@ -25,6 +25,6 @@ The part after the app's tag prefix is the APK's version name, and every build h
 
 ## Licences
 
-The source is under the Apache License 2.0 (`LICENSE`); `launcher/NOTICE` and `terminal/NOTICE` list what each app includes.
+The source is under the Apache License 2.0 (`LICENSE`); `NOTICE`, `launcher/NOTICE` and `terminal/NOTICE` list what each app includes.
 
 Boldly Terminal ships git and vim (GPL v2) with ncurses, zlib, curl and Mbed TLS. Each Terminal release carries the exact source of those and the script that built them, beside the APK.
