@@ -442,7 +442,13 @@ Parts: the widget parts, plus `Card` (`warm`: strands colours), `Grid`
 (`columns`), `Tile` (`title`, `mark`, `hue`, `reading`, `spark`), `Dial`
 (`value`, `min`, `max`, `mark`, `unit`, `compass`; `"scale": "sqrt"` spreads out the low end; `"range": {"low": {"path": "/state/dark"}, "high": {"path": "/state/bright"}, "labels": ["On", "Off"], "drag": true}` marks and labels two levels, shades the zone between and, with `drag`, lets them be moved on the dial, saving the state keys), `Chart` (`value`,
 `seconds`), `Bars` (`values`), `Radar` (`items`, `target`, `range`, `sky`),
-`Meter` (`value` 0..1), `Spark`, and `Result` (`run`, `with`: any
-capability's answer drawn as a list, table, number or place). Actions:
+`Meter` (`value` 0..1), `Spark`, `Shelf` (a row you swipe sideways, or a grid
+with `columns`, of one part per item: `"children": {"path": "/v/films",
+"componentId": "film"}`), `Poster` (`image` such as `"{poster}"`, `title`,
+`line`, `progress` 0..1, `"shape": "poster" | "wide"`, `fill: true` inside a
+grid), and `Result` (`run`, `with`: any
+capability's answer drawn as a list, table, number or place). In a live
+source's `with`, `"/state/<key>"` is that key's value when the screen opens
+(the series picked on the screen before). Actions:
 `go {screen, tab}`, `back`, `toggle {key, on?, off?}` (`on`/`off`: `{name, with}` run when it turns on or off), `set {key, to, then}`,
 `run {name, with}` (asks like any capability).

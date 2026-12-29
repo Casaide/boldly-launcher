@@ -390,6 +390,8 @@ class AppActivity : Activity() {
             r.parts["Radar"] = { p, m -> live(Radar(this, look, strands), p, m) }
             r.parts["Meter"] = { p, m -> live(Meter(this, look, strands), p, m) }
             r.parts["Spark"] = { p, m -> live(Spark(this, look, strands), p, m) }
+            r.parts["Shelf"] = { p, m -> Shelf.shelf(this, p, m) }
+            r.parts["Poster"] = { p, m -> Shelf.poster(this, look, strands, p, m, inGrid = p.optBoolean("fill")) }
             // Any capability's answer, drawn: {"component": "Result", "run": "wifi.scan", "with": {}}
             r.parts["Result"] = { p, _ -> ResultView(this, look, strands).also { v -> v.post { v.run(p.optString("run"), p.optJSONObject("with") ?: JSONObject(), "view") } } }
         }
@@ -506,12 +508,18 @@ class AppActivity : Activity() {
         val t = HandlerThread("boldly-view").apply { start() }
         worker = t
         val h = Handler(t.looper); bg = h
-        for (i in 0 until uses.length()) {
-            val name = uses.optString(i)
-            val src = live.optJSONObject(name) ?: continue
-            running.add(name)
-            h.post { begin(name, src, h) }
+        val srcs = (0 until uses.length()).mapNotNull { i -> uses.optString(i).let { n -> live.optJSONObject(n)?.let { n to it } } }
+        srcs.forEach { running.add(it.first) }
+        // One question for everything this screen reads, not one card each.
+        h.post {
+            val reads = srcs.map { (_, s) -> s.optString("watch").takeIf { it.isNotEmpty() }?.let { "$it.watch" } ?: s.optString("read") }
+                .filter { n -> Engine.of(this).verb(n)?.reads == true }
+            if (reads.size > 1 && !Engine.of(this).permit(reads, spec.optString("title", "This app"), "view")) {
+                srcs.forEach { (n, _) -> running.remove(n); away.put(n, "Not allowed") }
+                state.put("away", away); main.post { update() }
+            }
         }
+        srcs.forEach { (name, src) -> h.post { begin(name, src, h) } }
         effects(h)
         // Rules are checked on a clock too, not only when a reading comes in:
         // a light sensor says nothing while the light stays the same.
@@ -525,15 +533,17 @@ class AppActivity : Activity() {
     // The first call of a source goes through Boldly's engine, so it asks the
     // person once; the takes after it are the same ability, called directly.
     private fun begin(name: String, src: JSONObject, h: Handler) {
+        if (name !in running) return
         // The last screen's streams stop first, so a new watch isn't undone by an old stop.
         runCatching { stopping?.join(3000) }
         val group = src.optString("watch")
         val first = if (group.isNotEmpty()) "$group.watch" else src.optString("read")
-        val r = Engine.of(this).run(first, src.optJSONObject("with") ?: JSONObject(), "view")
+        val with = filled(src.optJSONObject("with"))
+        val r = Engine.of(this).run(first, with, "view")
         if (!r.ok) { away.put(name, r.error ?: "away"); state.put("away", away); main.post { update() }; return }
         if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) } }
         val every = src.optLong("every", if (group.isNotEmpty()) 120 else 1000).coerceAtLeast(50)
-        val again = src.optJSONObject("with") ?: JSONObject()
+        val again = with
         val tick = object : Runnable {
             override fun run() {
                 if (name !in running) return
@@ -553,6 +563,14 @@ class AppActivity : Activity() {
             }
         }
         h.postDelayed(tick, if (group.isNotEmpty()) every else every)
+    }
+
+    // A source's "with", where "/state/x" is the screen's state now (the
+    // series picked on the last screen, say).
+    private fun filled(w: JSONObject?): JSONObject {
+        val out = JSONObject()
+        w?.keys()?.forEach { k -> val v = w.get(k); out.put(k, if (v is String && v.startsWith("/state/")) at(v) ?: JSONObject.NULL else v) }
+        return out
     }
 
     private fun recompute() {

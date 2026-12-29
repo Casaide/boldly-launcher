@@ -1,0 +1,459 @@
+package casa.cassidy.boldly
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import android.util.LruCache
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.KeyStore
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.Executors
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+// A Jellyfin server as Boldly capabilities: carry on watching, what's new,
+// films, series and their episodes, and playing one on this phone. The
+// names and shapes are the media.* ones Boldly's Jellyfin plugin has, so
+// routines written for it work here.
+//
+// The phone talks to the server itself (over Tailscale or the home
+// network). Its address and the sign-in token are typed in on the phone
+// (MediaLinkActivity) and kept only in Boldly's private storage, sealed
+// with a key in Android's keystore: never in the Boldly folder, a log, a
+// result or an error. Results name pictures as "jf:<id>:<kind>:<tag>",
+// which only Pictures turns into a request. The password is sent once, to
+// sign in, and never kept.
+class Jellyfin private constructor(private val context: Context) {
+    companion object {
+        @Volatile private var one: Jellyfin? = null
+        fun of(context: Context) = one ?: synchronized(this) { one ?: Jellyfin(context.applicationContext).also { one = it } }
+        const val TICKS = 10_000_000L
+    }
+
+    // ---- The account, sealed ------------------------------------------------------
+
+    class Account(val url: String, val token: String, val user: String, val name: String, val server: String)
+
+    private val prefs = context.getSharedPreferences("boldly-media", Context.MODE_PRIVATE)
+    @Volatile private var account: Account? = runCatching { load() }.getOrNull()
+
+    val linked get() = account != null
+    val who get() = account?.let { "${it.name} on ${it.server}" }
+
+    // One id for this phone, so Jellyfin lists it as one device.
+    val device: String = prefs.getString("device", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("device", it).apply() }
+
+    private fun key(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey("boldly-media", null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder("boldly-media", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+        }.generateKey()
+    }
+
+    private fun load(): Account? {
+        val sealed = prefs.getString("account", null) ?: return null
+        val bytes = Base64.decode(sealed, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12)) }
+        val o = JSONObject(String(c.doFinal(bytes, 12, bytes.size - 12)))
+        return Account(o.getString("url"), o.getString("token"), o.getString("user"), o.optString("name"), o.optString("server", "Jellyfin"))
+    }
+
+    private fun save(a: Account) {
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+        val body = c.doFinal(JSONObject().put("url", a.url).put("token", a.token).put("user", a.user).put("name", a.name).put("server", a.server).toString().toByteArray())
+        prefs.edit().putString("account", Base64.encodeToString(c.iv + body, Base64.NO_WRAP)).apply()
+        account = a
+    }
+
+    fun unlink() {
+        val a = account
+        account = null
+        prefs.edit().remove("account").apply()
+        // Tell the server this phone signed out, so its token stops working.
+        if (a != null) Thread { runCatching { call(a.url, "POST", "/Sessions/Logout", a.token) } }.start()
+    }
+
+    // ---- Talking to the server ------------------------------------------------------
+
+    private fun header(token: String?): String {
+        val dev = (Build.MODEL ?: "Phone").replace("\"", "")
+        return "MediaBrowser Client=\"Boldly\", Device=\"$dev\", DeviceId=\"$device\", Version=\"0.1\"" + (token?.let { ", Token=\"$it\"" } ?: "")
+    }
+
+    // The headers the player sends with every request for the video.
+    fun headers(): Map<String, String> = mapOf("Authorization" to header(need().token))
+
+    fun url(path: String) = need().url + path
+
+    private fun need(): Account = account ?: throw Problem("Link your Jellyfin first: open Videos and tap Link")
+
+    // Every failure becomes a plain sentence that never names the server.
+    private fun call(base: String, method: String, path: String, token: String?, body: JSONObject? = null): String {
+        val c = try { URL(base + path).openConnection() as HttpURLConnection } catch (e: Exception) { throw Problem("That server address doesn't look right") }
+        try {
+            c.requestMethod = method; c.connectTimeout = 8000; c.readTimeout = 20000
+            c.setRequestProperty("Authorization", header(token)); c.setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                c.doOutput = true; c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(body.toString().toByteArray()) }
+            }
+            val code = try { c.responseCode } catch (e: Exception) { throw Problem("Can't reach your Jellyfin. Is the phone on Tailscale or at home?") }
+            if (code == 401 || code == 403) {
+                if (token != null && token == account?.token) { account = null; prefs.edit().remove("account").apply() }
+                throw Problem(if (token == null) "Jellyfin said no to that name and password" else "Jellyfin signed this phone out. Open Videos and link again")
+            }
+            if (code == 404) throw Problem("Jellyfin doesn't have that")
+            if (code !in 200..299) throw Problem("Jellyfin couldn't do that just now")
+            return c.inputStream.use { String(it.readBytes()) }
+        } catch (e: Problem) { throw e }
+        catch (e: Exception) { throw Problem("Can't reach your Jellyfin. Is the phone on Tailscale or at home?") }
+        finally { c.disconnect() }
+    }
+
+    private fun get(path: String): String { val a = need(); return call(a.url, "GET", path, a.token) }
+    private fun post(path: String, body: JSONObject? = null) { val a = need(); call(a.url, "POST", path, a.token, body) }
+    private fun delete(path: String) { val a = need(); call(a.url, "DELETE", path, a.token) }
+    private fun obj(path: String) = JSONObject(get(path))
+    private fun q(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    // ---- Linking -----------------------------------------------------------------------
+
+    // "server:8096", "http://server:8096/", "https://media.example.ts.net" -> a base URL.
+    fun base(typed: String): String {
+        var s = typed.trim().trimEnd('/')
+        if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
+        if (!Regex("^https?://[^/\\s]+(:\\d+)?(/[^\\s]*)?$").matches(s)) throw Problem("That server address doesn't look right")
+        return s
+    }
+
+    class Server(val base: String, val name: String, val quick: Boolean)
+
+    // The server's own name, and whether it takes Quick Connect codes. Needs no account.
+    fun find(typed: String): Server {
+        val b = base(typed)
+        val info = runCatching { JSONObject(call(b, "GET", "/System/Info/Public", null)) }.getOrElse {
+            // Typed without a port: try Jellyfin's usual one.
+            if (!Regex(":\\d+").containsMatchIn(b.substringAfter("://"))) return find("$b:8096")
+            throw it
+        }
+        if (!info.has("Id") && !info.has("ServerName")) throw Problem("That isn't a Jellyfin server")
+        val quick = runCatching { call(b, "GET", "/QuickConnect/Enabled", null).trim() == "true" }.getOrDefault(false)
+        return Server(b, info.optString("ServerName", "Jellyfin"), quick)
+    }
+
+    fun signIn(s: Server, user: String, password: String) {
+        val res = JSONObject(call(s.base, "POST", "/Users/AuthenticateByName", null, JSONObject().put("Username", user).put("Pw", password)))
+        keep(s, res)
+    }
+
+    // Quick Connect: a code to approve in Jellyfin on another screen; no password on this phone.
+    fun quickStart(s: Server): Pair<String, String> {
+        val o = JSONObject(call(s.base, "POST", "/QuickConnect/Initiate", null))
+        return o.getString("Code") to o.getString("Secret")
+    }
+
+    // True once the code was approved (and this phone is signed in), false while waiting.
+    fun quickCheck(s: Server, secret: String): Boolean {
+        val o = JSONObject(call(s.base, "GET", "/QuickConnect/Connect?secret=${q(secret)}", null))
+        if (!o.optBoolean("Authenticated")) return false
+        keep(s, JSONObject(call(s.base, "POST", "/Users/AuthenticateWithQuickConnect", null, JSONObject().put("Secret", secret))))
+        return true
+    }
+
+    private fun keep(s: Server, res: JSONObject) {
+        val token = res.optString("AccessToken"); val user = res.optJSONObject("User")
+        if (token.isEmpty() || user == null) throw Problem("Jellyfin gave an answer Boldly doesn't know")
+        save(Account(s.base, token, user.getString("Id"), user.optString("Name"), s.name))
+    }
+
+    // ---- The library -----------------------------------------------------------------
+
+    private val kinds = mapOf("Movie" to "movie", "Series" to "series", "Season" to "season", "Episode" to "episode", "Video" to "video",
+        "CollectionFolder" to "library", "UserView" to "library", "Folder" to "folder", "BoxSet" to "folder", "MusicVideo" to "video")
+
+    private val fields = "Overview,ParentId,DateCreated,MediaStreams,Container"
+
+    // One item as the screens and routines see it. Pictures are named, not linked.
+    fun item(o: JSONObject): JSONObject {
+        val id = o.getString("Id"); val type = o.optString("Type")
+        val ticks = o.optLong("RunTimeTicks"); val ud = o.optJSONObject("UserData")
+        val played = ud?.optBoolean("Played") == true
+        val at = if (played) 0 else (ud?.optLong("PlaybackPositionTicks") ?: 0) / TICKS
+        val secs = ticks / TICKS
+        val out = JSONObject().put("id", id).put("title", o.optString("Name")).put("type", kinds[type] ?: "other")
+            .put("played", played).put("favourite", ud?.optBoolean("IsFavorite") == true)
+            .put("resume", at).put("seconds", secs).put("minutes", secs / 60)
+            .put("progress", if (secs > 0 && at > 0) Math.round(at * 100.0 / secs) / 100.0 else 0.0)
+            .put("overview", o.optString("Overview"))
+        if (secs > 0) out.put("length", length(secs))
+        if (at > 0 && secs > at) out.put("left", left(secs - at))
+        o.optInt("ProductionYear").takeIf { it > 0 }?.let { out.put("year", it) }
+        if (type == "Episode") {
+            out.put("series", o.optString("SeriesName")).put("seriesId", o.optString("SeriesId"))
+                .put("season", o.optInt("ParentIndexNumber")).put("episode", o.optInt("IndexNumber"))
+            out.put("label", "S${o.optInt("ParentIndexNumber")} · E${o.optInt("IndexNumber")}")
+            out.put("heading", o.optString("SeriesName"))
+        } else {
+            out.put("label", when (type) { "Series" -> o.optInt("ProductionYear").takeIf { it > 0 }?.toString() ?: "Series"; else -> o.optInt("ProductionYear").takeIf { it > 0 }?.toString() ?: out.optString("length") })
+            out.put("heading", o.optString("Name"))
+        }
+        // One line under its picture: the episode, then how long is left, else the year or length.
+        out.put("line", listOfNotNull(
+            if (type == "Episode") "${out.optString("label")} · ${o.optString("Name")}" else null,
+            out.optString("left").ifEmpty { null } ?: if (type == "Episode") null else out.optString("label").ifEmpty { null },
+        ).joinToString(" · "))
+        if (o.optString("ParentId").isNotEmpty()) out.put("parent", o.optString("ParentId"))
+        o.optJSONObject("ImageTags")?.optString("Primary")?.takeIf { it.isNotEmpty() }?.let { out.put("poster", "jf:$id:Primary:$it") }
+        // A wide picture: an episode's own still, else a backdrop, else the series' one.
+        val backdrops = o.optJSONArray("BackdropImageTags"); val parentBackdrops = o.optJSONArray("ParentBackdropImageTags")
+        val still = when {
+            (type == "Episode" || type == "Video") && out.has("poster") -> out.getString("poster")
+            backdrops != null && backdrops.length() > 0 -> "jf:$id:Backdrop:${backdrops.getString(0)}"
+            parentBackdrops != null && parentBackdrops.length() > 0 && o.optString("ParentBackdropItemId").isNotEmpty() -> "jf:${o.getString("ParentBackdropItemId")}:Backdrop:${parentBackdrops.getString(0)}"
+            else -> out.optString("poster")
+        }
+        if (still.isNotEmpty()) out.put("still", still)
+        // Series posters when an episode has none of its own.
+        if (!out.has("poster") && o.optString("SeriesPrimaryImageTag").isNotEmpty()) out.put("poster", "jf:${o.optString("SeriesId")}:Primary:${o.optString("SeriesPrimaryImageTag")}")
+        return out
+    }
+
+    private fun items(a: JSONArray?) = JSONArray((0 until (a?.length() ?: 0)).map { item(a!!.getJSONObject(it)) })
+
+    private fun length(s: Long) = if (s >= 3600) "${s / 3600} h ${(s % 3600) / 60} min" else "${(s / 60).coerceAtLeast(1)} min"
+    private fun left(s: Long) = (s / 60).coerceAtLeast(1).let { if (it == 1L) "1 minute left" else if (it < 60) "$it minutes left" else "${it / 60} h ${it % 60} min left" }
+
+    // Carry on watching: what was stopped part way, and the next episode of
+    // each series being watched, the last watched first, each series once.
+    fun resume(limit: Int): JSONArray {
+        val a = need()
+        val started = obj("/UserItems/Resume?userId=${a.user}&Limit=$limit&MediaTypes=Video&Fields=Overview,ParentId").optJSONArray("Items")
+        val next = obj("/Shows/NextUp?userId=${a.user}&Limit=$limit&EnableResumable=false&Fields=Overview,ParentId").optJSONArray("Items")
+        val all = ArrayList<Pair<Long, JSONObject>>()
+        fun add(arr: JSONArray?, boost: Long) { for (i in 0 until (arr?.length() ?: 0)) { val o = arr!!.getJSONObject(i)
+            val last = o.optJSONObject("UserData")?.optString("LastPlayedDate")?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
+            all.add((last + boost) to o) } }
+        add(started, 0); add(next, 0)
+        val seen = HashSet<String>(); val out = JSONArray()
+        // Next up has no date of its own: it keeps the order Jellyfin gives (most recent series first) after those that have one.
+        all.sortedWith(compareByDescending<Pair<Long, JSONObject>> { it.first }).forEach { (_, o) ->
+            val s = o.optString("SeriesId")
+            if (s.isNotEmpty() && !seen.add(s)) return@forEach
+            if (!seen.add(o.getString("Id"))) return@forEach
+            if (out.length() < limit) out.put(item(o))
+        }
+        return out
+    }
+
+    fun latest(limit: Int): JSONArray {
+        val a = need()
+        return items(JSONArray(get("/Items/Latest?userId=${a.user}&Limit=$limit&Fields=Overview,ParentId,DateCreated")))
+    }
+
+    // Films or series by name, a library's or a season's contents, or every episode of a series.
+    fun list(type: String, parent: String, series: String, search: String, limit: Int): Pair<JSONArray, Int> {
+        val a = need()
+        if (series.isNotEmpty()) {
+            val o = obj("/Shows/${id(series)}/Episodes?userId=${a.user}&Fields=Overview,ParentId")
+            return items(o.optJSONArray("Items")) to o.optInt("TotalRecordCount")
+        }
+        if (type == "library") { val o = obj("/Users/${a.user}/Views"); return items(o.optJSONArray("Items")) to o.optJSONArray("Items")!!.length() }
+        val p = StringBuilder("/Users/${a.user}/Items?Fields=Overview,ParentId&Limit=$limit&EnableTotalRecordCount=true")
+        if (parent.isNotEmpty()) p.append("&ParentId=${id(parent)}&SortBy=ParentIndexNumber,IndexNumber,SortName")
+        else {
+            val kind = mapOf("movie" to "Movie", "series" to "Series", "episode" to "Episode", "video" to "Video")[type.ifEmpty { "movie" }]
+                ?: throw Problem("Videos can list films, series, episodes or libraries")
+            p.append("&IncludeItemTypes=$kind&Recursive=true&SortBy=SortName")
+            if (search.isNotEmpty()) p.append("&SearchTerm=${q(search)}")
+        }
+        val o = obj(p.toString())
+        return items(o.optJSONArray("Items")) to o.optInt("TotalRecordCount")
+    }
+
+    private fun id(s: String): String { if (!Regex("^[0-9a-fA-F-]{8,64}$").matches(s)) throw Problem("That isn't a Jellyfin id"); return s }
+
+    private fun episodeOf(series: String): String =
+        resume(50).let { r -> (0 until r.length()).map { r.getJSONObject(it) } }.firstOrNull { it.optString("seriesId") == series }?.getString("id")
+            ?: list("", "", series, "", 1).first.optJSONObject(0)?.getString("id") ?: throw Problem("That series has no episodes yet")
+
+    // One item in full: the raw answer too, which the player reads.
+    fun raw(id: String): JSONObject = obj("/Users/${need().user}/Items/${id(id)}?Fields=$fields")
+
+    fun details(id: String): JSONObject {
+        val o = raw(id); val out = item(o)
+        val streams = o.optJSONArray("MediaStreams") ?: JSONArray()
+        val audio = JSONArray(); val subs = JSONArray()
+        for (i in 0 until streams.length()) { val s = streams.getJSONObject(i)
+            val t = JSONObject().put("index", s.optInt("Index")).put("title", s.optString("DisplayTitle").ifEmpty { s.optString("Language", "Track") }).put("default", s.optBoolean("IsDefault"))
+            when (s.optString("Type")) { "Audio" -> audio.put(t); "Subtitle" -> subs.put(t) } }
+        return out.put("audio", audio).put("subtitles", subs).put("plays", plays(o))
+    }
+
+    // The next episode after this one, or null.
+    fun after(o: JSONObject): JSONObject? {
+        val series = o.optString("SeriesId").takeIf { it.isNotEmpty() } ?: return null
+        val list = obj("/Shows/${id(series)}/Episodes?userId=${need().user}&StartItemId=${id(o.getString("Id"))}&Limit=2&Fields=Overview,ParentId").optJSONArray("Items")
+        return list?.optJSONObject(1)
+    }
+
+    fun mark(id: String, played: Boolean?, favourite: Boolean?) {
+        val u = need().user
+        played?.let { if (it) post("/Users/$u/PlayedItems/${id(id)}") else delete("/Users/$u/PlayedItems/${id(id)}") }
+        favourite?.let { if (it) post("/Users/$u/FavoriteItems/${id(id)}") else delete("/Users/$u/FavoriteItems/${id(id)}") }
+    }
+
+    // ---- Playing on this phone ------------------------------------------------------------
+
+    // What Android's own player plays from the file as it is; anything else
+    // Jellyfin converts (H.264 + AAC over HLS), copying what already fits.
+    private val boxes = setOf("mp4", "m4v", "mov", "mkv", "matroska", "webm", "ts", "mpegts")
+    private val pictures = setOf("h264", "avc", "hevc", "h265", "vp8", "vp9", "av1")
+    private val sounds = setOf("aac", "mp3", "opus", "vorbis", "flac")
+
+    fun plays(o: JSONObject): Boolean {
+        if (o.optString("Container").split(',').none { it.trim().lowercase() in boxes }) return false
+        val s = o.optJSONArray("MediaStreams") ?: return false
+        var video = 0; var audio = ""; var first = ""
+        for (i in 0 until s.length()) { val t = s.getJSONObject(i); val codec = t.optString("Codec").lowercase()
+            when (t.optString("Type")) {
+                "Video" -> { if (codec !in pictures) return false; video++ }
+                "Audio" -> { if (first.isEmpty()) first = codec; if (t.optBoolean("IsDefault")) audio = codec }
+            } }
+        val a = audio.ifEmpty { first }
+        return video == 1 && (a.isEmpty() || a in sounds)
+    }
+
+    // Where the player reads the video: the file itself, or Jellyfin's converted stream.
+    fun stream(o: JSONObject, session: String): String {
+        val id = id(o.getString("Id"))
+        return if (plays(o)) url("/Videos/$id/stream?static=true&MediaSourceId=$id&PlaySessionId=$session")
+        else url("/Videos/$id/master.m3u8?MediaSourceId=$id&DeviceId=${q(device)}&PlaySessionId=$session" +
+            "&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2&SegmentContainer=ts" +
+            "&VideoBitrate=7808000&AudioBitrate=192000&MaxStreamingBitrate=8000000")
+    }
+
+    // Where the person is, so Jellyfin shows the same place on every screen.
+    fun report(event: String, o: JSONObject, session: String, atMs: Long, paused: Boolean, direct: Boolean) {
+        val path = when (event) { "start" -> "/Sessions/Playing"; "stop" -> "/Sessions/Playing/Stopped"; else -> "/Sessions/Playing/Progress" }
+        val id = o.getString("Id")
+        val body = JSONObject().put("ItemId", id).put("MediaSourceId", id).put("PlaySessionId", session)
+            .put("PositionTicks", atMs * (TICKS / 1000)).put("IsPaused", paused).put("CanSeek", true)
+            .put("PlayMethod", if (direct) "DirectPlay" else "Transcode")
+        if (event == "progress") body.put("EventName", if (paused) "pause" else "timeupdate")
+        post(path, body)
+        if (event == "stop" && !direct) runCatching { delete("/Videos/ActiveEncodings?deviceId=${q(device)}&playSessionId=$session") }
+    }
+
+    // ---- Capabilities ------------------------------------------------------------------------
+
+    // Errors that aren't Boldly's own sentences never reach the log as they are.
+    private fun safe(f: (JSONObject) -> Any?): (JSONObject) -> Any? = { p ->
+        try { f(p) } catch (e: Problem) { throw e } catch (e: Exception) { throw Problem("Jellyfin gave an answer Boldly doesn't know") }
+    }
+
+    private fun limit(p: JSONObject, d: Int) = p.optInt("limit", d).coerceIn(1, 500)
+
+    val verbs: List<Verb> get() = listOf(
+        Verb("media.status", "Jellyfin", "read", "video", "Whether this phone is linked to your Jellyfin, and as whom", noun = "your Jellyfin") {
+            JSONObject().put("linked", linked).put("server", account?.server ?: "").put("user", account?.name ?: "")
+        },
+        Verb("media.resume", "Carry on watching", "read", "video", "Films stopped part way and the next episode of each series you watch",
+            mapOf("limit?" to "int & >0 & <=100 | *12"), noun = "what you were watching", fields = mapOf("media" to field("list", name = "what to carry on"))) { p ->
+            JSONObject().put("media", resume(limit(p, 12)))
+        }.let(::wrap),
+        Verb("media.latest", "New to watch", "read", "video", "What was added to Jellyfin lately",
+            mapOf("limit?" to "int & >0 & <=100 | *16"), noun = "what's new", fields = mapOf("media" to field("list", name = "new things"))) { p ->
+            JSONObject().put("media", latest(limit(p, 16)))
+        }.let(::wrap),
+        Verb("media.list", "Films and series", "read", "video", "Films or series by name, a series' episodes, a library or a folder",
+            mapOf("type?" to "\"movie\" | \"series\" | \"episode\" | \"video\" | \"library\"", "parent?" to "string", "series?" to "string",
+                "search?" to "string", "limit?" to "int & >0 & <=500 | *200"), noun = "your films and series", fields = mapOf("media" to field("list", name = "films and series"))) { p ->
+            val (m, total) = list(p.optString("type"), p.optString("parent"), p.optString("series"), p.optString("search"), limit(p, 200))
+            JSONObject().put("media", m).put("total", total).put("count", m.length())
+        }.let(::wrap),
+        Verb("media.get", "About a film", "read", "video", "One film or episode: what it's about, its length, its sound and subtitle tracks",
+            mapOf("id" to "string & !=\"\""), noun = "the film") { p -> JSONObject().put("item", details(p.getString("id"))) }.let(::wrap),
+        Verb("media.play", "Play", "act", "play", "Plays a film or episode full screen on this phone, from where you left off",
+            mapOf("id?" to "string", "search?" to "string", "from?" to "\"left\" | \"start\""), noun = "the film",
+            would = { p -> "Play " + p.optString("search").ifEmpty { p.optString("title").ifEmpty { "it" } } }) { p ->
+            var id = p.optString("id")
+            if (id.isEmpty()) {
+                val q = p.optString("search").takeIf { it.isNotEmpty() } ?: throw Problem("Say what to play")
+                // A name: carry on with it if it's on the carry-on list, else the best match.
+                val mine = resume(20).let { r -> (0 until r.length()).map { r.getJSONObject(it) } }.firstOrNull {
+                    it.optString("title").contains(q, true) || it.optString("series").contains(q, true) }
+                id = mine?.getString("id") ?: run {
+                    val found = list("movie", "", "", q, 1).first.optJSONObject(0) ?: list("series", "", "", q, 1).first.optJSONObject(0)
+                        ?: throw Problem("Nothing called \"$q\" in your Jellyfin")
+                    found.getString("id")
+                }
+            }
+            // A series plays where you are in it: the episode to carry on with, else its first.
+            if (raw(id).optString("Type") == "Series") id = episodeOf(id)
+            PlayerActivity.play(context, id(id), p.optString("from") == "start")
+            JSONObject().put("playing", id)
+        }.let(::wrap),
+        Verb("media.update", "Mark watched", "act", "video", "Marks a film or episode watched or not, or a favourite",
+            mapOf("id" to "string & !=\"\"", "played?" to "bool", "favourite?" to "bool"),
+            would = { p -> if (p.has("played")) (if (p.optBoolean("played")) "Mark it watched" else "Mark it not watched") else if (p.optBoolean("favourite")) "Make it a favourite" else "Take it off your favourites" }) { p ->
+            mark(p.getString("id"), if (p.has("played")) p.optBoolean("played") else null, if (p.has("favourite")) p.optBoolean("favourite") else null)
+            JSONObject()
+        }.let(::wrap),
+        Verb("media.link", "Link Jellyfin", "act", "link", "Opens the screen to link this phone to your Jellyfin (the address and sign-in stay on the phone)",
+            would = { "Link this phone to your Jellyfin" }) {
+            context.startActivity(Intent(context, MediaLinkActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            JSONObject()
+        },
+    )
+
+    private fun wrap(v: Verb) = Verb(v.name, v.title, v.tier, v.glyph, v.summary, v.params, v.risky, v.would, v.fields, v.noun, v.show, safe(v.run))
+}
+
+// Pictures named in results ("jf:<id>:Primary:<tag>"), fetched on a few
+// threads and kept while there is room.
+object Pictures {
+    private val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) { override fun sizeOf(k: String, b: Bitmap) = b.allocationByteCount }
+    private val work = Executors.newFixedThreadPool(4)
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun cached(ref: String, w: Int) = cache.get("$ref@${bucket(w)}")
+
+    private fun bucket(w: Int) = if (w <= 240) 240 else if (w <= 480) 480 else 960
+
+    fun load(context: Context, ref: String, w: Int, done: (Bitmap?) -> Unit) {
+        val key = "$ref@${bucket(w)}"
+        cache.get(key)?.let { done(it); return }
+        work.execute {
+            val b = runCatching { fetch(context, ref, bucket(w)) }.getOrNull()
+            if (b != null) cache.put(key, b)
+            main.post { done(b) }
+        }
+    }
+
+    private fun fetch(context: Context, ref: String, w: Int): Bitmap? {
+        val parts = ref.split(':')
+        if (parts.size != 4 || parts[0] != "jf" || !Regex("^[0-9a-fA-F-]{8,64}$").matches(parts[1]) || parts[2] !in setOf("Primary", "Backdrop", "Thumb")) return null
+        val jf = Jellyfin.of(context)
+        if (!jf.linked) return null
+        val c = URL(jf.url("/Items/${parts[1]}/Images/${parts[2]}?tag=${URLEncoder.encode(parts[3], "UTF-8")}&maxWidth=$w&quality=85")).openConnection() as HttpURLConnection
+        return try {
+            c.connectTimeout = 8000; c.readTimeout = 15000
+            jf.headers().forEach { (k, v) -> c.setRequestProperty(k, v) }
+            if (c.responseCode != 200) null else c.inputStream.use { BitmapFactory.decodeStream(it) }
+        } finally { c.disconnect() }
+    }
+}

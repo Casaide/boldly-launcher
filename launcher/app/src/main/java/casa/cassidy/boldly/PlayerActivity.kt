@@ -32,20 +32,26 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.VideoView
+import org.json.JSONObject
 import kotlin.math.abs
 
-// The player: the video and nothing else until you touch it. A tap shows
+// The player: the film and nothing else until you touch it. A tap shows
 // back, the name, play/pause and a line to drag; they fade after a few
 // seconds. Double tap a side to jump 10 seconds, swipe down to close.
-// It carries on where you left off (with "Start over" for a moment), and
-// at the end offers the next video from the same list. Wide videos turn
-// the screen sideways. Android's own VideoView, no libraries.
+// It carries on where you left off on any screen (Jellyfin keeps the
+// place: this player tells it where you are), with "Start over" for a
+// moment, and at the end of an episode offers the next one. Wide films
+// turn the screen sideways. Files Android plays as they are come straight
+// from the server; anything else Jellyfin converts as it goes. Android's
+// own VideoView, no libraries.
 class PlayerActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var videos: Videos
+    private val jf by lazy { Jellyfin.of(this) }
+    private val reports = java.util.concurrent.Executors.newSingleThreadExecutor()
     private lateinit var strands: IntArray
-    private lateinit var video: Video
-    private var queue: List<Video> = emptyList()
+    private var item: JSONObject? = null
+    private var session = ""
+    private var direct = false
     private lateinit var view: VideoView
     private lateinit var controls: FrameLayout
     private lateinit var title: TextView
@@ -64,14 +70,9 @@ class PlayerActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        videos = Videos(this)
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         strands = Wash.colours(Folder(this).read(night))
-        val id = intent.getLongExtra("id", -1)
-        val folder = intent.getStringExtra("folder").orEmpty()
-        val all = videos.all()
-        video = all.firstOrNull { it.id == id } ?: run { finish(); return }
-        queue = if (folder.isEmpty()) all else all.filter { it.folder == folder }
+        val id = intent.getStringExtra("id") ?: run { finish(); return }
         volumeControlStream = AudioManager.STREAM_MUSIC
         window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
@@ -79,22 +80,45 @@ class PlayerActivity : Activity() {
         setContentView(stage())
         immersive()
         registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-        load(video, resume = true)
+        open(id, fromStart = intent.getBooleanExtra("start", false))
     }
 
     // ---- Playing ---------------------------------------------------------------------
 
-    private fun load(v: Video, resume: Boolean) {
-        video = v; ready = false; length = v.ms
-        title.text = v.name
+    private fun open(id: String, fromStart: Boolean) {
+        big.text = ""; big.visibility = View.GONE
+        show(stay = true)
+        Thread {
+            val r = runCatching { jf.raw(id) }
+            main.post { r.onSuccess { load(it, fromStart) }.onFailure { fail(it.message ?: "This can't play right now") } }
+        }.start()
+    }
+
+    private fun fail(why: String) {
+        ready = false
+        big.text = why; big.textSize = 18f; big.visibility = View.VISIBLE
+        show(stay = true)
+    }
+
+    private fun load(o: JSONObject, fromStart: Boolean) {
+        stop()
+        item = o; ready = false
+        session = java.util.UUID.randomUUID().toString().replace("-", "")
+        direct = jf.plays(o)
+        length = o.optLong("RunTimeTicks") / (Jellyfin.TICKS / 1000)
+        title.text = if (o.optString("Type") == "Episode") "${o.optString("SeriesName")} · S${o.optInt("ParentIndexNumber")} E${o.optInt("IndexNumber")} · ${o.optString("Name")}" else o.optString("Name")
         end.visibility = View.GONE
         note.visibility = View.GONE
+        big.visibility = View.GONE
+        val pic = (0 until (o.optJSONArray("MediaStreams")?.length() ?: 0)).map { o.getJSONArray("MediaStreams").getJSONObject(it) }.firstOrNull { it.optString("Type") == "Video" }
+        val w = pic?.optInt("Width") ?: 16; val h = pic?.optInt("Height") ?: 9
         requestedOrientation = when {
-            v.width > v.height * 1.1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            v.height > v.width * 1.1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            w > h * 1.1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            h > w * 1.1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
-        startAt = if (resume) videos.left(v) else 0L
+        val ud = o.optJSONObject("UserData")
+        startAt = if (fromStart || ud?.optBoolean("Played") == true) 0L else (ud?.optLong("PlaybackPositionTicks") ?: 0) / (Jellyfin.TICKS / 1000)
         autoplay = true
         var first = true
         // Android makes the player again after the app was in the background:
@@ -103,24 +127,23 @@ class PlayerActivity : Activity() {
             ready = true
             if (mp.duration > 0) length = mp.duration.toLong()
             if (startAt > 0) view.seekTo(startAt.toInt())
-            if (first && startAt > 0) {
-                note.text = "Carrying on from ${Videos.clock(startAt)}  ·  Start over"
-                note.visibility = View.VISIBLE
-                main.removeCallbacks(hideNote); main.postDelayed(hideNote, 5000)
+            if (first) {
+                report("start")
+                if (startAt > 0) {
+                    note.text = "Carrying on from ${clock(startAt)}  ·  Start over"
+                    note.visibility = View.VISIBLE
+                    main.removeCallbacks(hideNote); main.postDelayed(hideNote, 5000)
+                }
             }
             first = false
             if (autoplay) { play(); hideSoon() } else { sync(); show(stay = true) }
         }
         view.setOnCompletionListener { finished() }
-        view.setOnErrorListener { _, _, _ ->
-            ready = false
-            big.text = "This video can't play here"; big.textSize = 18f; big.visibility = View.VISIBLE
-            show(); true
-        }
-        view.setVideoURI(v.uri)
+        view.setOnErrorListener { _, _, _ -> fail(if (direct) "This film can't play on this phone" else "Jellyfin couldn't convert this one"); true }
+        runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session)), jf.headers()) }.onFailure { fail(it.message ?: "This can't play right now") }
     }
 
-    private fun play() { view.start(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); end.visibility = View.GONE; sync(); tick() }
+    private fun play() { view.start(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); end.visibility = View.GONE; sync(); tick(); progress() }
 
     private fun pause() { if (view.isPlaying) view.pause(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); keep(); sync() }
 
@@ -135,20 +158,53 @@ class PlayerActivity : Activity() {
     }
 
     private fun finished() {
-        videos.keep(video, length, length)
+        val o = item ?: return
+        report("stop", length)
+        ready = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         sync()
         end.removeAllViews()
-        end.addView(pill("Play again", light = false) { load(video, resume = false) })
-        next()?.let { n -> end.addView(pill("Next  ·  ${n.name}", light = true) { load(n, resume = true) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12f).toInt() }) }
+        end.addView(pill("Play again", light = false) { load(o, fromStart = true) })
         end.visibility = View.VISIBLE
         show(stay = true)
+        // The next episode, when there is one.
+        Thread {
+            val n = runCatching { jf.after(o) }.getOrNull()
+            if (n != null) main.post {
+                if (item !== o) return@post
+                end.addView(pill("Next  ·  E${n.optInt("IndexNumber")} ${n.optString("Name")}", light = true) { open(n.getString("Id"), fromStart = false) },
+                    LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12f).toInt() })
+            }
+        }.start()
     }
 
-    // The one after it in the list it was opened from (older), else none.
-    private fun next(): Video? = queue.indexOfFirst { it.id == video.id }.takeIf { it >= 0 }?.let { queue.getOrNull(it + 1) }
+    // ---- Telling Jellyfin where you are ------------------------------------------------
 
-    private fun keep() { if (ready) videos.keep(video, view.currentPosition.toLong(), length) }
+    private fun report(event: String, at: Long = if (ready) view.currentPosition.toLong() else startAt) {
+        val o = item ?: return
+        val s = session; val paused = !view.isPlaying; val d = direct
+        reports.execute { runCatching { jf.report(event, o, s, at, paused, d) } }
+    }
+
+    private val every = Runnable { progress() }
+    private fun progress() {
+        main.removeCallbacks(every)
+        if (ready && view.isPlaying) { report("progress"); main.postDelayed(every, 10_000) }
+    }
+
+    private fun keep() { if (ready) report("progress") }
+
+    // The last word on what was playing, once: Jellyfin keeps the place (or
+    // marks it watched near the end) and stops converting it.
+    private fun stop() {
+        if (item != null && ready) report("stop")
+        main.removeCallbacks(every)
+    }
+
+    private fun clock(ms: Long): String {
+        val s = (ms / 1000).coerceAtLeast(0); val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+    }
 
     private val ticker = Runnable { tick() }
     private fun tick() {
@@ -157,7 +213,7 @@ class PlayerActivity : Activity() {
         if (view.isPlaying) main.postDelayed(ticker, 250)
     }
 
-    private fun times(at: Long) { now.text = Videos.clock(at); rest.text = "−" + Videos.clock(length - at) }
+    private fun times(at: Long) { now.text = clock(at); rest.text = "−" + clock(length - at) }
 
     private fun sync() {
         playPause.setImageResource(if (view.isPlaying) R.drawable.g_pause else R.drawable.g_play)
@@ -249,7 +305,7 @@ class PlayerActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             val h = dp(16f).toInt(); setPadding(h, dp(10f).toInt(), h, dp(10f).toInt())
             background = GradientDrawable().apply { cornerRadius = dp(22f); setColor(0x33FFFFFF); setStroke(dp(1f).toInt(), 0x33FFFFFF) }
-            setOnClickListener { startAt = 0; view.seekTo(0); videos.keep(video, 0, length); hideNote.run(); tick() }
+            setOnClickListener { startAt = 0; view.seekTo(0); keep(); hideNote.run(); tick() }
         }
         root.addView(note, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = dp(110f).toInt() })
 
@@ -367,7 +423,7 @@ class PlayerActivity : Activity() {
                 }
             }
             at = f
-            big.text = Videos.clock((f * length).toLong()); big.visibility = View.VISIBLE
+            big.text = clock((f * length).toLong()); big.visibility = View.VISIBLE
             times((f * length).toLong())
             if (e.actionMasked == MotionEvent.ACTION_MOVE) view.seekTo((f * length).toInt())
             return true
@@ -385,10 +441,15 @@ class PlayerActivity : Activity() {
         pause(); show(stay = true)
     }
 
-    override fun onDestroy() { super.onDestroy(); runCatching { unregisterReceiver(noisy) }; main.removeCallbacksAndMessages(null) }
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) stop()
+        reports.shutdown()
+        runCatching { unregisterReceiver(noisy) }; main.removeCallbacksAndMessages(null)
+    }
 
     companion object {
-        fun play(context: Context, id: Long, folder: String = "") = context.startActivity(
-            Intent(context, PlayerActivity::class.java).putExtra("id", id).putExtra("folder", folder).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun play(context: Context, id: String, fromStart: Boolean = false) = context.startActivity(
+            Intent(context, PlayerActivity::class.java).putExtra("id", id).putExtra("start", fromStart).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

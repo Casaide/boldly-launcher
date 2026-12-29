@@ -29,10 +29,10 @@ class Engine private constructor(private val context: Context) {
 
     // One list: the phone's own, then the kit's (those only where the names are
     // new), then maps (handed to the map app until Boldly draws its own),
-    // then the videos on the phone.
+    // then films and series from Jellyfin.
     private val own: List<Verb> by lazy {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
-        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Videos(context).verbs
+        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Jellyfin.of(context).verbs
     }
     // Other apps' capabilities, once the person turned each app on.
     val offers = Offers(context).apply { runCatching { find() } }
