@@ -87,8 +87,15 @@ class WidgetRender(
     private fun resolved(e: JSONObject, root: JSONObject, item: Any?): JSONObject {
         val c = e.optJSONObject("context") ?: return e
         val out = JSONObject()
-        c.keys().forEach { k -> out.put(k, value(c.get(k), root, item) ?: JSONObject.NULL) }
+        c.keys().forEach { k -> out.put(k, deep(c.get(k), root, item) ?: JSONObject.NULL) }
         return JSONObject(e.toString()).put("context", out)
+    }
+
+    // Filled in all the way down: {"name": "media.play", "with": {"id": {"path": "id"}}}.
+    private fun deep(v: Any?, root: JSONObject, item: Any?): Any? = when {
+        v is JSONObject && !v.has("path") -> JSONObject().also { o -> v.keys().forEach { k -> o.put(k, deep(v.get(k), root, item) ?: JSONObject.NULL) } }
+        v is JSONArray -> JSONArray((0 until v.length()).map { deep(v.get(it), root, item) ?: JSONObject.NULL })
+        else -> value(v, root, item)
     }
 
     private fun truthy(v: Any?) = when (v) {
