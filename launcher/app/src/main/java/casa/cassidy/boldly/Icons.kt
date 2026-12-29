@@ -38,11 +38,17 @@ class Icons(private val pm: PackageManager) {
         })
         val glyph = glyph(pkg, icon, size)
         if (glyph == null) return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
-        // The glyph is drawn for the square tile; the circle needs it smaller.
-        val (dx, dy) = centred(glyph)
+        // Sized by the logo's own visible shape, not its artwork's padding, so
+        // every brand reads at a glance: equal weight (the same area for a
+        // square N as for a wordmark), never wider or taller than fits inside
+        // the ring.
+        val box = bounds(glyph) ?: return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
+        val w = box.width().toFloat(); val h = box.height().toFloat()
+        val k = minOf(WEIGHT * size / sqrt(w * h), REACH * size / maxOf(w, h))
         canvas.save()
-        canvas.scale(CIRCLE_GLYPH, CIRCLE_GLYPH, size / 2f, size / 2f)
-        canvas.drawBitmap(glyph, dx, dy, tint(colour))
+        canvas.translate(size / 2f, size / 2f)
+        canvas.scale(k, k)
+        canvas.drawBitmap(glyph, -box.exactCenterX(), -box.exactCenterY(), tint(colour))
         canvas.restore()
         return bitmap
     }
@@ -267,28 +273,19 @@ class Icons(private val pm: PackageManager) {
         return ok
     }
 
-    // How far to move a glyph so its drawn part sits in the middle of the
-    // tile: an app's artwork is often off centre in its own layer, and a
-    // lifted logo is wherever it was on the full icon.
-    private fun centred(b: Bitmap): Pair<Float, Float> {
+    // The drawn part of a glyph, or null when nothing shows.
+    private fun bounds(b: Bitmap): android.graphics.Rect? {
         val w = b.width
         val px = IntArray(w * b.height)
         b.getPixels(px, 0, w, 0, 0, w, b.height)
-        var left = w
-        var right = -1
-        var top = b.height
-        var bottom = -1
+        var left = w; var right = -1; var top = b.height; var bottom = -1
         for (i in px.indices) {
             if (Color.alpha(px[i]) < 40) continue
-            val x = i % w
-            val y = i / w
-            if (x < left) left = x
-            if (x > right) right = x
-            if (y < top) top = y
-            if (y > bottom) bottom = y
+            val x = i % w; val y = i / w
+            if (x < left) left = x; if (x > right) right = x
+            if (y < top) top = y; if (y > bottom) bottom = y
         }
-        if (right < 0) return 0f to 0f
-        return (w - 1 - right - left) / 2f to (b.height - 1 - bottom - top) / 2f
+        return if (right < 0) null else android.graphics.Rect(left, top, right + 1, bottom + 1)
     }
 
     private fun bucket(c: Int) = (Color.red(c) shr 4 shl 8) or (Color.green(c) shr 4 shl 4) or (Color.blue(c) shr 4)
@@ -326,7 +323,7 @@ class Icons(private val pm: PackageManager) {
 
     companion object {
         // Bump when the drawing changes, so cached icons are redrawn.
-        const val STYLE = 6
+        const val STYLE = 7
         // Most edge colours treated as background, for gradients.
         const val BACKGROUNDS = 12
         // Largest share of the tile a glyph may cover. A logo disc inside the
@@ -348,6 +345,9 @@ class Icons(private val pm: PackageManager) {
         val NEUTRAL = Color.parseColor("#3a4052")
         val NIGHT_NEUTRAL = Color.parseColor("#D5DBEA")
         val NIGHT_FILL = Color.parseColor("#1C2547")
-        const val CIRCLE_GLYPH = 0.62f
+        // A logo's area as a share of the circle (its square root), and the
+        // most its longest side may take.
+        const val WEIGHT = 0.50f
+        const val REACH = 0.64f
     }
 }
