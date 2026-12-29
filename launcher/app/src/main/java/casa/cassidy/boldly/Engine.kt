@@ -28,10 +28,11 @@ class Engine private constructor(private val context: Context) {
     private val log get() = File(context.filesDir, "actions.log")
 
     // One list: the phone's own, then the kit's (those only where the names are
-    // new), then maps (handed to the map app until Boldly draws its own).
+    // new), then maps (handed to the map app until Boldly draws its own),
+    // then the videos on the phone.
     private val own: List<Verb> by lazy {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
-        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) })
+        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Videos(context).verbs
     }
     // Other apps' capabilities, once the person turned each app on.
     val offers = Offers(context).apply { runCatching { find() } }
@@ -64,7 +65,7 @@ class Engine private constructor(private val context: Context) {
     val groups = listOf(
         Group("yours", "Yours", "#7B5CE6", emptySet()),
         Group("light", "Light and screen", "#E0A100", setOf("torch", "screen")),
-        Group("sound", "Sound and speech", "#E0603A", setOf("volume", "sound", "speech", "media")),
+        Group("sound", "Sound, speech and video", "#E0603A", setOf("volume", "sound", "speech", "media", "video")),
         Group("radio", "Radios and location", "#1F8FC4", setOf("wifi", "bluetooth", "nfc", "location", "net", "radio", "lora", "irc", "place", "maps")),
         Group("sensors", "Sensors and battery", "#1E9F6F", setOf("sensors", "battery")),
         Group("apps", "Apps, people and notices", "#3D6BE0", setOf("app", "notification", "phone", "person", "notice", "catchup")),
