@@ -3,6 +3,7 @@
 # scene is one MP4 in $1; gif.sh turns them into the README's GIFs.
 #
 #   sh docs/media/demos.sh demos-out boldly.apk [extra-apks-dir]
+# SCENES="5 6" (or a scenes/only file in CI) records just those scenes.
 # Run by .github/workflows/demos.yml on a push to demos/<anything>.
 # The scene files (home.cue versions, the agent's answer) are in scenes/.
 set -x
@@ -120,13 +121,20 @@ hold_tile() {
 # second under software rendering) isn't in the way.
 rec() {
   recname=$1
-  adb emu screenrecord start --fps 30 --bit-rate 6000000 "$(cd "$out" && pwd)/$recname.webm"
+  adb emu screenrecord start --fps 30 --size 540x1200 --bit-rate 4000000 "$(cd "$out" && pwd)/$recname.webm"
   sleep 2
 }
 stop() {
   sleep 1
   adb emu screenrecord stop
   sleep 3
+}
+
+# want <n>: whether to record scene n. SCENES="5 6" records only those.
+want() {
+  [ -z "$SCENES" ] && return 0
+  case " $SCENES " in *" $1 "*) return 0 ;; esac
+  return 1
 }
 
 # First start seeds the folder; the first-run question is marked as asked.
@@ -150,6 +158,7 @@ home 4
 ready
 shot 0-start
 
+if want 0; then
 # 0. Waking the phone: the burst, home, then a swipe up to All apps.
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"burst\"}/' $folder/theme.cue"
 home 6
@@ -170,7 +179,9 @@ stop
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"none\"}/' $folder/theme.cue"
 adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
 home 4
+fi
 
+if want 1; then
 # 1. Home is a folder of files: save one and home changes.
 rec 1-files
 sleep 3
@@ -180,7 +191,9 @@ put theme-night.cue theme.cue
 sleep 30
 stop
 shot 1-files-end
+fi
 
+if want 2; then
 # 2. An agent answers with files: Boldly checks them, Try it, Undo.
 adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 put home-start.cue home.cue
@@ -198,7 +211,9 @@ press 'Allow' 2
 sleep 8
 stop
 shot 2-agent-end
+fi
 
+if want 3; then
 # 3. A routine on home: tap it, then see its code.
 put home-edited.cue home.cue
 home 6
@@ -215,7 +230,9 @@ stop
 shot 3-routine-end
 adb shell input keyevent 4
 sleep 2
+fi
 
+if want 4; then
 # 4. An app made of files: Torch by light follows the light sensor.
 adb emu sensor set light 120 || true
 adb shell am start -W -n $app/.kit.AppActivity --es view torch > /dev/null
@@ -232,7 +249,9 @@ stop
 shot 4-app-end
 adb shell input keyevent 4
 sleep 2
+fi
 
+if want 5; then
 # 5. Loyalty cards in the hold menu: made-up cards, and an agent's answer
 # that adds a live list of them to menu.cue.
 adb push "$here/codes.json" /data/local/tmp/codes.json > /dev/null
@@ -261,7 +280,9 @@ adb shell input keyevent 4
 sleep 2
 adb shell input keyevent 4
 sleep 2
+fi
 
+if want 6; then
 # 6. Films from Jellyfin's public demo server (freely licensed films).
 adb shell am start -W -n $app/.MediaLinkActivity > /dev/null
 sleep 4
@@ -308,4 +329,6 @@ adb shell input tap 240 384
 sleep 14
 stop
 shot 6-videos-end
+fi
+
 echo done
