@@ -52,6 +52,8 @@ type draft struct {
 	Params []string `json:"params,omitempty"`
 	When   string   `json:"when,omitempty"`
 	As     string   `json:"as,omitempty"`
+	At     string   `json:"at,omitempty"`
+	Days   string   `json:"days,omitempty"`
 	Steps  []any    `json:"steps"`
 }
 type printCase struct {
@@ -77,7 +79,7 @@ func of(d compose.Draft) draft {
 	if steps == nil {
 		steps = []any{}
 	}
-	return draft{d.Title, d.Every, d.On, d.Item, d.Params, d.When, d.As, steps}
+	return draft{d.Title, d.Every, d.On, d.Item, d.Params, d.When, d.As, d.At, d.Days, steps}
 }
 
 func main() {
@@ -195,6 +197,12 @@ func main() {
 		"flow.if $a.x > 1 for 1d { torch.on }",
 		"when",
 		"when sensors.light as",
+		`title "Morning" › time.at 7:30 weekdays › battery.get`,
+		"time.at 22:05 › torch.on",
+		"time.at 6:00 sat sun › torch.on",
+		"time.at 25:00 › torch.on",
+		"time.at",
+		"time.at 7:30 weekdays sat › torch.on",
 	}
 	var parses []parseCase
 	for _, t := range texts {
@@ -223,4 +231,4 @@ func main() {
 	})
 }
 
-func version() string { return "github.com/casaide/subroutine 6aeb163 (main)" }
+func version() string { return "github.com/casaide/subroutine 549f612 (time-at, PR 18)" }

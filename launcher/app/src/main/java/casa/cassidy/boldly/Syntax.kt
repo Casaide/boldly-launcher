@@ -23,10 +23,13 @@ object Syntax {
         val params: MutableList<String> = ArrayList(), val steps: JSONArray = JSONArray(),
         // start: when: the event it runs on each time, and what its reading is called ("" is "event").
         var `when`: String = "", var whenAs: String = "",
+        // start: at a time of day ("7:30"), on days ("weekdays", "sat,sun"; "" every day).
+        var at: String = "", var days: String = "",
     ) {
         // A routine file's fields, as Boldly and Subroutine keep them.
         fun routine(name: String): JSONObject = JSONObject().put("name", name).put("title", title.ifEmpty { "Draft" }).apply {
             if (every.isNotEmpty()) put("start", JSONObject().put("every", every))
+            if (at.isNotEmpty()) put("start", JSONObject().put("at", at).apply { if (days.isNotEmpty()) put("days", days) })
             if (`when`.isNotEmpty()) put("start", JSONObject().put("when", JSONObject().put("event", `when`).apply { if (whenAs.isNotEmpty() && whenAs != "event") put("as", whenAs) }))
             if (on.isNotEmpty()) { put("on", on); put("item", item.ifEmpty { "item" }) }
             put("params", JSONObject().also { p -> params.forEach { p.put(it, JSONObject()) } })
@@ -41,6 +44,8 @@ object Syntax {
                 r.optJSONArray("steps") ?: JSONArray(),
                 r.optJSONObject("start")?.optJSONObject("when")?.optString("event").orEmpty(),
                 r.optJSONObject("start")?.optJSONObject("when")?.optString("as").orEmpty(),
+                r.optJSONObject("start")?.optString("at").orEmpty(),
+                r.optJSONObject("start")?.optString("days").orEmpty(),
             )
         }
     }
@@ -52,6 +57,10 @@ object Syntax {
 
     private class Tok(val kind: String, val s: String, val start: Int, val end: Int)
 
+    // A time of day as time.at takes it, and the days it may follow with.
+    val AT = Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+    val DAYS = Regex("^(weekdays|weekends|(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*)$")
+    private val DAY = Regex("^(weekdays|weekends|mon|tue|wed|thu|fri|sat|sun)$")
     private val NAMED = Regex("^([a-zA-Z_][a-zA-Z0-9_]*)=([^=]|$)")
     private const val STOPS = " \t\r\n;[]{},\""
 
@@ -186,6 +195,21 @@ object Syntax {
                     val v = next()
                     if (v == null || v.kind != "word") fail(t, "time.every takes how often, e.g. 15m")
                     d.every = v.s
+                }
+                "time.at" -> {
+                    i++
+                    val v = next()
+                    if (v == null || v.kind != "word" || !AT.matches(v.s)) fail(t, "time.at takes a time of day, e.g. 7:30")
+                    d.at = v.s
+                    // the days follow as words: weekdays, weekends, or day names (time.at 9:00 sat sun)
+                    val days = ArrayList<String>()
+                    while (true) {
+                        val n = peek()
+                        if (n == null || n.kind != "word" || !DAY.matches(n.s)) break
+                        i++; days += n.s
+                    }
+                    d.days = days.joinToString(",")
+                    if (d.days.isNotEmpty() && !DAYS.matches(d.days)) fail(t, "time.at takes weekdays, weekends, or day names: time.at 9:00 sat sun")
                 }
                 "when" -> {
                     i++
@@ -440,6 +464,7 @@ object Syntax {
         val head = ArrayList<String>()
         if (d.title.isNotEmpty()) head += "title " + quote(d.title)
         if (d.every.isNotEmpty()) head += "time.every " + d.every
+        if (d.at.isNotEmpty()) head += ("time.at " + d.at + " " + d.days.replace(",", " ")).trim()
         if (d.on.isNotEmpty()) head += "on " + d.on + " as " + d.item.ifEmpty { "item" }
         if (d.params.isNotEmpty()) head += "takes " + d.params.joinToString(", ")
         if (d.`when`.isNotEmpty()) head += "when " + d.`when` + if (d.whenAs.isNotEmpty() && d.whenAs != "event") " as " + d.whenAs else ""

@@ -191,6 +191,8 @@ class HomeActivity : Activity() {
             }
         }, android.content.IntentFilter(Intent.ACTION_USER_PRESENT))
         registerReceiver(noticeReceiver, android.content.IntentFilter(casa.cassidy.boldly.kit.Notices.CHANGED), android.content.Context.RECEIVER_NOT_EXPORTED)
+        // Routines that start by themselves listen from here (Events.kt).
+        runCatching { Events.start(this) }
     }
 
     override fun onPause() {
@@ -403,6 +405,8 @@ class HomeActivity : Activity() {
         if (prefs.getString("notice-seen", "") == id) return
         prefs.edit().putString("notice-seen", id).apply()
         val open = n.optString("open")
+        // One of yours that started by itself did something: a card, not a note.
+        if (open.startsWith("/ran/")) { RanCard(this).show(n, open.removePrefix("/ran/")); return }
         val title = n.optString("title").ifEmpty { n.optString("text") }
         notice(title, when {
             open.startsWith("/routines/") -> "Fix it" to { val name = open.removePrefix("/routines/"); casa.cassidy.boldly.kit.Notices.clear(this, id); runAbility(name, org.json.JSONObject(), "notice") }
@@ -670,6 +674,9 @@ class HomeActivity : Activity() {
     // Capabilities: first touched on the main thread (home's tiles), as AppStore needs.
     val engine by lazy { Engine.of(this) }
     private val abilities by lazy { AbilityUi(this) }
+
+    // Opening one of yours in Put together (RanCard).
+    fun editRoutine(name: String) = abilities.edit(name)
     private val lock by lazy { LockScreen(this) }
     val files by lazy { Files(this) }
 
@@ -712,7 +719,7 @@ class HomeActivity : Activity() {
             MenuItem("Run", menu.mark(R.drawable.g_play), says) { runAbility(t.name, org.json.JSONObject(), "home") },
             MenuItem("Change it", menu.mark(R.drawable.g_edit), "In Put together") { abilities.edit(t.name) },
             MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(t.title, "routine", t.name) },
-            abilities.timed(true)[t.name]?.let { e -> val on = e.optBoolean("on"); MenuItem(if (on) "Stop starting by itself" else "Start by itself again", menu.mark(R.drawable.g_timer), casa.cassidy.boldly.kit.Every.says(this, t.name, e.optString("every"))) { casa.cassidy.boldly.kit.Every.setOn(this, t.name, !on) } },
+            abilities.timed(true)[t.name]?.let { e -> val on = e.optBoolean("on"); MenuItem(if (on) "Stop starting by itself" else "Start by itself again", menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(this, t.name, !on) } },
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
             MenuItem("Capabilities", menu.mark(R.drawable.g_spark)) { abilities.open() },
             MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.remove(Source.Home(t.index)) },

@@ -22,12 +22,13 @@ fun main(args: Array<String>) {
         if (ok) good++ else { bad++; println("FAIL $what\n     ${detail()}") }
     }
     fun draft(o: JSONObject) = Syntax.Draft(o.optString("title"), o.optString("every"), o.optString("on"), o.optString("item"),
-        o.optJSONArray("params")?.let { p -> (0 until p.length()).map { p.getString(it) }.toMutableList() } ?: ArrayList(), o.getJSONArray("steps"), o.optString("when"), o.optString("as"))
+        o.optJSONArray("params")?.let { p -> (0 until p.length()).map { p.getString(it) }.toMutableList() } ?: ArrayList(), o.getJSONArray("steps"), o.optString("when"), o.optString("as"), o.optString("at"), o.optString("days"))
     fun json(d: Syntax.Draft) = JSONObject().apply {
         if (d.title.isNotEmpty()) put("title", d.title); if (d.every.isNotEmpty()) put("every", d.every)
         if (d.on.isNotEmpty()) put("on", d.on); if (d.item.isNotEmpty()) put("item", d.item)
         if (d.params.isNotEmpty()) put("params", JSONArray(d.params)); put("steps", d.steps)
         if (d.`when`.isNotEmpty()) put("when", d.`when`); if (d.whenAs.isNotEmpty()) put("as", d.whenAs)
+        if (d.at.isNotEmpty()) put("at", d.at); if (d.days.isNotEmpty()) put("days", d.days)
     }
     fun same(a: Any?, b: Any?): Boolean = when {
         a is JSONObject && b is JSONObject -> a.keySet() == b.keySet() && a.keySet().all { same(a.opt(it), b.opt(it)) }
