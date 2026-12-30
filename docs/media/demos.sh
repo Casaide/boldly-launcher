@@ -36,6 +36,8 @@ for pkg in $(adb shell cmd package query-activities --brief -a android.intent.ac
   case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
 done
 adb shell settings put global auto_time 0
+# No "Viewing full screen" hint over the player.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
@@ -246,6 +248,7 @@ press 'Try it' 5
 adb shell input swipe 360 600 360 600 900
 sleep 3
 press Codes 3
+press 'Allow' 3
 # The list's rows are drawn by Boldly: the first card sits just under Codes.
 adb shell input tap 180 564
 sleep 3
@@ -283,13 +286,26 @@ sleep 10
 rec 6-videos
 sleep 4
 shot 6-videos-top
-adb shell input swipe 360 1200 360 500 600
+# Films, then Series and one of them, then play what was left half watched.
+adb shell input tap 195 1176
+sleep 6
+shot 6-films
+adb shell input swipe 360 1300 360 500 700
 sleep 4
-adb shell input swipe 360 500 360 1300 600
+adb shell input keyevent 4
+sleep 4
+adb shell input tap 525 1176
+sleep 6
+shot 6-series
+adb shell input tap 180 420
+sleep 6
+shot 6-episodes
+adb shell input keyevent 4
 sleep 3
-# The first poster on the first shelf: play it.
-adb shell input tap 140 560
-sleep 12
+adb shell input keyevent 4
+sleep 4
+adb shell input tap 240 384
+sleep 14
 stop
 shot 6-videos-end
 echo done
