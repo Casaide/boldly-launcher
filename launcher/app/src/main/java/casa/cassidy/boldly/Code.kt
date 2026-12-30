@@ -91,6 +91,11 @@ class Code(private val act: HomeActivity) {
             setHorizontallyScrolling(false); background = null; setPadding(px(16f), px(14f), px(16f), px(14f))
             // Tapping the code starts editing right there, cursor and keyboard up.
             isFocusable = true; isFocusableInTouchMode = true
+            // Code, not prose: no spell check, suggestions or autocorrect, and
+            // nothing for password managers to fill. Still plain text, so any
+            // keyboard types into it as usual.
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
         val card = Glide(act).apply {
             addView(editor)
@@ -253,6 +258,8 @@ class Code(private val act: HomeActivity) {
     fun paint(s: Spannable, routine: Boolean = false) {
         s.getSpans(0, s.length, ForegroundColorSpan::class.java).forEach { s.removeSpan(it) }
         s.getSpans(0, s.length, StyleSpan::class.java).forEach { s.removeSpan(it) }
+        // Spell-check marks a keyboard left behind.
+        s.getSpans(0, s.length, android.text.style.SuggestionSpan::class.java).forEach { s.removeSpan(it) }
         val t = s.toString()
         fun span(r: IntRange, colour: Int) = s.setSpan(ForegroundColorSpan(colour), r.first, r.last + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (routine) {
