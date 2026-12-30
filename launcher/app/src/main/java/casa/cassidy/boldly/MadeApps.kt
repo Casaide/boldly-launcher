@@ -102,5 +102,29 @@ class MadeApps(private val context: Context) {
         return name
     }
 
+    // Deleting moves the folder aside (outside the Boldly folder, on the same
+    // storage) so Undo can bring it back; one kept per app name. An example
+    // stays gone after updates too.
+    private val trash get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "app-trash")
+
+    fun delete(app: String, cause: String) {
+        val d = dir(app)
+        val to = File(trash, app)
+        to.deleteRecursively(); trash.mkdirs()
+        if (!d.renameTo(to)) { d.copyRecursively(to, overwrite = true); d.deleteRecursively() }
+        if (example(app)) AppView.setRemoved(context, app, true)
+        log("app.delete", JSONObject().put("app", app), cause)
+    }
+
+    fun undelete(app: String, cause: String) {
+        val from = File(trash, app)
+        if (!from.isDirectory) throw Bad("$app can't be brought back")
+        val d = File(root, app)
+        if (d.exists()) throw Bad("There's already an app called $app")
+        if (!from.renameTo(d)) { from.copyRecursively(d); from.deleteRecursively() }
+        AppView.setRemoved(context, app, false)
+        log("app.undelete", JSONObject().put("app", app), cause)
+    }
+
     private fun log(action: String, with: JSONObject, cause: String) = Engine.of(context).record(action, with, cause, "done")
 }
