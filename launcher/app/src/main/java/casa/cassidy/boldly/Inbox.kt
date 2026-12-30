@@ -92,6 +92,20 @@ object Inbox {
         return Split(shown, held)
     }
 
+    // A new notification as an event for routines ("A notification comes
+    // in"): app, who it's from, its words, whether it's a group and whether
+    // it names you. Hidden apps, media and one-time codes never raise it.
+    fun announce(context: Context, sbn: StatusBarNotification) = recorder.execute {
+        runCatching {
+            val n = note(context, sbn) ?: return@runCatching
+            if (n.pkg in hidden(context) || Catchup.noise(n) || Catchup.isCode(n)) return@runCatching
+            val words = Catchup.lastText(n)
+            Events.raise(context, "notification.new", org.json.JSONObject()
+                .put("app", n.app).put("from", Catchup.who(n)).put("text", words).put("group", n.group)
+                .put("mentionsMe", n.group && Catchup.namesYou(n.title + " " + words, names(context))))
+        }
+    }
+
     // A notification as catch-up reads it, with no side effects.
     fun note(context: Context, sbn: StatusBarNotification): Note? {
         if (sbn.packageName == context.packageName || sbn.isOngoing) return null
