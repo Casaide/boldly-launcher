@@ -4,12 +4,13 @@
 # of files and Put together. Pictures and the screen's layout (uiautomator)
 # land in $1; tools/frame.py fits them into Play's 9:16.
 #
-#   sh launcher/tools/screens.sh out/screens boldly.apk
+#   sh launcher/tools/screens.sh out/screens boldly.apk [terminal.apk]
 # Run by .github/workflows/screens.yml on a push to screens/<anything>.
 set -e
 
 out=$1
 apk=$2
+term=$3
 app=casa.cassidy.boldly
 mkdir -p "$out"
 
@@ -19,13 +20,15 @@ for _ in $(seq 30); do
   sleep 1
 done
 adb install -r "$apk"
+# Boldly Terminal (arm64, translated on the emulator) puts Terminal in the hold menu.
+[ -z "$term" ] || adb install -r "$term" || true
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
 # A modern tall phone: the emulator starts at 1080 x 2400 (screens.yml).
 adb shell wm density 420
 # Only the apps a fresh phone shows; the emulator's extras are switched off.
-keep='casa.cassidy.boldly com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.android.chrome com.google.android.apps.maps com.google.android.gm com.google.android.apps.photos com.google.android.calendar com.google.android.deskclock com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui'
+keep='casa.cassidy.boldly casa.cassidy.boldly.term com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.android.chrome com.google.android.apps.maps com.google.android.gm com.google.android.apps.photos com.google.android.calendar com.google.android.deskclock com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui'
 for pkg in $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep / | cut -d/ -f1 | sort -u); do
   case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
 done
@@ -113,9 +116,11 @@ items: [
 	"com.google.android.apps.photos",
 	"com.google.android.calendar",
 	{view: "torch"},
-	{view: "scanner"},
+	{files: "Documents"},
 ]
 CUE
+# No Scanner anywhere in the pictures, All apps included.
+adb shell rm -rf $folder/apps/scanner
 
 # Hold the empty space under the date: the hold menu.
 # Taps use the screen's own pixels, as uiautomator reports them.
