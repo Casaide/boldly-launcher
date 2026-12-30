@@ -94,17 +94,18 @@ CUE
 home 12
 shot 1-home
 
-# Hold empty space, beside the clock: the hold menu.
+# Hold the empty space between the date and the widgets: the hold menu.
+# Taps use the screen's own pixels, as uiautomator reports them.
 hold() {
-  adb shell input swipe 900 330 900 330 900
+  adb shell input swipe 160 195 160 195 900
   sleep 4
 }
 hold
 shot 2-hold-menu
 back
 
-# Swipe up: All apps.
-adb shell input swipe 540 900 540 150 250
+# All apps, from the strip above the dock.
+press 'All apps' 
 sleep 5
 shot 3-all-apps
 back
