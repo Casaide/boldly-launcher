@@ -94,6 +94,51 @@ class AskSheet(private val act: HomeActivity) {
         show(card)
     }
 
+    // Rows that open something, in groups: each group a heading and a card,
+    // each row a mark, a name, a quieter line under it and a ›, so it reads
+    // as something to tap.
+    class Row(val title: String, val sub: String, val glyph: Int, val open: () -> Unit)
+
+    fun groups(title: String, note: String, groups: List<Pair<String, List<Row>>>) {
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        groups.filter { it.second.isNotEmpty() }.forEachIndexed { gi, (head, rows) ->
+            box.addView(text(head.uppercase(), 12f, look.soft, true).apply { letterSpacing = 0.08f; setPadding(px(6f), px(if (gi == 0) 2f else 16f), 0, px(8f)) })
+            val group = LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply { cornerRadius = act.dp(20f); setColor(Wash.alpha(look.ink, if (look.dark) 0.07f else 0.04f)) }
+                clipToOutline = true
+            }
+            rows.forEachIndexed { i, r ->
+                if (i > 0) group.addView(View(act).apply { setBackgroundColor(Wash.alpha(look.ink, 0.08f)) }, LinearLayout.LayoutParams(-1, px(1f)).apply { marginStart = px(64f) })
+                group.addView(LinearLayout(act).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(px(14f), px(11f), px(14f), px(11f)); minimumHeight = px(60f)
+                    background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Wash.alpha(look.ink, 0.1f)), null, GradientDrawable().apply { setColor(-1) })
+                    addView(android.widget.ImageView(act).apply {
+                        setImageResource(r.glyph); imageTintList = android.content.res.ColorStateList.valueOf(look.accent)
+                        val q = px(8f); setPadding(q, q, q, q)
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Wash.alpha(look.accent, 0.14f)) }
+                    }, LinearLayout.LayoutParams(px(36f), px(36f)).apply { marginEnd = px(14f) })
+                    addView(LinearLayout(act).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(text(r.title, 16f, look.ink, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                        addView(text(r.sub, 13f, look.soft).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; typeface = Typeface.MONOSPACE })
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(text("›", 24f, look.soft).apply { setPadding(px(10f), 0, 0, px(3f)) })
+                    setOnClickListener { close(); r.open() }
+                }, LinearLayout.LayoutParams(-1, -2))
+            }
+            box.addView(group, LinearLayout.LayoutParams(-1, -2))
+        }
+        val scroll = android.widget.ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(box) }
+        val card = base(title, note)
+        card.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+        card.addView(cancel {})
+        onCancel = {}
+        show(card)
+        scroll.post { val most = act.resources.displayMetrics.heightPixels * 7 / 10; if (scroll.height > most) scroll.layoutParams = scroll.layoutParams.apply { height = most } }
+    }
+
     // Yes or no, with an optional third way.
     fun confirm(title: String, note: String, yes: String, other: Pair<String, () -> Unit>? = null, no: String = "Not now", done: () -> Unit) {
         val card = base(title, note)
