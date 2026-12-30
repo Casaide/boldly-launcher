@@ -90,6 +90,9 @@ class Jellyfin private constructor(private val context: Context) {
         val a = account
         prefs.edit().remove("account").commit()
         account = null; trouble = ""
+        // Nothing of the library stays on the phone once unlinked.
+        casa.cassidy.boldly.kit.AppActivity.forget(context, "videos")
+        java.io.File(context.cacheDir, "boldly-pictures").deleteRecursively()
         // Tell the server this phone signed out, so its token stops working.
         if (a != null) Thread { runCatching { call(a.url, "POST", "/Sessions/Logout", a.token) } }.start()
     }
@@ -329,7 +332,7 @@ class Jellyfin private constructor(private val context: Context) {
 
     fun latest(limit: Int): JSONArray {
         val a = need()
-        return items(JSONArray(get("/Items/Latest?userId=${a.user}&Limit=$limit&Fields=Overview,ParentId,DateCreated")))
+        return items(JSONArray(get("/Items/Latest?userId=${a.user}&Limit=$limit&IncludeItemTypes=Movie,Episode,Series,Video&Fields=Overview,ParentId,DateCreated")))
     }
 
     // Films or series by name, a library's or a season's contents, or every episode of a series.
@@ -515,13 +518,25 @@ object Pictures {
     private fun fetch(context: Context, ref: String, w: Int): Bitmap? {
         val parts = ref.split(':')
         if (parts.size != 4 || parts[0] != "jf" || !Regex("^[0-9a-fA-F-]{8,64}$").matches(parts[1]) || parts[2] !in setOf("Primary", "Backdrop", "Thumb")) return null
+        val file = kept(context, ref, w)
+        if (file.exists()) BitmapFactory.decodeFile(file.path)?.let { return it }
         val jf = Jellyfin.of(context)
         if (!jf.linked) return null
         val c = URL(jf.url("/Items/${parts[1]}/Images/${parts[2]}?tag=${URLEncoder.encode(parts[3], "UTF-8")}&maxWidth=$w&quality=85")).openConnection() as HttpURLConnection
         return try {
             c.connectTimeout = 8000; c.readTimeout = 15000
             jf.headers().forEach { (k, v) -> c.setRequestProperty(k, v) }
-            if (c.responseCode != 200) null else c.inputStream.use { BitmapFactory.decodeStream(it) }
+            if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.let { bytes ->
+                runCatching { file.parentFile?.mkdirs(); file.writeBytes(bytes) }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
         } finally { c.disconnect() }
+    }
+
+    // A picture's tag changes when the picture does, so a kept copy never goes stale.
+    // It sits in the app's cache, which Android empties when it needs room.
+    private fun kept(context: Context, ref: String, w: Int): java.io.File {
+        val h = java.security.MessageDigest.getInstance("SHA-1").digest("$ref@$w".toByteArray()).joinToString("") { "%02x".format(it) }
+        return java.io.File(context.cacheDir, "boldly-pictures/$h")
     }
 }
