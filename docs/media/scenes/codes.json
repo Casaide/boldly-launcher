@@ -1,0 +1,4 @@
+[{"id":"c1","name":"Corner Café","text":"CAFE-LOYALTY-0042-7781","format":"QRCode","colour":"#C2410C","added":1767000000000,"used":3},
+{"id":"c2","name":"Green Grocer","text":"5012345678900","format":"EAN13","colour":"#15803D","added":1767000100000,"used":2},
+{"id":"c3","name":"City Library","text":"LIB 2045 1188 30","format":"Code128","colour":"#1D4ED8","added":1767000200000,"used":1},
+{"id":"c4","name":"Gym","text":"GYM-MEMBER-88213","format":"QRCode","colour":"#7C3AED","added":1767000300000,"used":0}]

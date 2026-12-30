@@ -226,4 +226,62 @@ for lux in 110 95 80 66 54 43 34 26 19 13 8 5 3 2 2 2 3 5 9 15 24 36 52 72 95 12
 done
 stop
 shot 4-app-end
+adb shell input keyevent 4
+sleep 2
+
+# 5. Loyalty cards in the hold menu: made-up cards, and an agent's answer
+# that adds a live list of them to menu.cue.
+adb push "$here/codes.json" /data/local/tmp/codes.json > /dev/null
+adb shell "mkdir -p /data/data/$app/files && cp /data/local/tmp/codes.json /data/data/$app/files/codes.json && chown $uid:$uid /data/data/$app/files/codes.json && restorecon /data/data/$app/files/codes.json"
+put home-start.cue home.cue
+home 6
+adb push "$here/answer-codes.md" /data/local/tmp/answer.md > /dev/null
+rec 5-codes
+sleep 2
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 4
+press 'Try it' 5
+adb shell input swipe 360 600 360 600 900
+sleep 3
+press Codes 3
+press 'Corner' 3
+press 'Just this once' 3
+press 'Allow' 3
+sleep 4
+stop
+shot 5-codes-end
+adb shell input keyevent 4
+sleep 2
+adb shell input keyevent 4
+sleep 2
+
+# 6. Films from Jellyfin's public demo server (freely licensed films).
+adb shell am start -W -n $app/.MediaLinkActivity > /dev/null
+sleep 4
+press 'Server address' 1
+adb shell input text 'demo.jellyfin.org/stable'
+adb shell input keyevent 111
+sleep 1
+press 'Find it' 10
+shot 6-link-found
+press 'Use a name and password instead' 3
+press 'Name' 1
+adb shell input text 'demo'
+adb shell input keyevent 111
+press 'Sign in' 10
+shot 6-linked
+press 'Done' 3
+adb shell am start -W -n $app/.kit.AppActivity --es view videos > /dev/null
+sleep 5
+press 'Just this once' 3
+press 'Allow' 3
+sleep 10
+rec 6-videos
+sleep 4
+adb shell input swipe 360 1200 360 500 600
+sleep 4
+adb shell input swipe 360 1200 360 500 600
+sleep 4
+stop
+shot 6-videos-end
 echo done
