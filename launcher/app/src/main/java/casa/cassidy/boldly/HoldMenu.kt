@@ -42,7 +42,13 @@ sealed class Part {
     // A row that opens a list under itself, in the menu (your saved codes).
     // load is called off the main thread and hands back the list's rows.
     class Expand(val item: MenuItem, val load: () -> List<MenuItem>) : Part()
+    // A group: a row with › that opens its own parts in place of the menu,
+    // with a way back at the top.
+    class Sub(val item: MenuItem, val open: () -> List<Part>) : Part()
 }
+
+// The way back from a group, at its top.
+private class Back(val title: String) : Part()
 
 // The hold menu: a card as wide as the screen allows, under the finger on
 // home, above the app that was held.
@@ -86,7 +92,10 @@ class HoldMenu(private val context: Context, var look: Look) {
             at = Rect(at.left, at.top, at.right, at.top + h)
             popup.update(at.left, at.top, w, h)
         }
-        parts.forEach { part ->
+        lateinit var fill: (List<Part>) -> Unit
+        var current = parts
+        val trail = ArrayList<List<Part>>()
+        fun add(part: Part) {
             when (part) {
                 is Part.Tiles -> box.addView(tiles(part.items, close), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(4f).toInt() })
                 is Part.Heading -> box.addView(TextView(context).apply {
@@ -126,6 +135,23 @@ class HoldMenu(private val context: Context, var look: Look) {
                     }
                     box.addView(head); box.addView(list)
                 }
+                is Part.Sub -> {
+                    val head = row(part.item, null, popup, close)
+                    head.addView(TextView(context).apply { text = "›"; textSize = 22f; setTextColor(look.soft); setPadding(context.dp(8f).toInt(), 0, context.dp(6f).toInt(), context.dp(2f).toInt()) })
+                    head.setOnClickListener { val now = current; trail.add(now); fill(listOf(Back(part.item.label)) + part.open()) }
+                    box.addView(head)
+                }
+                is Back -> box.addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = context.dp(48f).toInt()
+                    setPadding(context.dp(6f).toInt(), 0, context.dp(6f).toInt(), 0)
+                    background = press(context.dp(14f))
+                    contentDescription = "Back"
+                    addView(TextView(context).apply { text = "‹"; textSize = 26f; setTextColor(look.ink); gravity = Gravity.CENTER; setPadding(0, 0, 0, context.dp(3f).toInt()) },
+                        LinearLayout.LayoutParams(context.dp(32f).toInt(), -2).apply { marginEnd = context.dp(12f).toInt() })
+                    addView(TextView(context).apply { text = part.title; textSize = 17f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) })
+                    setOnClickListener { fill(trail.removeAt(trail.size - 1)) }
+                }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(2f).toInt() })
                 is Part.Footer -> box.addView(LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(context.dp(8f).toInt(), context.dp(8f).toInt(), context.dp(8f).toInt(), context.dp(2f).toInt())
@@ -134,6 +160,10 @@ class HoldMenu(private val context: Context, var look: Look) {
                 })
             }
         }
+        // A group opens in place: the menu keeps its top, so nothing jumps
+        // under the finger; only its height follows what's in it.
+        fill = { list -> current = list; box.removeAllViews(); list.forEach(::add); scroll.scrollTo(0, 0); grow() }
+        parts.forEach(::add)
         popup.setBackgroundDrawable(ColorDrawable(0))
         popup.elevation = context.dp(12f)
         popup.isClippingEnabled = true

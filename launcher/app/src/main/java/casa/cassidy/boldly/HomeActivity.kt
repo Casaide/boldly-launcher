@@ -822,86 +822,34 @@ class HomeActivity : Activity() {
         return meta.optString("title", name) to menu.ring(Glyphs.of(meta.optString("glyph", "routine")))
     }
 
-    // Hold on empty home: menu.json's items under the finger. Apps and
-    // Open a file as tiles first, then rows, then Share my setup and Edit
-    // this menu. Testing tools only with "dev": true.
+    // Hold on empty home: menu.cue's items under the finger. Apps and Open
+    // a file as tiles first, then rows. An item with "items" is a submenu
+    // that opens in place ({menu: "Add", icon: "plus", items: [...]}).
+    // Testing tools only with "dev": true.
     private fun holdHome(x: Float, y: Float) {
         val spec = folder.menu()
-        val items = (spec.optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>().take(8)
-        val tiles = ArrayList<MenuItem>()
-        val rows = ArrayList<Part>()
+        val items = menuItems(spec)
         val r = Rect(x.toInt(), y.toInt(), x.toInt(), y.toInt())
-        for (o in items) {
-            val label = o.optString("label").ifEmpty { null }
-            when {
-                o.has("app") -> store.resolve(o.optString("app"))?.let { app ->
-                    val role = mapOf("@terminal" to "Terminal", "@editor" to "Editor", "@notes" to "Notes")[o.optString("app")]
-                    if (tiles.size < 4) tiles += MenuItem(label ?: role ?: app.label, icons[app]?.let { menu.small(it) }) { launch(app, r) }
-                }
-                o.has("link") -> rows += Part.Row(MenuItem(label ?: o.optString("link"), menu.mark(R.drawable.g_link)) { openLink(o.optString("link")) })
-                // A capability's list, opened inside the menu: {label, read, with, path, each, empty}.
-                o.has("read") && o.has("each") -> engine.verb(o.optString("read"))?.let { v ->
-                    rows += Part.Expand(MenuItem(label ?: v.title, menu.mark(Glyphs.of(v.glyph))) {}) { menuList(o) }
-                }
-                // An app made of files (apps/<name>/), as a tile like an installed app.
-                o.has("view") -> menuView(o.optString("view"))?.let { (title, icon) ->
-                    val v = o.optString("view")
-                    val item = MenuItem(label ?: title, icon) { casa.cassidy.boldly.kit.AppView.open(this, v) }
-                    if (tiles.size < 4) tiles += item else rows += Part.Row(item)
-                }
-                o.has("run") -> {
-                    val n = o.optString("run")
-                    val g = engine.verb(n)?.glyph ?: engine.routine(n)?.let(engine::glyphOf)
-                    if (g != null) rows += Part.Row(MenuItem(label ?: engine.title(n), menu.mark(Glyphs.of(g))) { runAbility(n, o.optJSONObject("with") ?: org.json.JSONObject(), "menu") })
-                }
-                o.has("files") -> rows += Part.Row(MenuItem(label ?: o.optString("files"), menu.mark(R.drawable.g_folder)) { files.open(o.optString("files")) })
-                else -> when (o.optString("do")) {
-                    "open-file" -> if (tiles.size < 4) tiles += MenuItem(label ?: "Open a file", menu.ring(R.drawable.g_file)) { pickFile() }
-                    "recent-files" -> recent.list().take(o.optInt("max", 2).coerceIn(1, 5)).takeIf { it.isNotEmpty() }?.let { files ->
-                        rows += Part.Heading("RECENT")
-                        files.forEach { f ->
-                            val app = recent.app(f)?.let(store::find)
-                            val sub = listOfNotNull(app?.label, android.text.format.DateUtils.getRelativeTimeSpanString(f.at, System.currentTimeMillis(), 60_000).toString()).joinToString(" · ")
-                            rows += Part.Row(MenuItem(f.name, app?.let { icons[it] }?.let { menu.small(it) } ?: menu.mark(R.drawable.g_file), sub) { openRecent(f) })
-                        }
-                        rows += Part.Line
-                    }
-                    "look" -> {
-                        rows += Part.Row(MenuItem(label ?: "Look", menu.mark(R.drawable.g_look)) {}, Segments(listOf("Auto", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(setup.mode), ::setLook))
-                        rows += Part.Row(MenuItem("Moving lines", menu.mark(R.drawable.g_flow)) {}, Segments(listOf("Off", "Gentle", "Lively"), listOf("off", "gentle", "lively").indexOf(background.mode), ::setDrift))
-                        rows += if (StrandsWallpaper.isSet(this)) Part.Row(MenuItem("Phone wallpaper matches", menu.mark(R.drawable.g_flow), "Change it in Android's wallpaper settings") { changeWallpaper() })
-                        else Part.Row(MenuItem("Use as phone wallpaper", menu.mark(R.drawable.g_flow), "Same lines behind apps and on the lock screen") { useWallpaper() })
-                        if (!StrandsWallpaper.isSet(this)) rows += if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
-                        else Part.Row(MenuItem("Match lock screen", menu.mark(R.drawable.g_lock), "Same picture as home") { matchLock() })
-                    }
-                    "make" -> rows += Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
-                    "use-copied" -> rows += Part.Row(MenuItem(label ?: "Use what you copied", menu.mark(R.drawable.g_edit)) { maker.useCopied() })
-                    "capabilities", "abilities" -> rows += Part.Row(MenuItem(label ?: "Capabilities", menu.mark(R.drawable.g_spark)) { abilities.open() })
-                    "add-folder" -> rows += Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
-                    "add-widget" -> rows += Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
-                    "undo" -> if (folder.canUndo) rows += Part.Row(MenuItem(label ?: "Undo last change", menu.mark(R.drawable.g_undo), folder.undoNote) { undo() })
-                    "share-setup" -> rows += Part.Row(MenuItem(label ?: "Share my setup", menu.mark(R.drawable.g_share)) { share() })
-                    "apply-setup" -> rows += Part.Row(MenuItem(label ?: "Apply a setup file", menu.mark(R.drawable.g_file)) { startActivity(Intent(this, OpenActivity::class.java).putExtra("pick", true)) })
-                    "edit-menu" -> rows += Part.Row(MenuItem(label ?: "Edit this menu", menu.mark(R.drawable.g_edit)) { editMenu() })
-                    "your-files" -> rows += Part.Row(MenuItem(label ?: "Your files", menu.mark(R.drawable.g_code), "What this home is made of") { yourFiles() })
-                }
-            }
-        }
-        // Abilities is always offered, after the menu's own rows, unless menu.json places it.
-        if (items.none { it.optString("do") in setOf("capabilities", "abilities") } && spec.optBoolean("capabilities", spec.optBoolean("abilities", true)))
-            rows.add(rows.indexOfFirst { it is Part.Row && it.item.label == "Add widget" }.let { if (it < 0) rows.size else it + 1 }, Part.Row(MenuItem("Capabilities", menu.mark(R.drawable.g_spark)) { abilities.open() }))
-        if (items.none { it.optString("do") == "add-folder" })
-            rows.add(rows.indexOfFirst { it is Part.Row && it.item.label == "Add widget" }.let { if (it < 0) rows.size else it + 1 }, Part.Row(MenuItem("Add a folder", menu.mark(R.drawable.g_folder)) { files.add() }))
-        if (items.none { it.optString("do") == "your-files" })
-            rows.add(rows.indexOfFirst { it is Part.Row && it.item.label == "Add a folder" }.let { if (it < 0) rows.size else it + 1 }, Part.Row(MenuItem("Your files", menu.mark(R.drawable.g_code), "What this home is made of") { yourFiles() }))
-        if (items.none { it.optString("do") == "make" }) rows.add(0, Part.Row(MenuItem("Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() }))
-        if (maker.recent && items.none { it.optString("do") == "use-copied" }) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
-        // Extras (Link with Claude…) go near the top, where they're seen.
-        rows.addAll(0, homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) })
+        val tiles = ArrayList<MenuItem>()
+        val rows = menuRows(items, r, tiles)
+        // Everything Boldly offers stays reachable: what menu.cue doesn't
+        // place anywhere (submenus too) is added here.
+        val placed = HashSet<String>().also { all -> fun walk(l: List<org.json.JSONObject>) { l.forEach { o -> all += o.optString("do"); walk(menuItems(o)) } }; walk(items) }
+        val after = { label: String -> rows.indexOfFirst { it is Part.Row && it.item.label == label }.let { if (it < 0) rows.size else it + 1 } }
+        if (placed.none { it == "capabilities" || it == "abilities" } && spec.optBoolean("capabilities", spec.optBoolean("abilities", true)))
+            rows.add(after("Add widget"), menuDo("capabilities", null, r)!!)
+        if ("add-folder" !in placed) rows.add(after("Add widget"), menuDo("add-folder", null, r)!!)
+        if ("your-files" !in placed) rows.add(after("Add a folder"), menuDo("your-files", null, r)!!)
+        if ("make" !in placed) rows.add(0, menuDo("make", null, r)!!)
+        if (maker.recent && "use-copied" !in placed) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
+        // Extras (Link with…) go near the top, unless menu.cue places them ({do: "link"}).
+        if ("link" !in placed) rows.addAll(0, homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) })
+        // A menu someone changed keeps theirs; the new default is one tap away.
+        if (Menus.older(spec)) rows += Part.Row(MenuItem("Try the new menu", menu.mark(R.drawable.g_spark), "Calmer, with groups. Yours is kept for Undo") { useNewMenu() })
         while (rows.lastOrNull() == Part.Line) rows.removeAt(rows.size - 1)
         val parts = buildList {
             if (tiles.isNotEmpty()) add(Part.Tiles(tiles))
-            if (tiles.isNotEmpty() && rows.firstOrNull() is Part.Row) add(Part.Line)
+            if (tiles.isNotEmpty() && rows.firstOrNull() !is Part.Line) add(Part.Line)
             addAll(rows)
             if (spec.optBoolean("dev")) {
                 val meterOn = prefs.getBoolean("meter", false)
@@ -915,9 +863,100 @@ class HomeActivity : Activity() {
                     MenuItem("Home app") { runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } },
                 )))
             }
-            add(Part.Footer(MenuItem("Share my setup") { share() }, MenuItem("Edit this menu") { editMenu() }))
+            // Older menus without their own Share / Edit rows keep the two links.
+            if ("share-setup" !in placed && "edit-menu" !in placed) add(Part.Footer(MenuItem("Share my setup") { share() }, MenuItem("Edit this menu") { editMenu() }))
         }
         menu.show(stage, r, parts, under = true)
+    }
+
+    private fun menuItems(o: org.json.JSONObject) = (o.optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>().take(8)
+
+    // One level of the menu: tiles (top level only) and rows.
+    private fun menuRows(items: List<org.json.JSONObject>, r: Rect, tiles: ArrayList<MenuItem>?): ArrayList<Part> {
+        val rows = ArrayList<Part>()
+        for (o in items) {
+            val label = o.optString("label").ifEmpty { null }
+            when {
+                o.has("items") -> {
+                    val title = label ?: o.optString("menu").ifEmpty { "More" }
+                    rows += Part.Sub(MenuItem(title, menu.mark(Glyphs.of(o.optString("icon", "list"))), o.optString("sub").ifEmpty { null }) {}) { menuRows(menuItems(o), r, null) }
+                }
+                o.has("app") -> store.resolve(o.optString("app"))?.let { app ->
+                    val role = mapOf("@terminal" to "Terminal", "@editor" to "Editor", "@notes" to "Notes")[o.optString("app")]
+                    val item = MenuItem(label ?: role ?: app.label, icons[app]?.let { menu.small(it) }) { launch(app, r) }
+                    if (tiles != null && tiles.size < 4) tiles += item else rows += Part.Row(item)
+                }
+                o.has("link") -> rows += Part.Row(MenuItem(label ?: o.optString("link"), menu.mark(R.drawable.g_link)) { openLink(o.optString("link")) })
+                // A capability's list, opened inside the menu: {label, read, with, path, each, empty}.
+                o.has("read") && o.has("each") -> engine.verb(o.optString("read"))?.let { v ->
+                    rows += Part.Expand(MenuItem(label ?: v.title, menu.mark(Glyphs.of(v.glyph))) {}) { menuList(o) }
+                }
+                // An app made of files (apps/<name>/), as a tile like an installed app.
+                o.has("view") -> menuView(o.optString("view"))?.let { (title, icon) ->
+                    val v = o.optString("view")
+                    val item = MenuItem(label ?: title, icon) { casa.cassidy.boldly.kit.AppView.open(this, v) }
+                    if (tiles != null && tiles.size < 4) tiles += item else rows += Part.Row(item)
+                }
+                o.has("run") -> {
+                    val n = o.optString("run")
+                    val g = engine.verb(n)?.glyph ?: engine.routine(n)?.let(engine::glyphOf)
+                    if (g != null) rows += Part.Row(MenuItem(label ?: engine.title(n), menu.mark(Glyphs.of(g))) { runAbility(n, o.optJSONObject("with") ?: org.json.JSONObject(), "menu") })
+                }
+                o.has("files") -> rows += Part.Row(MenuItem(label ?: o.optString("files"), menu.mark(R.drawable.g_folder)) { files.open(o.optString("files")) })
+                o.optString("do") == "open-file" -> {
+                    val item = MenuItem(label ?: "Open a file", menu.ring(R.drawable.g_file)) { pickFile() }
+                    if (tiles != null && tiles.size < 4) tiles += item else rows += Part.Row(MenuItem(item.label, menu.mark(R.drawable.g_file)) { pickFile() })
+                }
+                o.optString("do") == "recent-files" -> recent.list().take(o.optInt("max", 2).coerceIn(1, 5)).takeIf { it.isNotEmpty() }?.let { files ->
+                    rows += Part.Heading("RECENT")
+                    files.forEach { f ->
+                        val app = recent.app(f)?.let(store::find)
+                        val sub = listOfNotNull(app?.label, android.text.format.DateUtils.getRelativeTimeSpanString(f.at, System.currentTimeMillis(), 60_000).toString()).joinToString(" · ")
+                        rows += Part.Row(MenuItem(f.name, app?.let { icons[it] }?.let { menu.small(it) } ?: menu.mark(R.drawable.g_file), sub) { openRecent(f) })
+                    }
+                    rows += Part.Line
+                }
+                o.optString("do") == "look" -> rows += lookRows(label)
+                o.optString("do") == "link" -> rows += homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) }
+                else -> menuDo(o.optString("do"), label, r)?.let { rows += it }
+            }
+        }
+        return rows
+    }
+
+    // Look, moving lines, and the phone's wallpaper (a quiet line once it matches).
+    private fun lookRows(label: String?): List<Part> = buildList {
+        val matches = StrandsWallpaper.isSet(this@HomeActivity)
+        add(Part.Row(MenuItem(label ?: "Look", menu.mark(R.drawable.g_look)) {}, Segments(listOf("Auto", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(setup.mode), ::setLook)))
+        add(Part.Row(MenuItem("Moving lines", menu.mark(R.drawable.g_flow), if (matches) "Also your phone's wallpaper" else null) {}, Segments(listOf("Off", "Gentle", "Lively"), listOf("off", "gentle", "lively").indexOf(background.mode), ::setDrift)))
+        if (!matches) {
+            add(Part.Row(MenuItem("Use as phone wallpaper", menu.mark(R.drawable.g_screen), "Same lines behind apps and on the lock screen") { useWallpaper() }))
+            add(if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
+                else Part.Row(MenuItem("Match lock screen", menu.mark(R.drawable.g_lock), "Same picture as home") { matchLock() }))
+        }
+    }
+
+    // A plain {do: …} row.
+    private fun menuDo(what: String, label: String?, r: Rect): Part? = when (what) {
+        "make" -> Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
+        "use-copied" -> Part.Row(MenuItem(label ?: "Use what you copied", menu.mark(R.drawable.g_edit)) { maker.useCopied() })
+        "capabilities", "abilities" -> Part.Row(MenuItem(label ?: "Capabilities", menu.mark(R.drawable.g_spark), "What this phone can do") { abilities.open() })
+        "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
+        "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
+        // Only while the last change is recent (a day); older ones stay in Your files' history.
+        "undo" -> if (folder.canUndo && folder.undoAge < 24 * 3600_000L) Part.Row(MenuItem(label ?: "Undo last change", menu.mark(R.drawable.g_undo), folder.undoNote) { undo() }) else null
+        "share-setup" -> Part.Row(MenuItem(label ?: "Share my setup", menu.mark(R.drawable.g_share)) { share() })
+        "apply-setup" -> Part.Row(MenuItem(label ?: "Apply a setup file", menu.mark(R.drawable.g_file)) { startActivity(Intent(this, OpenActivity::class.java).putExtra("pick", true)) })
+        "edit-menu" -> Part.Row(MenuItem(label ?: "Edit this menu", menu.mark(R.drawable.g_edit), "menu.cue") { editMenu() })
+        "your-files" -> Part.Row(MenuItem(label ?: "Your files", menu.mark(R.drawable.g_code), "What this home is made of") { yourFiles() })
+        else -> null
+    }
+
+    // Swaps in Boldly's default menu; Undo puts theirs back.
+    private fun useNewMenu() {
+        val dev = folder.menu().optBoolean("dev", false)
+        val text = assets.open("boldly/menu.cue").bufferedReader().readText().replace(Regex("(?m)^dev: (true|false)$"), "dev: $dev")
+        io.execute { folder.replaceMenu(text, "Swapped in the new menu"); main.post { reload(); notice("New menu in place. Hold home to see it", "Undo" to { undo() }) } }
     }
 
     private fun openLink(link: String) {

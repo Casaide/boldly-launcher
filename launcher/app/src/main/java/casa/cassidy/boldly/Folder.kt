@@ -134,6 +134,8 @@ class Folder(private val context: Context) {
         File(dir, "widgets").mkdirs()
         File(dir, "pages").mkdirs()
         val assets = context.assets
+        // A menu nobody changed from an older Boldly gets today's default.
+        runCatching { if (Menus.untouched(load("menu"))) File(dir, "menu.json").delete().also { File(dir, "menu.cue").delete() } }
         for (s in STEMS) {
             if (!File(dir, "$s.cue").exists() && !File(dir, "$s.json").exists()) {
                 var text = assets.open("boldly/$s.cue").use { it.readBytes().decodeToString() }
@@ -336,6 +338,18 @@ class Folder(private val context: Context) {
     val undoNote get() = undoDir.listFiles()?.maxByOrNull { it.name }?.let { File(it, ".note") }?.takeIf { it.exists() }?.readText()
 
     val canUndo get() = undoDir.listFiles()?.isNotEmpty() == true
+
+    // How long ago the last undoable change was, in ms.
+    val undoAge get() = undoDir.listFiles()?.maxOfOrNull { it.name.toLongOrNull() ?: 0L }?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
+
+    // Puts a whole menu.cue in place, as written (comments too); Undo brings back the old one.
+    @Synchronized
+    fun replaceMenu(text: String, note: String) {
+        snapshot(note)
+        File(dir, "menu.json").delete()
+        val to = File(dir, "menu.cue"); val tmp = File(dir, ".menu.cue.tmp")
+        tmp.writeText(text); tmp.renameTo(to)
+    }
 
     // Puts back the folder as it was before the last outside change.
     @Synchronized
