@@ -70,7 +70,11 @@ class HomeView(context: Context, private var look: Look, val items: HomeGrid, va
         }
     }
 
-    private fun paint() {
+    // Whether a point on home lands on a card (cards swipe sideways to go away).
+    fun onCard(x: Float, y: Float): Boolean = cards.childCount > 0 &&
+        x >= cards.left && x < cards.right && y >= cards.top + translationY && y < cards.bottom + translationY
+
+        private fun paint() {
         clock.setTextColor(look.ink)
         date.setTextColor(look.soft)
         hint.colour = look.soft

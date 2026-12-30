@@ -20,14 +20,15 @@ object Swap {
     private val ORDER = listOf("home.cue", "home.json", "dock.cue", "dock.json", "theme.cue", "theme.json", "menu.cue", "menu.json", "agents.cue", "agents.json", "GUIDE.md", "apps.json", "status.json")
     private val OURS = setOf("GUIDE.md", "apps.json", "status.json")
     private val MARK = Regex("^<!-- boldly:file ([\\w./-]+) -->$")
-    private val NAMED = Regex("\\b((?:home|dock|theme|menu|agents)\\.(?:json|cue)|widgets/[\\w-]+\\.(?:json|cue)|apps/[a-z0-9][a-z0-9-]*/[\\w./-]+\\.json|routines/[\\w-]+\\.cue|GUIDE\\.md|apps\\.json|status\\.json)\\b")
+    private val NAMED = Regex("\\b((?:home|dock|theme|menu|agents)\\.(?:json|cue)|widgets/[\\w-]+\\.(?:json|cue)|pages/[\\w-]+\\.(?:json|cue)|apps/[a-z0-9][a-z0-9-]*/[\\w./-]+\\.json|routines/[\\w-]+\\.cue|GUIDE\\.md|apps\\.json|status\\.json)\\b")
     // Whole apps (apps/<name>/<file>.json, comments allowed) and yours (routines/<name>.cue).
     private val MADE = Regex("^(apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.json|routines/[a-z0-9][\\w-]{0,40}\\.cue)$")
     private val FENCE = Regex("^(`{3,})")
     private val FILE = Regex("^(home|dock|theme|menu|agents)(?:\\s*\\(\\d+\\)|-\\d+)?\\.(?:json|cue)$", RegexOption.IGNORE_CASE)
     private val WIDGET = Regex("^widgets/([\\w-]+)\\.(?:json|cue)$")
+    private val PAGE = Regex("^pages/([\\w-]+)\\.(?:json|cue)$")
     private val KEYS = mapOf(
-        "home" to setOf("clock", "date", "items", "apps", "cards"),
+        "home" to setOf("clock", "date", "items", "apps", "cards", "pages"),
         "dock" to setOf("apps", "labels"),
         "menu" to setOf("items", "apps", "dev"),
         "theme" to setOf("background", "morning", "paper", "ink", "accent", "drift", "motion"),
@@ -79,7 +80,7 @@ object Swap {
                 if (!e.isDirectory) {
                     n++
                     val path = e.name.replace('\\', '/')
-                    val inner = Regex("(apps/.+|routines/.+|widgets/.+|[^/]+)$").find(path.substringAfter("boldly/"))?.value ?: path
+                    val inner = Regex("(apps/.+|routines/.+|widgets/.+|pages/.+|[^/]+)$").find(path.substringAfter("boldly/"))?.value ?: path
                     val body = tidy(z.readBytes().take(1_000_000).toByteArray().decodeToString())
                     val (key, why) = place(inner, body)
                     if (key != null) files[key] = body else why?.let { skipped += it }
@@ -115,6 +116,7 @@ object Swap {
         if (MADE.matches(path)) return path to null
         FILE.find(path.substringAfterLast('/'))?.let { return it.groupValues[1].lowercase() to null }
         WIDGET.find(path)?.let { return "widgets/${it.groupValues[1]}" to null }
+        PAGE.find(path)?.let { return "pages/${it.groupValues[1]}" to null }
         if (path in OURS) return null to null
         // A routine in Subroutine's syntax: title "…" › battery.get › …
         if (!RoutineText.stored(body.trim())) runCatching { Syntax.parse(Syntax.Catalog { null }, body) }.getOrNull()?.takeIf { it.steps.length() > 0 }?.let { d ->
@@ -145,13 +147,14 @@ object Swap {
             // The .cue when both are there: that's the one Boldly uses.
             ORDER.filter { File(dir, it).exists() && !(it.endsWith(".json") && File(dir, it.removeSuffix(".json") + ".cue").exists()) }.forEach(::add)
             File(dir, "widgets").listFiles { f -> f.name.endsWith(".cue") || f.name.endsWith(".json") && !File(f.parentFile, f.name.removeSuffix(".json") + ".cue").exists() }?.sortedBy { it.name }?.forEach { add("widgets/${it.name}") }
+            File(dir, "pages").listFiles { f -> f.name.endsWith(".cue") || f.name.endsWith(".json") && !File(f.parentFile, f.name.removeSuffix(".json") + ".cue").exists() }?.sortedBy { it.name }?.forEach { add("pages/${it.name}") }
         }
         val day = SimpleDateFormat("d MMMM yyyy", Locale.UK).format(Date())
         val head = """# My Boldly home
 
 Shared from Boldly on $day. This one file holds every file in the Boldly
 folder. To change the home screen, edit home.cue, dock.cue, theme.cue or
-a widgets/ file below (GUIDE.md explains them, apps.json lists the apps on
+a widgets/ or pages/ file below (GUIDE.md explains them, apps.json lists the apps on
 this phone) and give back this whole file, or only the files you changed.
 Opened with Boldly on the phone, it shows what will change before anything
 is applied.

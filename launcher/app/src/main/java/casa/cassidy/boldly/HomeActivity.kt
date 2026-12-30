@@ -51,6 +51,7 @@ class HomeActivity : Activity() {
     private lateinit var moment: Moment
     private lateinit var widgets: Widgets
     private lateinit var render: WidgetRender
+    lateinit var pages: Pages
     var wall: Bitmap? = null
         private set
     private var resumed = false
@@ -114,6 +115,11 @@ class HomeActivity : Activity() {
         arrange.onWidgetRemoved = { item -> widgets.delete(item.optInt("id", -1)) }
         arrange.bindAndInsert = { info, item, pos -> widgets.bind(info) { id -> if (id != null) arrange.insert(item.put("id", id), pos) } }
         widgets.live.onChange { main.post { refreshWidgets() } }
+        pages = Pages(this, folder, widgets) { name ->
+            widgets.spec(name)?.let { spec -> MadeWidget(this, name, spec, render, widgets.live, ::askFor).apply { setOnClickListener { tapWidget(name, spec) } } }
+        }
+        pages.home = home
+        pages.onSettled = { on -> backCallback(on || open) }
         // Still while anything covers home: All apps, a menu, a drag, a sheet.
         background = StrandsView(this) { !resumed || sheet.translationY < stage.height || arrange.busy || menu.showing || moment.playing }.apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0f }
         usage = Usage(this)
@@ -136,7 +142,8 @@ class HomeActivity : Activity() {
         meter = FrameMeter(this, window).apply { extra = { icons.stats } }
         stage.addView(background, 0, FrameLayout.LayoutParams(-1, -1))
         stage.addView(home, 1, FrameLayout.LayoutParams(-1, -1))
-        stage.addView(sheet, 2, FrameLayout.LayoutParams(-1, -1))
+        stage.addView(pages.pager, 2, FrameLayout.LayoutParams(-1, -1))
+        stage.addView(sheet, 3, FrameLayout.LayoutParams(-1, -1))
         stage.addView(meter, FrameLayout.LayoutParams(-1, -2))
         setContentView(stage)
 
@@ -144,6 +151,7 @@ class HomeActivity : Activity() {
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             home.setPadding(home.paddingLeft, bars.top, home.paddingRight, bars.bottom)
             allApps.setPadding(dp(12f).toInt(), bars.top + dp(16f).toInt(), dp(12f).toInt(), bars.bottom + dp(24f).toInt())
+            pages.insets(bars.top, bars.bottom)
             meter.translationY = bars.top.toFloat()
             insets
         }
@@ -249,6 +257,7 @@ class HomeActivity : Activity() {
         menu.dismiss()
         arrange.closeFolder()
         if (open) settle(false)
+        pages.home()
     }
 
     private var washFor = ""
@@ -293,6 +302,7 @@ class HomeActivity : Activity() {
         catchup.refresh()
         arrange.look = setup.look
         arrange.show(setup)
+        pages.show(setup, arrange.cell, icons, store)
         allApps.paint(setup.look, Wash.colours(setup))
         rail.show(store.apps, setup.look)
         val notes = buildList {
@@ -308,6 +318,7 @@ class HomeActivity : Activity() {
                 .filter { it.has("read") && engine.verb(it.optString("read")) == null }
                 .forEach { add("menu.cue: there's no capability called ${it.optString("read")}, so its list isn't in the hold menu.") }
             addAll(arrange.skipped.values)
+            addAll(pages.notes)
             if (safe) add("Boldly closed unexpectedly twice right after opening, so it opened plain (no home items). " +
                 (runCatching { java.io.File(filesDir, "crash.txt").readText().lines().take(6).joinToString(" | ") }.getOrNull() ?: ""))
         }
@@ -624,6 +635,7 @@ class HomeActivity : Activity() {
 
     private fun refreshWidgets() {
         for (i in 0 until arrange.home.childCount) ((arrange.home.getChildAt(i) as? WidgetFrame)?.content as? MadeWidget)?.refresh()
+        pages.refresh()
     }
 
     private fun holdWidget(t: Tile.WidgetTile, r: Rect) {
@@ -1106,7 +1118,7 @@ class HomeActivity : Activity() {
         sheet.animate().translationY(target).setDuration(time.coerceIn(140, 360)).setInterpolator(ease).withEndAction {
             if (!toOpen) { scroll.scrollTo(0, 0); fillAll() }
         }.start()
-        backCallback(toOpen)
+        backCallback(toOpen || pages.showing)
     }
 
     fun backCallback(on: Boolean) {
@@ -1124,8 +1136,9 @@ class HomeActivity : Activity() {
         if (code.showing) { code.back(); return }
         if (firstRun.showing) { firstRun.close(); return }
         if (abilities.card.showing) { abilities.card.close(); return }
-        if (arrange.closeFolder()) { if (!open) backCallback(false); return }
-        if (open) settle(false)
+        if (arrange.closeFolder()) { if (!open) backCallback(pages.showing); return }
+        if (open) { settle(false); return }
+        pages.home()
     }
 
     @Deprecated("Android 12 and older")
@@ -1171,8 +1184,8 @@ class HomeActivity : Activity() {
     // or the view under the finger, and notices a hold on empty home space.
     @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
     inner class Stage : FrameLayout(this@HomeActivity) {
-        // background, home, the All apps sheet: everything after them is a layer.
-        private val BASE = 3
+        // background, home, the pages beside it, the All apps sheet: everything after them is a layer.
+        private val BASE = 4
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
         private var downX = 0f
         private var downY = 0f
@@ -1180,6 +1193,9 @@ class HomeActivity : Activity() {
         private var start = 0f
         private var atTop = true
         private var dragging = false
+        // A sideways drag between home and its pages.
+        private var paging = false
+        private var startAt = 0f
         private var tracker: VelocityTracker? = null
         // True for a gesture that started on something open over home: home sits it out.
         private var layer = false
@@ -1197,6 +1213,7 @@ class HomeActivity : Activity() {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     down(e)
+                    if (pages.catch()) { paging = true; startAt = pages.position; return true }
                     // Catching the sheet mid-animation takes it over.
                     if (sheet.animate() != null && sheet.translationY != 0f && sheet.translationY != height.toFloat()) {
                         sheet.animate().cancel(); begin(e); return true
@@ -1208,7 +1225,7 @@ class HomeActivity : Activity() {
         }
 
         private fun down(e: MotionEvent) {
-            downX = e.x; downY = e.y; dragging = false
+            downX = e.x; downY = e.y; dragging = false; paging = false
             if (!open) this@HomeActivity.background.wake(e.x, e.y)
             atTop = scroll.scrollY == 0
             tracker?.clear()
@@ -1216,11 +1233,24 @@ class HomeActivity : Activity() {
         }
 
         private fun decide(e: MotionEvent): Boolean {
-            if (dragging) return true
+            if (dragging || paging) return true
             // A sheet over home (Capabilities, Put together, a folder) keeps its own drags.
             if (arrange.sheetOpen || menu.showing) return false
             val dx = e.x - downX
             val dy = e.y - downY
+            // Sideways: to a page beside home and back. A card on home keeps
+            // its own sideways swipe (it's put away that way).
+            if (!open && !arrange.busy && abs(dx) > slop && abs(dx) > abs(dy) * 1.2f &&
+                (pages.showing || (pages.can(if (dx > 0) -1 else 1) && !home.onCard(downX, downY)))) {
+                removeCallbacks(holdEmpty)
+                menu.dismiss()
+                pages.grab()
+                paging = true
+                startAt = pages.position
+                return true
+            }
+            // Up and down on a page scroll it.
+            if (pages.showing) return false
             if (abs(dy) < slop || abs(dy) < abs(dx) * 1.2f) {
                 if (abs(dx) > slop) removeCallbacks(holdEmpty)
                 return false
@@ -1249,11 +1279,17 @@ class HomeActivity : Activity() {
                     if (!open) postDelayed(holdEmpty, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!dragging) decide(e)
-                    if (dragging) sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
+                    if (!dragging && !paging) decide(e)
+                    if (paging) pages.drag(startAt - (e.x - downX) / width.coerceAtLeast(1))
+                    else if (dragging) sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     removeCallbacks(holdEmpty)
+                    if (paging) {
+                        tracker!!.computeCurrentVelocity(1000)
+                        pages.settle(if (e.actionMasked == MotionEvent.ACTION_UP) tracker!!.xVelocity else 0f)
+                        paging = false
+                    }
                     if (dragging) {
                         tracker!!.computeCurrentVelocity(1000)
                         val v = tracker!!.yVelocity
