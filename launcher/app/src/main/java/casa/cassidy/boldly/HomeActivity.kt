@@ -986,17 +986,17 @@ class HomeActivity : Activity() {
     private fun editMenu() = code.open("Hold menu", "file", "menu.cue")
 
     // Your files: everything in the Boldly folder, each opening the code view.
+    // Grouped by what they're for, each row a name with its file under it.
     fun yourFiles() {
-        class Entry(val line: String, val title: String, val kind: String, val name: String)
-        val own = listOf("home" to "Home", "dock" to "Dock", "theme" to "Look", "menu" to "Hold menu", "agents" to "Agents")
-            .filter { folder.file(it.first).exists() }.map { (s, t) -> Entry("$t · $s.cue", t, "file", "$s.cue") }
-        val widgets = widgets.names().map { n -> Entry("Widget ${widgets.spec(n)?.optString("title")?.ifEmpty { null } ?: n} · widgets/$n.cue", n, "widget", n) }
-        val routines = engine.routines().map { (n, r) -> Entry("Yours: ${r.optString("title", n)} · routines/$n.cue", r.optString("title", n), "routine", n) }
-        val apps = store.made.filter { it.made }.map { a -> Entry("App ${a.label} · apps/${a.cls}/", a.label, "app", a.cls) }
-        val all = own + widgets + routines + apps
-        ask.pick("Your files", all.map { it.line }, "Boldly's folder, as plain files. Open one to see it, change it, or give it to ${agentName()}.") { i ->
-            all[i].let { e -> code.open(e.title, e.kind, e.name) }
-        }
+        fun row(title: String, file: String, glyph: Int, kind: String, name: String) = AskSheet.Row(title, file, glyph) { code.open(title, kind, name) }
+        val own = listOf(Triple("home", "Home", R.drawable.g_home), Triple("dock", "Dock", R.drawable.g_dock), Triple("theme", "Look", R.drawable.g_look),
+            Triple("menu", "Hold menu", R.drawable.g_list), Triple("agents", "Agents", R.drawable.g_person))
+            .filter { folder.file(it.first).exists() }.map { (s, t, g) -> row(t, "$s.cue", g, "file", "$s.cue") }
+        val widgets = widgets.names().map { n -> row(widgets.spec(n)?.optString("title")?.ifEmpty { null } ?: n, "widgets/$n.cue", R.drawable.g_widget, "widget", n) }
+        val routines = engine.routines().map { (n, r) -> row(r.optString("title", n), "routines/$n.cue", R.drawable.g_routine, "routine", n) }
+        val apps = store.made.filter { it.made }.map { a -> row(a.label, "apps/${a.cls}/", R.drawable.g_app, "app", a.cls) }
+        ask.groups("Your files", "What this home is made of. Tap one to see it, change it, or give it to ${agentName()}.",
+            listOf("Home and look" to own, "Widgets" to widgets, "Routines" to routines, "Apps" to apps))
     }
 
     private fun setDrift(i: Int) {
