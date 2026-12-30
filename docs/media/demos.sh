@@ -26,7 +26,7 @@ fi
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-adb shell wm density 420
+adb shell wm density 280
 # Motion on: the GIFs should move the way the phone does.
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
@@ -99,31 +99,30 @@ ready() {
 }
 
 # Home's apps and routines are drawn by Boldly, so uiautomator can't see
-# them: tile <n> taps the nth tile in the row above the dock (1080 x 2400).
+# them: tile <n> taps the nth tile in the row above the dock (720 x 1600).
 tile() {
-  adb shell input tap $(( 168 + ($1 - 1) * 242 )) 1832
+  adb shell input tap $(( 112 + ($1 - 1) * 161 )) 1221
   sleep "${2:-3}"
 }
 hold_tile() {
-  x=$(( 168 + ($1 - 1) * 242 ))
-  adb shell input swipe $x 1832 $x 1832 900
+  x=$(( 112 + ($1 - 1) * 161 ))
+  adb shell input swipe $x 1221 $x 1221 900
   sleep 3
 }
 
-# rec <name> ... stop: one MP4 per scene (screenrecord stops at 3 minutes).
+# rec <name> ... stop: one WebM per scene.
+# The emulator records on the host at a steady 30 frames a second, so the
+# phone's own screenrecord (which only writes when a frame changes, a few a
+# second under software rendering) isn't in the way.
 rec() {
-  adb shell rm -f /sdcard/rec.mp4
-  adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4 &
-  recpid=$!
   recname=$1
+  adb emu screenrecord start --fps 30 --bit-rate 6000000 "$(cd "$out" && pwd)/$recname.webm"
   sleep 2
 }
 stop() {
   sleep 1
-  adb shell pkill -INT screenrecord || true
-  wait $recpid 2> /dev/null || true
+  adb emu screenrecord stop
   sleep 3
-  adb pull /sdcard/rec.mp4 "$out/$recname.mp4" || true
 }
 
 # First start seeds the folder; the first-run question is marked as asked.
@@ -159,7 +158,7 @@ sleep 2
 rec 0-wake
 adb shell wm dismiss-keyguard
 sleep 7
-adb shell input swipe 540 2000 540 600 350
+adb shell input swipe 360 1333 360 400 350
 sleep 4
 adb shell input keyevent 4
 sleep 3
