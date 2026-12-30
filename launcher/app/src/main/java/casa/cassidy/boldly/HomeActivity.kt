@@ -328,8 +328,9 @@ class HomeActivity : Activity() {
     private fun loadBackground(name: String) = io.execute {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
         val dark = setup.dark
-        wall = Backgrounds.load(this, name, folder.dir, dark)
+        // One decode: the sheets that show home's picture behind them use the same one.
         val bmp = Backgrounds.loadOr(this, name, folder.dir, dark, opts)
+        wall = bmp
         main.post {
             // The new picture fades in over the old one, never through blank.
             val old = background.drawable
@@ -1093,9 +1094,11 @@ class HomeActivity : Activity() {
         t.put("focus", Math.round(focus * 1000) / 1000.0)
         (t.optJSONObject("dark") ?: org.json.JSONObject().also { t.put("dark", it) }).put("background", Backgrounds.night(name))
         folder.write("theme.json", t)
-        reload()
+        // The preview already shows this picture: no second load and fade.
         val dark = setup.dark
         val shown = if (dark) Backgrounds.night(name) else name
+        if (lookFor == "pick $shown") lookFor = shown + if (shown.startsWith("lines/") && dark) " dark" else ""
+        reload()
         if (phone == true) io.execute {
             runCatching { BackgroundSheet.setPhone(this, shown, dark, focus) }
                 .onFailure { main.post { notice("Couldn't set the phone's wallpaper: ${it.message}", null) } }
@@ -1320,7 +1323,10 @@ class HomeActivity : Activity() {
                     down(e)
                     if (pages.catch()) { paging = true; startAt = pages.position; return true }
                     // Catching the sheet mid-animation takes it over.
-                    if (sheet.animate() != null && sheet.translationY != 0f && sheet.translationY != height.toFloat()) {
+                    if (sheet.translationY != 0f && sheet.translationY != height.toFloat()) {
+                        // Nearly open: it finishes at once and the touch scrolls the list,
+                        // rather than catching a sheet that can't go any higher.
+                        if (open && sheet.translationY < height * 0.2f) { sheet.animate().cancel(); sheet.translationY = 0f; return false }
                         sheet.animate().cancel(); begin(e); return true
                     }
                 }
