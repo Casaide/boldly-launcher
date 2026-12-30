@@ -36,6 +36,12 @@ class Setup(
     val items: List<Any> get() = (home.optJSONArray("items") ?: home.optJSONArray("apps") ?: JSONArray()).list()
     val cards: List<Pair<String?, String>> get() = (home.optJSONArray("cards") ?: JSONArray()).list().filterIsInstance<JSONObject>()
         .mapNotNull { c -> c.optString("text").takeIf { it.isNotBlank() }?.let { (c.optString("title").takeIf { t -> t.isNotBlank() }) to it } }.take(4)
+    // Pages beside home, nearest first: home.cue pages {left: [...], right: [...]}.
+    // Without a "pages" key there's one on the left, "glance".
+    fun pages(side: String): List<String> {
+        val p = home.opt("pages") as? JSONObject ?: return if (side == "left" && !home.has("pages")) listOf("glance") else emptyList()
+        return (p.optJSONArray(side) ?: JSONArray()).list().filterIsInstance<String>().distinct().take(3)
+    }
     val dockApps: List<String> get() = (dock.optJSONArray("apps") ?: JSONArray()).list().filterIsInstance<String>().take(5)
     val dockLabels get() = dock.optBoolean("labels", true)
     val background get() = t.optString("background", "strands/flight")
@@ -77,6 +83,8 @@ val FILES = STEMS.map { "$it.cue" }
 val MACHINE = setOf("status", "apps", "capabilities")
 fun stem(name: String) = name.removeSuffix(".json").removeSuffix(".cue")
 private val WIDGET_FILE = Regex("^widgets/[\\w-]+\\.(json|cue)$")
+// Pages beside home: pages/<name>.cue, listed in home.cue "pages".
+val PAGE_FILE = Regex("^pages/[\\w-]+\\.(json|cue)$")
 
 fun JSONArray.list(): List<Any> = (0 until length()).map { get(it) }
 
@@ -91,6 +99,7 @@ class Folder(private val context: Context) {
         // Files a person may change: Boldly's own, widgets, routines, apps.
         fun writable(id: String): Boolean = (stem(id) in STEMS && (id.endsWith(".cue") || id.endsWith(".json"))) ||
             Regex("^widgets/[\\w-]+\\.(cue|json)$").matches(id) ||
+            PAGE_FILE.matches(id) ||
             Regex("^routines/[a-z0-9][\\w-]{0,40}\\.cue$").matches(id) ||
             Regex("^apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.(json|cue)$").matches(id)
     }
@@ -110,6 +119,7 @@ class Folder(private val context: Context) {
         dir.mkdirs()
         good.mkdirs()
         File(dir, "widgets").mkdirs()
+        File(dir, "pages").mkdirs()
         val assets = context.assets
         for (s in STEMS) {
             if (!File(dir, "$s.cue").exists() && !File(dir, "$s.json").exists()) {
@@ -139,10 +149,34 @@ class Folder(private val context: Context) {
                 mark.writeText(seed)
             }
         }
+        // Example pages: copied once, never over a page someone has, and
+        // not again after it's deleted.
+        assets.list("boldly/pages")?.forEach { name ->
+            val f = File(dir, "pages/$name")
+            val mark = File(good, "seeded-page-$name")
+            if (!f.exists() && !File(dir, "pages/${stem(name)}.json").exists() && !mark.exists()) {
+                f.writeText(assets.open("boldly/pages/$name").use { it.readBytes().decodeToString() })
+                mark.writeText("")
+            }
+        }
         assets.open("boldly/GUIDE.md").use { inp -> File(dir, "GUIDE.md").outputStream().use { inp.copyTo(it) } }
     }
 
     fun read(night: Boolean = false): Setup = Setup(load("home"), load("dock"), load("theme"), night)
+
+    // A page beside home (pages/<name>.cue), or null when there's none.
+    // A page that can't be read keeps its last good copy, like the others.
+    fun page(name: String): JSONObject? {
+        if (!Regex("^[\\w-]+$").matches(name)) return null
+        val f = File(dir, "pages/$name.cue").takeIf { it.exists() } ?: File(dir, "pages/$name.json").takeIf { it.exists() } ?: return null
+        val last = File(good, "page-$name.json")
+        return runCatching { Cue.parse(f.readText()) }
+            .onSuccess { o -> runCatching { last.writeText(o.toString(2)) }; problems.remove("pages/${f.name}") }
+            .getOrElse { e ->
+                problems["pages/${f.name}"] = "Couldn't read pages/${f.name} (${e.message}); using the last copy that worked."
+                runCatching { JSONObject(last.readText()) }.getOrNull()
+            }
+    }
 
     // menu.cue: what the hold menus hold.
     fun menu(): JSONObject = load("menu")
@@ -190,7 +224,7 @@ class Folder(private val context: Context) {
     }
 
     // Both kinds of the same file: the .cue is used, the .json left over.
-    fun leftOver(): List<String> = (STEMS + File(dir, "widgets").listFiles().orEmpty().map { "widgets/" + stem(it.name) }.distinct())
+    fun leftOver(): List<String> = (STEMS + listOf("widgets", "pages").flatMap { d -> File(dir, d).listFiles().orEmpty().map { "$d/" + stem(it.name) }.distinct() })
         .filter { File(dir, "$it.cue").exists() && File(dir, "$it.json").exists() }
         .map { "$it.json is left over: $it.cue is the one Boldly uses" }
 
@@ -241,7 +275,7 @@ class Folder(private val context: Context) {
                 }.getOrElse { e -> "$name doesn't read as a routine (${e.message})." }
                 // App files are CUE now (JSON is CUE too); routines inside may declare types.
                 name.startsWith("apps/") -> runCatching { Cue.loose(text); kept[name] = text; null }.getOrElse { e -> "$name doesn't read (${e.message})." }
-                !(stem(name) in STEMS || WIDGET_FILE.matches(name) || Regex("^widgets/[\\w-]+$").matches(name)) -> "$name isn't a file Boldly uses."
+                !(stem(name) in STEMS || WIDGET_FILE.matches(name) || Regex("^widgets/[\\w-]+$").matches(name) || PAGE_FILE.matches(name) || Regex("^pages/[\\w-]+$").matches(name)) -> "$name isn't a file Boldly uses."
                 else -> runCatching { Cue.parse(text) }.fold({ o -> ok[name] = o; incoming[name] = text; null }, { e -> "$name doesn't read (${e.message})." })
             }
             result[name] = problem
@@ -278,7 +312,7 @@ class Folder(private val context: Context) {
         // Apps' and routines' files: the old copy, or a mark that it's new (undo removes it).
         extra.forEach { n -> val f = File(dir, n); if (f.exists()) f.copyTo(File(to, n), true) else File(to, ".created").appendText(n + "\n") }
         STEMS.flatMap { listOf("$it.cue", "$it.json") }.forEach { n -> File(dir, n).takeIf { it.exists() }?.copyTo(File(to, n), true) }
-        File(dir, "widgets").listFiles()?.filter { it.name.endsWith(".json") || it.name.endsWith(".cue") }?.forEach { it.copyTo(File(to, "widgets/${it.name}"), true) }
+        listOf("widgets", "pages").forEach { d -> File(dir, d).listFiles()?.filter { it.name.endsWith(".json") || it.name.endsWith(".cue") }?.forEach { it.copyTo(File(to, "$d/${it.name}"), true) } }
         undoDir.listFiles()?.sortedByDescending { it.name }?.drop(10)?.forEach { it.deleteRecursively() }
     }
 
@@ -308,7 +342,8 @@ class Folder(private val context: Context) {
     fun watch(changed: () -> Unit) {
         val reload = Runnable(changed)
         File(dir, "widgets").mkdirs()
-        observer = object : FileObserver(listOf(dir, File(dir, "widgets")), CLOSE_WRITE or MOVED_TO or DELETE) {
+        File(dir, "pages").mkdirs()
+        observer = object : FileObserver(listOf(dir, File(dir, "widgets"), File(dir, "pages")), CLOSE_WRITE or MOVED_TO or DELETE) {
             override fun onEvent(event: Int, path: String?) {
                 if (path == null || path.startsWith(".") || path == "status.json" || path == "apps.json" || path == "capabilities.json") return
                 main.removeCallbacks(reload)

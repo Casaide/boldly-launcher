@@ -12,6 +12,8 @@ within about a second. Edit the files in place; nothing else is needed.
   "menu.cue" below.
 - `widgets/<name>.cue`: one file per widget, a small live window on the
   home screen that can open a full view. See "Widgets" below.
+- `pages/<name>.cue`: one file per page beside home (swipe right on home
+  for the page on the left). See "Pages" below.
 - `apps.json`: written by the launcher. Every app on the phone (`label`,
   `pkg`) and which app fills each role. Read it; don't edit it.
 - `status.json`: written by the launcher after every change. For each file,
@@ -72,6 +74,11 @@ cards: [{title: "Gym door", text: "4821#"}]
   The person can swipe a card away. That hides it on the phone and leaves
   this file alone; changing a card's title or text shows it again. Remove
   cards that are no longer needed.
+
+- `pages`: which pages sit beside home, nearest first:
+  `pages: {left: ["glance"], right: []}`. Up to 3 a side, each a file in
+  `pages/`. Without this key there's one page on the left, `glance`;
+  `pages: {left: []}` turns it off. See "Pages".
 
 Yours (routines) can also show in All apps as apps: home.cue
 `"allApps": ["torch-switch"]` lists them by routine name. Each shows with the
@@ -366,6 +373,52 @@ file's name just above its block. The person opens it with Boldly, sees what wil
 and taps Apply (and can undo it).
 
 Keep it calm: the home screen should feel bright, friendly and quiet.
+
+## Pages
+
+A page sits beside home: swipe right on home for the page on the left,
+swipe back (or Back, or Home) to return. Most launchers have one there with
+search, the weather and news; Boldly's is a file you shape. Each page is
+`pages/<name>.cue`, and home.cue `pages` says where it sits.
+
+```cue
+title: "Glance"
+items: [
+	{search: "web"},
+	{android: "com.checkitt"},
+	{widget: "today", rows: 2},
+	"@maps",
+	"org.mozilla.firefox",
+	{title: "Bins", text: "Blue bin out on Thursday night"},
+]
+```
+
+- `title`: a heading at the top. Optional.
+- `items`: up to 24, top to bottom, each the full width of the page:
+  - `{search: "web"}`: a search bar. A search goes to the phone's search
+    app (Google's when it's installed), or with `engine` to a named one
+    (`"duckduckgo"`, `"google"`, `"startpage"`, `"brave"`, `"ecosia"`,
+    `"kagi"`, `"bing"`) or any `"https://…%s"` address, opened in the
+    browser. A web address typed in opens as it is. `hint` changes the
+    words in the empty bar; `voice: false` hides the microphone (voice
+    search). Boldly itself sends nothing anywhere.
+  - `{android: "<package>"}` or `{android: "<package>/<class>"}`:
+    another app's widget, such as a weather or news app's. Take the
+    package from `apps.json`. The page shows a card with Add widget (or
+    the app's widgets to pick from), because Android asks the person once;
+    then Boldly writes the `id` here. An app without widgets shows as its
+    icon instead. Don't invent an `id`.
+  - `{widget: "<name>"}`: one of yours from `widgets/`.
+  - `rows`: how tall a widget is, 1 to 6 (each about an app's height).
+    The person can make it taller or shorter by holding it.
+  - An app (package or role) shows as an icon; apps in a row of items
+    share rows of four. `{apps: [...]}` is a row too.
+  - `{title, text}`: a card (text up to 280 characters).
+- At the bottom of every page, Add a widget lists your widgets and every
+  app with widgets; what's picked is added to the end of `items`.
+- Holding a widget on a page gives Taller, Shorter and Remove from this
+  page. Those, Add widget and Add a widget all write into the page's file,
+  keeping your other keys and comments. Read it again before editing it.
 
 ## Widgets
 

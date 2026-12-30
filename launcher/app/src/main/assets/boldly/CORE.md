@@ -31,7 +31,7 @@ Other files are plain CUE (JSON is CUE too, and fine): `key: value` one a
 line, no outer braces, quotes only for text, // comments kept.
 - apps/<name>/app.cue (+ screens/*.cue): a full-screen app. Ask for the
   full guide if you need its format.
-- widgets/<name>.cue, home.cue, dock.cue, theme.cue, menu.cue, agents.cue.
+- widgets/<name>.cue, pages/<name>.cue (pages beside home), home.cue, dock.cue, theme.cue, menu.cue, agents.cue.
 
 Use only the verbs listed below. Reads (read) ask once, acts ask each time.
 Words around the blocks are fine. I share your answer back to Boldly, which

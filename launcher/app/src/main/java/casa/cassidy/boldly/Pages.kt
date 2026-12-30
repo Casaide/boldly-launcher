@@ -1,0 +1,472 @@
+package casa.cassidy.boldly
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.app.SearchManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.speech.RecognizerIntent
+import android.text.InputType
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.animation.PathInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.abs
+import kotlin.math.round
+
+// Pages beside home, the way most launchers have a page to the left: swipe
+// right from home to see it, swipe back, Back or Home to return. Each page
+// is a file, pages/<name>.cue, and home.cue "pages" says which sit on each
+// side. A page is a scrolling column: a web search bar, Boldly's widgets,
+// other apps' widgets (a news app's, a weather app's), rows of apps, cards.
+class Pages(
+    private val act: HomeActivity,
+    private val folder: Folder,
+    private val widgets: Widgets,
+    // A Boldly widget (widgets/<name>.cue) ready to show, or null.
+    private val made: (String) -> View?,
+) {
+    val pager = FrameLayout(act)
+    var home: View? = null
+    // Called when the pager comes to rest: true while a page is showing.
+    var onSettled: (Boolean) -> Unit = {}
+    val notes = ArrayList<String>()
+
+    private val left = ArrayList<Page>()
+    private val right = ArrayList<Page>()
+    private val built = HashMap<String, Page>()
+    private var at = 0f
+    private var anim: ValueAnimator? = null
+    private var top = 0
+    private var bottom = 0
+    private val ease = PathInterpolator(0.2f, 0f, 0f, 1f)
+
+    private class Page(val name: String, val key: String, val root: FrameLayout, val column: LinearLayout, val made: List<View>)
+
+    val showing get() = at != 0f
+    // Whether there's a page that way: -1 left, 1 right.
+    fun can(way: Int) = if (way < 0) left.isNotEmpty() else right.isNotEmpty()
+    val position get() = at
+
+    // Reads home.cue's pages and their files, rebuilding only the pages
+    // whose file (or the look) changed.
+    fun show(setup: Setup, cell: CellPaint, icons: IconStore, store: AppStore) {
+        notes.clear()
+        val look = setup.look
+        val wanted = HashSet<String>()
+        fun side(names: List<String>, into: ArrayList<Page>) {
+            into.clear()
+            for (name in names) {
+                val spec = folder.page(name)
+                if (spec == null) { notes += "home.cue lists the page \"$name\", but pages/$name.cue isn't there."; continue }
+                // Rebuilt when the page, a Boldly widget on it, or the look changes.
+                val parts = (spec.optJSONArray("items") ?: JSONArray()).list().filterIsInstance<JSONObject>()
+                    .filter { it.has("widget") }.joinToString("|") { widgets.spec(it.optString("widget")).toString() }
+                val key = "${spec}|$parts|${look.paper}|${look.ink}|${look.accent}|${look.card}|${look.dark}"
+                val page = built[name]?.takeIf { it.key == key } ?: runCatching { build(name, spec, key, look, cell, icons, store) }
+                    .onFailure { notes += "pages/$name.cue couldn't be shown: ${it.message}" }.getOrNull() ?: continue
+                built[name] = page
+                wanted += name
+                into += page
+            }
+        }
+        side(if (act.safe) emptyList() else setup.pages("left"), left)
+        side(if (act.safe) emptyList() else setup.pages("right").filter { it !in setup.pages("left") }, right)
+        built.keys.filter { it !in wanted }.forEach { built.remove(it) }
+        val keep = (left + right).map { it.root }.toSet()
+        for (i in pager.childCount - 1 downTo 0) if (pager.getChildAt(i) !in keep) pager.removeViewAt(i)
+        (left + right).forEach { p -> if (p.root.parent == null) pager.addView(p.root, FrameLayout.LayoutParams(-1, -1)) }
+        val clamped = at.coerceIn(-left.size.toFloat(), right.size.toFloat())
+        if (clamped != at) { at = clamped; if (!showing) onSettled(false) }
+        place()
+    }
+
+    fun insets(top: Int, bottom: Int) {
+        this.top = top; this.bottom = bottom
+        built.values.forEach { pad(it.column) }
+    }
+
+    private fun pad(c: LinearLayout) = c.setPadding(act.dp(16f).toInt(), top + act.dp(28f).toInt(), act.dp(16f).toInt(), bottom + act.dp(32f).toInt())
+
+    // Live values changed: Boldly's widgets on pages redraw.
+    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh() } }
+
+    // ---- Moving between pages ---------------------------------------------
+
+    // A finger caught the pager while it was moving: it takes over.
+    fun catch(): Boolean {
+        val a = anim ?: return false
+        if (!a.isRunning) return false
+        a.cancel(); anim = null
+        return true
+    }
+
+    fun grab() { anim?.cancel(); anim = null }
+
+    fun drag(to: Float) {
+        at = to.coerceIn(-left.size.toFloat(), right.size.toFloat())
+        place()
+    }
+
+    // The finger let go: on to the next page or back, by how far and how fast.
+    fun settle(velocity: Float) {
+        val w = pager.width.takeIf { it > 0 } ?: return go(round(at))
+        go(Paging.target(at, -velocity / w, -left.size.toFloat(), right.size.toFloat()))
+    }
+
+    fun go(to: Float) {
+        anim?.cancel()
+        if (to == at) { finished(); return }
+        if (to == 0f) hideKeyboard()
+        val from = at
+        anim = ValueAnimator.ofFloat(from, to).apply {
+            duration = (200 + 120 * abs(to - from)).toLong().coerceAtMost(380)
+            interpolator = ease
+            addUpdateListener { at = it.animatedValue as Float; place() }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(a: android.animation.Animator) { cancelled = true }
+                override fun onAnimationEnd(a: android.animation.Animator) { if (!cancelled) { at = to; place(); finished() } }
+            })
+            start()
+        }
+    }
+
+    fun home(now: Boolean = false) {
+        if (!showing) return
+        if (now) { anim?.cancel(); at = 0f; place(); hideKeyboard(); finished() } else go(0f)
+    }
+
+    private fun finished() { anim = null; onSettled(showing) }
+
+    private fun place() {
+        val w = (pager.width.takeIf { it > 0 } ?: act.resources.displayMetrics.widthPixels).toFloat()
+        home?.translationX = -at * w
+        left.forEachIndexed { k, p -> put(p.root, -(k + 1f), w) }
+        right.forEachIndexed { k, p -> put(p.root, k + 1f, w) }
+    }
+
+    private fun put(v: View, pos: Float, w: Float) {
+        val d = pos - at
+        v.translationX = d * w
+        v.visibility = if (abs(d) < 1f) View.VISIBLE else View.INVISIBLE
+    }
+
+    private fun hideKeyboard() {
+        val f = act.currentFocus as? EditText ?: return
+        act.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(f.windowToken, 0)
+        f.clearFocus()
+    }
+
+    // ---- Building a page ----------------------------------------------------
+
+    private fun build(name: String, spec: JSONObject, key: String, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Page {
+        val column = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        pad(column)
+        val scroll = ScrollView(act).apply {
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            isFillViewport = true
+            addView(column, FrameLayout.LayoutParams(-1, -2))
+        }
+        val root = FrameLayout(act).apply {
+            // A soft veil over the background so the page reads, with the strands still behind.
+            background = ColorDrawable(Wash.alpha(look.paper, if (look.dark) 0.80f else 0.74f))
+            addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        }
+        val gap = act.dp(12f).toInt()
+        fun add(v: View, h: Int = -2) = column.addView(v, LinearLayout.LayoutParams(-1, h).apply { bottomMargin = gap })
+
+        spec.optString("title").takeIf { it.isNotBlank() }?.let { t ->
+            add(TextView(act).apply {
+                text = t; textSize = 34f; setTextColor(look.ink)
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                includeFontPadding = false
+                setPadding(act.dp(6f).toInt(), 0, 0, act.dp(8f).toInt())
+            })
+        }
+        val made = ArrayList<View>()
+        val run = ArrayList<String>()
+        fun flush() { if (run.isNotEmpty()) { appsRow(run.toList(), cell, icons, store)?.let { add(it) }; run.clear() } }
+        val items = (spec.optJSONArray("items") ?: JSONArray()).list()
+        if (items.size > 24) notes += "pages/$name.cue has ${items.size} items; the first 24 are shown."
+        items.take(24).forEachIndexed { i, o ->
+            if (o is String) { run += o; return@forEachIndexed }
+            flush()
+            val v = (o as? JSONObject)?.let { runCatching { item(name, i, it, look, cell, icons, store) }.onFailure { e -> notes += "pages/$name.cue item ${i + 1} couldn't be shown: ${e.message}" }.getOrNull() }
+            if (o !is JSONObject) notes += "pages/$name.cue item ${i + 1} isn't an app or a {…} item."
+            if (v != null) {
+                add(v.view, v.height)
+                if (v.made != null) made += v.made
+            }
+        }
+        flush()
+        // Always a way to add something, so a page is never a dead end.
+        add(pill(look, "Add a widget") { addWidget(name) }.apply { gravity = Gravity.CENTER }, -2)
+        return Page(name, key, root, column, made)
+    }
+
+    private class Built(val view: View, val height: Int = -2, val made: View? = null)
+
+    private fun item(page: String, i: Int, o: JSONObject, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Built? = when {
+        o.has("search") -> Built(search(o, look))
+        o.has("widget") -> {
+            val name = o.optString("widget")
+            val v = made(name)
+            if (v == null) { notes += "pages/$page.cue: widgets/$name.cue is missing or can't be read."; null }
+            else {
+                val rows = rows(o, widgets.spec(name)?.optJSONArray("size")?.optInt(1, 1) ?: 1)
+                Built(frame(page, i, o, v, rows, widgets.spec(name)?.optString("title")), rows * cell.height(true), v)
+            }
+        }
+        o.has("android") -> android(page, i, o, look, cell, icons, store)
+        o.has("apps") -> appsRow((o.optJSONArray("apps") ?: JSONArray()).list().filterIsInstance<String>(), cell, icons, store)?.let { Built(it) }
+        o.has("text") -> Built(Card(act, look, o.optString("title").ifBlank { null }, o.optString("text").take(280)) {})
+        else -> { notes += "pages/$page.cue item ${i + 1}: a kind Boldly doesn't know yet (${o.keys().asSequence().joinToString()})."; null }
+    }
+
+    private fun rows(o: JSONObject, default: Int) = (if (o.has("rows")) o.optInt("rows", default) else o.optJSONArray("size")?.optInt(1, default) ?: default).coerceIn(1, 6)
+
+    // Apps in rows of four, opened with a tap; holding one gives its menu.
+    private fun appsRow(refs: List<String>, cell: CellPaint, icons: IconStore, store: AppStore): View? {
+        val apps = refs.mapNotNull { r -> store.resolve(r).also { if (it == null && store.apps.isNotEmpty()) notes += "$r isn't on the phone, so it isn't on its page." } }.distinctBy { it.key }.take(16)
+        if (apps.isEmpty()) return null
+        val grid = HomeGrid(act, icons, cell, 4, true) { t ->
+            (t as? Tile.AppTile)?.let { at -> AppTileView(act, icons, cell, at, true).also { v ->
+                v.press = HoldDrag(v,
+                    tap = { act.launch(v.tile.app, screen(v, v.iconRect())) },
+                    hold = { act.holdApp(v.tile.app, screen(v, v.iconRect()), Source.All) },
+                    lift = { _, _ -> false }, move = { _, _ -> }, drop = { _, _ -> }, cancel = {}, pressed = v::pressed)
+            } }
+        }
+        grid.show(apps.mapIndexed { i, a -> Tile.AppTile(a, i) })
+        return grid
+    }
+
+    private fun screen(v: View, r: Rect): Rect {
+        val loc = IntArray(2)
+        v.getLocationOnScreen(loc)
+        return Rect(r).apply { offset(loc[0], loc[1]) }
+    }
+
+    // A widget on a page: hold it for its size and Remove.
+    private fun frame(page: String, i: Int, o: JSONObject, content: View, rows: Int, title: String?): WidgetFrame =
+        WidgetFrame(act, Tile.WidgetTile(o, i, 4, rows, "page:$page:$i"), content).also { f ->
+            f.onHold = { r ->
+                val items = buildList {
+                    if (rows < 6) add(MenuItem("Taller") { edit(page) { it[i] = o.put("rows", rows + 1).apply { remove("size") } } })
+                    if (rows > 1) add(MenuItem("Shorter") { edit(page) { it[i] = o.put("rows", rows - 1).apply { remove("size") } } })
+                    add(MenuItem("Remove from this page") {
+                        if (o.has("android")) o.optInt("id", -1).takeIf { it >= 0 }?.let { widgets.delete(it) }
+                        edit(page) { it.removeAt(i) }
+                    })
+                }
+                act.menu.show(act.stage, Rect(r.centerX(), r.top, r.centerX(), r.top), title, items)
+            }
+        }
+
+    // Another app's widget. With an id it's set up and shows; without one
+    // (written by hand or by an agent) the page offers to add it, because
+    // Android asks the person the first time.
+    private fun android(page: String, i: Int, o: JSONObject, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Built? {
+        val id = o.optInt("id", -1)
+        val info = if (id >= 0) widgets.manager.getAppWidgetInfo(id) else null
+        val ref = o.optString("android")
+        if (info != null) {
+            val v = widgets.hostView(o) ?: return null
+            val cw = (act.resources.displayMetrics.widthPixels - act.dp(32f)) / 4f
+            val rows = rows(o, widgets.cells(info, cw, cell.height(true)).second)
+            val f = frame(page, i, o, v, rows, info.loadLabel(act.packageManager))
+            f.onSized = { w, h -> widgets.sized(v, w, h) }
+            return Built(f, rows * cell.height(true))
+        }
+        val pkg = ref.substringBefore('/')
+        val providers = providers(ref)
+        if (providers.isEmpty()) {
+            // No widget to offer: the app itself, so its news or weather is one tap away.
+            val row = appsRow(listOf(pkg), cell, icons, store)
+            if (row == null) notes += "pages/$page.cue: $pkg isn't on the phone." else notes += "pages/$page.cue: $pkg has no widget, so the app is shown instead."
+            return row?.let { Built(it) }
+        }
+        val label = runCatching { act.packageManager.getApplicationLabel(act.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = act.dp(16f).toInt()
+            setPadding(p, p, p, p)
+            background = GradientDrawable().apply { cornerRadius = act.dp(22f); setColor(look.glass) }
+            addView(TextView(act).apply { text = label; textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+            addView(TextView(act).apply {
+                text = if (providers.size == 1) "Add its widget here. Android asks you once." else "Pick one of its widgets for this page. Android asks you once."
+                textSize = 14f; setTextColor(look.soft); setPadding(0, act.dp(4f).toInt(), 0, act.dp(10f).toInt())
+            })
+            providers.take(3).forEach { p ->
+                addView(pill(look, if (providers.size == 1) "Add widget" else p.loadLabel(act.packageManager)) { bind(page, i, o, p) },
+                    LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = act.dp(6f).toInt() })
+            }
+        }
+        return Built(card)
+    }
+
+    // An app's widgets, by "package" or "package/class" (class may start with ".").
+    private fun providers(ref: String): List<AppWidgetProviderInfo> {
+        val pkg = ref.substringBefore('/')
+        val cls = ref.substringAfter('/', "").let { if (it.startsWith(".")) pkg + it else it }
+        return runCatching { widgets.manager.getInstalledProvidersForPackage(pkg, null) }.getOrNull().orEmpty()
+            .filter { cls.isEmpty() || it.provider.className == cls }
+    }
+
+    private fun bind(page: String, i: Int, o: JSONObject, p: AppWidgetProviderInfo) = widgets.bind(p) { id ->
+        if (id != null) edit(page) { it[i] = o.put("android", p.provider.flattenToShortString()).put("id", id) }
+    }
+
+    // Add a widget from the page itself: an app that has widgets, then which one.
+    private fun addWidget(page: String) {
+        val pm = act.packageManager
+        val all = runCatching { widgets.manager.installedProviders }.getOrNull().orEmpty()
+            .filter { it.provider.packageName != act.packageName }
+        val byApp = all.groupBy { it.provider.packageName }.map { (pkg, list) ->
+            Triple(pkg, runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg), list)
+        }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second })
+        val mine = widgets.names()
+        val choices = mine.map { n -> (widgets.spec(n)?.optString("title")?.takeIf { it.isNotBlank() } ?: n) + " (Boldly)" } + byApp.map { it.second }
+        if (choices.isEmpty()) { act.notice("No app on this phone offers a widget", null); return }
+        act.ask.pick("Add a widget to this page", choices) { k ->
+            if (k < mine.size) { edit(page) { it += JSONObject().put("widget", mine[k]) }; return@pick }
+            val (_, label, list) = byApp[k - mine.size]
+            fun add(p: AppWidgetProviderInfo) = widgets.bind(p) { id ->
+                if (id != null) edit(page) { it += JSONObject().put("android", p.provider.flattenToShortString()).put("id", id) }
+            }
+            if (list.size == 1) add(list[0])
+            else act.ask.pick(label, list.map { it.loadLabel(pm) }) { add(list[it]) }
+        }
+    }
+
+    // Changes a page's items and saves the file, keeping its other keys and comments.
+    private fun edit(page: String, change: (MutableList<Any>) -> Unit) {
+        val spec = folder.page(page) ?: JSONObject()
+        val list = (spec.optJSONArray("items") ?: JSONArray()).list().toMutableList()
+        change(list)
+        spec.put("items", JSONArray(list))
+        folder.write("pages/$page", spec)
+        act.reload()
+    }
+
+    // ---- Web search -----------------------------------------------------------
+
+    // A search bar. Searches go to the phone's own search app (Google's when
+    // it's there), or to `engine`; a web address opens as it is. Boldly
+    // itself sends nothing anywhere.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun search(o: JSONObject, look: Look): View {
+        val engine = o.optString("engine")
+        val field = EditText(act).apply {
+            hint = o.optString("hint").ifBlank { "Search the web" }
+            background = null
+            textSize = 17f
+            setTextColor(look.ink)
+            setHintTextColor(look.soft)
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setPadding(0, 0, 0, 0)
+        }
+        field.setOnEditorActionListener { _, id, ev ->
+            if (id == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN) {
+                val q = field.text.toString()
+                hideKeyboard()
+                field.setText("")
+                web(q, engine)
+                true
+            } else false
+        }
+        return LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply { cornerRadius = act.dp(28f); setColor(look.glass) }
+            elevation = act.dp(1f)
+            setPadding(act.dp(20f).toInt(), 0, act.dp(6f).toInt(), 0)
+            minimumHeight = act.dp(56f).toInt()
+            isClickable = true
+            setOnClickListener { field.requestFocus(); act.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0) }
+            addView(field, LinearLayout.LayoutParams(0, -2, 1f))
+            if (o.optBoolean("voice", true)) addView(ImageView(act).apply {
+                setImageDrawable(act.getDrawable(R.drawable.g_mic)?.mutate()?.apply { setTint(look.accent) })
+                contentDescription = "Search by voice"
+                val p = act.dp(10f).toInt()
+                setPadding(p, p, p, p)
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Wash.alpha(look.accent, 0.2f)), null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
+                setOnClickListener { voice() }
+            }, LinearLayout.LayoutParams(act.dp(44f).toInt(), act.dp(44f).toInt()))
+        }
+    }
+
+    private fun web(text: String, engine: String) {
+        val q = text.trim()
+        if (q.isEmpty()) return
+        val intent = searchIntent(q, engine)
+        runCatching { act.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url(ENGINES.getValue("duckduckgo"), q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { act.notice("No app on this phone can search the web", null) }
+        }
+    }
+
+    private fun voice() {
+        runCatching { act.startActivity(Intent(RecognizerIntent.ACTION_WEB_SEARCH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { act.notice("No app on this phone does voice search", null) }
+    }
+
+    private fun pill(look: Look, label: CharSequence, run: () -> Unit) = TextView(act).apply {
+        text = label
+        textSize = 14f
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val h = act.dp(16f).toInt()
+        setPadding(h, act.dp(9f).toInt(), h, act.dp(9f).toInt())
+        minHeight = act.dp(40f).toInt()
+        setTextColor(look.accent)
+        background = GradientDrawable().apply { cornerRadius = act.dp(20f); setColor(Wash.alpha(look.accent, 0.12f)) }
+        setOnClickListener { run() }
+    }
+
+    companion object {
+        // Search engines by name; `engine` may also be any https address with %s for the words.
+        val ENGINES = mapOf(
+            "duckduckgo" to "https://duckduckgo.com/?q=%s",
+            "google" to "https://www.google.com/search?q=%s",
+            "startpage" to "https://www.startpage.com/do/search?query=%s",
+            "brave" to "https://search.brave.com/search?q=%s",
+            "ecosia" to "https://www.ecosia.org/search?q=%s",
+            "kagi" to "https://kagi.com/search?q=%s",
+            "bing" to "https://www.bing.com/search?q=%s",
+        )
+        private val ADDRESS = Regex("^(https?://)?[\\w-]+(\\.[\\w-]+)+(:\\d+)?(/\\S*)?$", RegexOption.IGNORE_CASE)
+
+        fun url(template: String, q: String) = template.replace("%s", Uri.encode(q))
+
+        // What a search does: a web address opens as it is; a named or given
+        // engine opens in the browser; otherwise the phone's search app.
+        fun searchIntent(q: String, engine: String): Intent {
+            if (!q.contains(' ') && ADDRESS.matches(q)) return Intent(Intent.ACTION_VIEW, Uri.parse(if (q.startsWith("http", true)) q else "https://$q"))
+            val template = ENGINES[engine.lowercase()] ?: engine.takeIf { it.startsWith("https://") && it.contains("%s") }
+            if (template != null) return Intent(Intent.ACTION_VIEW, Uri.parse(url(template, q)))
+            return Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q)
+        }
+
+    }
+}
