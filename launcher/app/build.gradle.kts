@@ -18,7 +18,11 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("boldly.versionCode").orNull?.toInt() ?: 1
         // Play builds (play.sh, -Pboldly.play=true): testing tools start off.
-        resValue("bool", "play", (providers.gradleProperty("boldly.play").orNull == "true").toString())
+        val play = providers.gradleProperty("boldly.play").orNull == "true"
+        resValue("bool", "play", play.toString())
+        // Places need location all the time; Play reviews that separately, so
+        // the Play build doesn't ask for it (a name Android grants nothing for).
+        manifestPlaceholders["backgroundLocation"] = if (play) "casa.cassidy.boldly.permission.NO_BACKGROUND_LOCATION" else "android.permission.ACCESS_BACKGROUND_LOCATION"
         versionName = providers.gradleProperty("boldly.versionName").orNull ?: "0.1"
     }
 

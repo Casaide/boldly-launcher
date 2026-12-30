@@ -81,7 +81,7 @@ class Engine private constructor(private val context: Context) {
     // Every action: phone verbs, then saved routines.
     fun list(): JSONArray {
         val out = JSONArray()
-        runCatching { casa.cassidy.boldly.kit.Every.sync(context, routines()) }
+        runCatching { Starts.sync(context) }
         verbs.forEach { v -> val g = groupOf(v.entity); out.put(v.json("phone").put("group", g.id).put("groupTitle", g.title).put("colour", g.colour)) }
         routines().forEach { (name, r) ->
             out.put(JSONObject().put("name", name).put("title", r.optString("title", name)).put("kind", "routine")
@@ -135,16 +135,18 @@ class Engine private constructor(private val context: Context) {
     }
 
     // Saves steps as a routine named from the title; returns its name.
-    fun save(title: String, steps: JSONArray, over: String? = null): String {
+    // start: how it starts by itself ({every}, {at, days} or {when}), kept as
+    // given; null for one you start yourself.
+    fun save(title: String, steps: JSONArray, over: String? = null, start: JSONObject? = null): String {
         val base = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "mine" }.let { if (it[0].isLetter()) it else "r-$it" }.take(28)
         var name = over ?: base
         var n = 2
         if (over == null) while (File(routinesDir, "$name.cue").exists()) name = "$base-${n++}"
         routinesDir.mkdirs()
         val tmp = File(routinesDir, ".$name.tmp")
-        tmp.writeText("// Made on the phone with Boldly's Put together.\n" + Cue.write(JSONObject().put("name", name).put("title", title).put("params", JSONObject()).put("steps", steps)))
+        tmp.writeText("// Made on the phone with Boldly's Put together.\n" + Cue.write(JSONObject().put("name", name).put("title", title).apply { if (start != null && start.length() > 0) put("start", start) }.put("params", JSONObject()).put("steps", steps)))
         tmp.renameTo(File(routinesDir, "$name.cue"))
-        runCatching { casa.cassidy.boldly.kit.Every.sync(context, routines()) }
+        runCatching { Starts.sync(context) }
         return name
     }
 
@@ -197,9 +199,10 @@ class Engine private constructor(private val context: Context) {
     // Put together's Try: steps not saved yet. seen hears each step as it
     // goes: "did" with a read's real answer, "held" for an act not done,
     // "yes"/"no" for which way an if went.
-    fun trySteps(steps: JSONArray, seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
+    // args: what it is given, such as a pretend event's reading.
+    fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
         val runner = Runner(true).also { it.seen = seen }
-        return try { Result(true, runner.routine(JSONObject().put("steps", steps), JSONObject()), held = runner.held) }
+        return try { Result(true, runner.routine(JSONObject().put("steps", steps), args), held = runner.held) }
         catch (e: Exception) { Result(false, error = e.message, held = runner.held) }
     }
 
@@ -228,7 +231,19 @@ class Engine private constructor(private val context: Context) {
         override fun put(k: String, v: String?) { if (v == null) p.edit().remove(k).apply() else p.edit().putString(k, v).apply() }
     }
 
-    class Ran(val ok: Boolean, val value: Any? = null, val error: String? = null, val due: Long? = null)
+    // did: what it really did, in words ("Torch on"), for the card on home.
+    class Ran(val ok: Boolean, val value: Any? = null, val error: String? = null, val due: Long? = null, val did: List<String> = emptyList(), val denied: Boolean = false)
+
+    // Boldly's own memory for its routines, for those that start by themselves.
+    val memory: Memory get() = ownMemory
+
+    // What a routine acts with that isn't allowed to run without asking yet.
+    fun needs(r: JSONObject): List<Verb> = calls(r, HashSet()).distinct().mapNotNull(::verb).filter { !allowed(it) }
+
+    // Turning on one that starts by itself: what it acts with runs from now
+    // on without asking. Risky ones (reaching other people) never do: they
+    // still ask each time, so a run that needs one stops and says so.
+    fun allowAlways(r: JSONObject) = needs(r).filter { !it.risky }.forEach { prefs.edit().putString(it.name, "always").apply() }
 
     // Runs a routine read already (an app's routines/<n>.cue) with its args,
     // its own memory and the time now. due: when to run it again even if
@@ -242,10 +257,12 @@ class Engine private constructor(private val context: Context) {
             if (!args.has(n)) return Ran(false, error = "${r.optString("title", "This")} runs on ${w.optString("event")}, and no reading came with it")
         }
         val need = calls(r, HashSet()).distinct().mapNotNull(::verb).filter { !allowed(it) && (it.risky || it.name !in permitted) }
-        if (need.isNotEmpty() && (cause == "every" || !ask(r.optString("name"), need, args, cause))) return Ran(false, error = "Not allowed")
+        // Started by the clock or an event (cause "every", "start:…"): nobody is there to ask.
+        val nobody = cause == "every" || cause.startsWith("start:")
+        if (need.isNotEmpty() && (nobody || !ask(r.optString("name"), need, args, cause))) return Ran(false, error = "Not allowed", denied = true)
         val runner = Runner(false, memory, now)
-        return try { Ran(true, runner.routine(r, args), due = runner.due) }
-        catch (e: Exception) { Ran(false, error = e.message, due = runner.due) }
+        return try { Ran(true, runner.routine(r, args), due = runner.due, did = runner.did) }
+        catch (e: Exception) { Ran(false, error = e.message, due = runner.due, did = runner.did) }
     }
 
     private inner class Runner(val trying: Boolean, val memory: Memory = ownMemory, val now: Long = System.currentTimeMillis()) {
@@ -265,8 +282,9 @@ class Engine private constructor(private val context: Context) {
                 return null
             }
             if (trying && !allowed(v) && !ask(v.name, listOf(v), with, "try")) throw Problem("Not allowed")
-            return v.run(with)
+            return v.run(with).also { if (!v.reads) did += v.would(with) }
         }
+        val did = ArrayList<String>()
 
         val names = ArrayList<String>()
         fun routine(r: JSONObject, args: JSONObject): Any? {

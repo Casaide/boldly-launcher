@@ -251,7 +251,7 @@ class AbilityUi(private val act: HomeActivity) {
                 orientation = LinearLayout.VERTICAL
                 setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-                addView(TextView(act).apply { text = every?.let { casa.cassidy.boldly.kit.Every.says(act, name, it.optString("every")) } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
+                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             // Yours: the code, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
@@ -261,7 +261,7 @@ class AbilityUi(private val act: HomeActivity) {
             }, LinearLayout.LayoutParams(act.dp(42f).toInt(), act.dp(42f).toInt()))
             if (every != null) addView(android.widget.Switch(act).apply {
                 isChecked = every.optBoolean("on"); contentDescription = "Starts by itself"
-                setOnCheckedChangeListener { _, on -> casa.cassidy.boldly.kit.Every.setOn(act, name, on); timedCache = null; act.notice(if (on) "“${o.optString("title")}” starts by itself again" else "“${o.optString("title")}” won't start by itself", null) }
+                setOnCheckedChangeListener { _, on -> Starts.setOn(act, name, on); timedCache = null; act.notice(if (on) "“${o.optString("title")}” starts by itself again" else "“${o.optString("title")}” won't start by itself", null) }
             }) else addView(TextView(act).apply {
                 text = if (o.optString("tier") == "read") "reads" else "acts"
                 textSize = 12f; setTextColor(if (o.optString("tier") == "read") look.soft else look.accent)
@@ -277,7 +277,7 @@ class AbilityUi(private val act: HomeActivity) {
     }
 
     private var timedCache: Map<String, JSONObject>? = null
-    fun timed(fresh: Boolean = false): Map<String, JSONObject> = timedCache.takeUnless { fresh } ?: runCatching { casa.cassidy.boldly.kit.Every.list(act).let { a -> (0 until a.length()).associate { a.getJSONObject(it).let { o -> o.optString("name") to o } } } }.getOrDefault(emptyMap()).also { timedCache = it }
+    fun timed(fresh: Boolean = false): Map<String, JSONObject> = timedCache.takeUnless { fresh } ?: runCatching { Starts.list(act).let { a -> (0 until a.length()).associate { a.getJSONObject(it).let { o -> o.optString("name") to o } } } }.getOrDefault(emptyMap()).also { timedCache = it }
 
     private fun hold(name: String, routine: Boolean, v: View) {
         val loc = IntArray(2).also { v.getLocationOnScreen(it) }
@@ -287,7 +287,7 @@ class AbilityUi(private val act: HomeActivity) {
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
             if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit)) { act.arrange.closeFolder(); edit(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
-            if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), casa.cassidy.boldly.kit.Every.says(act, name, e.optString("every"))) { casa.cassidy.boldly.kit.Every.setOn(act, name, !on); timedCache = null }) }
+            if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })
             engine.offers.offerOf(name.substringBefore('.'))?.let { o -> add(MenuItem("Turn off ${o.label}", act.menu.mark(R.drawable.g_remove), "All of its capabilities") { engine.offers.turnOff(o); engine.refreshOffers(); act.arrange.closeFolder() }) }
@@ -404,7 +404,7 @@ class AbilityUi(private val act: HomeActivity) {
     // One of yours, opened again to change it; saving keeps its file.
     fun edit(name: String) {
         val r = engine.routine(name) ?: return
-        composer.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name)
+        composer.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name, r.optJSONObject("start"))
     }
 
     fun compose(steps: JSONArray, title: String, first: String? = null) {

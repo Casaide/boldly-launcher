@@ -43,6 +43,15 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
     private val answers = IdentityHashMap<JSONObject, Pair<String, String>>()
     private var tried: List<Tried> = emptyList()
     private var trying = false
+    // How it starts by itself ({at}, {every}, {when}), or null when you start
+    // it; for a "when", only: the "Only if" on the event's reading, and
+    // sample: a reading to pretend with.
+    private var start: JSONObject? = null
+    private var only: JSONObject? = null
+    private var sample = JSONObject()
+    private var pretended = ""
+    private val picker by lazy { StartPicker(act, ui) }
+    private lateinit var keepButton: TextView
 
     // One line of what Try found: "Found" with the answer drawn as it is.
     private class Tried(val head: String, val text: String, val call: String = "", val value: Any? = null)
@@ -58,10 +67,18 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun dp(v: Float) = act.dp(v)
     private fun px(v: Float) = act.dp(v).toInt()
 
-    fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null) {
+    fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
         steps = JSONArray(from.toString())
         title = named
         editing = file
+        start = starts?.takeIf { it.length() > 0 }?.let { JSONObject(it.toString()) }
+        only = null; sample = JSONObject(); pretended = ""
+        // A "when" whose steps are one if on the event's reading: that if is its "Only if".
+        val as_ = start?.optJSONObject("when")?.optString("as")?.ifEmpty { "event" }
+        val one = steps.optJSONObject(0)
+        if (as_ != null && steps.length() == 1 && one != null && !one.has("else") && one.optJSONObject("if")?.optString("value")?.startsWith("\$$as_.") == true) {
+            only = one.getJSONObject("if"); steps = one.optJSONArray("then") ?: JSONArray()
+        }
         answers.clear(); tried = emptyList()
         build()
         act.arrange.openSheet(root)
@@ -137,7 +154,7 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
         addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(button("Try it", false) { tryIt() }, LinearLayout.LayoutParams(0, px(48f), 1f).apply { marginEnd = px(10f) })
-            addView(button("Keep it", true) { keep() }, LinearLayout.LayoutParams(0, px(48f), 1.4f))
+            addView(button("Keep it", true) { keep() }.also { b -> keepButton = (0 until b.childCount).map(b::getChildAt).filterIsInstance<TextView>().last() }, LinearLayout.LayoutParams(0, px(48f), 1.4f))
         })
     }
 
@@ -146,7 +163,10 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
 
     private fun refresh() {
         flow.removeAllViews()
-        if (codeOn) flow.addView(act.code.view(Syntax.lines(RoutineText.line(act.engine.syntax, JSONObject().put("title", name.text.toString().ifEmpty { "Mine" }).put("steps", steps))), routine = true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(14f) })
+        if (codeOn) flow.addView(act.code.view(Syntax.lines(RoutineText.line(act.engine.syntax, JSONObject().put("title", name.text.toString().ifEmpty { "Mine" }).apply { start?.let { put("start", it) } }.put("steps", routineSteps()))), routine = true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(14f) })
+        flow.addView(startCard(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(14f) })
+        if (start != null) only?.let { flow.addView(onlyCard(it), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(14f) }) }
+        keepButton.text = if (start != null && editing == null) "Turn it on" else "Keep it"
         steps.objects().forEachIndexed { i, s -> flow.addView(stepCard(s, i), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(14f) }) }
         below.removeAllViews()
         below.addView(button(if (steps.length() == 0) "Add the first step" else "Add a step", false, plus = true) { pick(top = true) { add(it) } },
@@ -162,6 +182,97 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
             ready.forEach { below.addView(example(it)) }
         }
         showTried()
+    }
+
+    // ---- How it starts ------------------------------------------------------
+
+    // The steps as saved: inside the "Only if" when there is one.
+    private fun routineSteps(): JSONArray = only?.let { JSONArray().put(JSONObject().put("if", it).put("then", steps)) } ?: steps
+
+    private fun startWords(): String = When.of(JSONObject().put("start", start))?.let { s ->
+        if (s.kind == "when") Events.of(s.event)?.title ?: s.event else When.words(s, Starts::eventTitle).replaceFirstChar { it.uppercase() }
+    } ?: ""
+
+    // "STARTS BY ITSELF WHEN" with what starts it and Change; or, for one you
+    // start yourself, a quiet line offering to make it start by itself.
+    private fun startCard(): View = LinearLayout(act).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(px(14f), px(12f), px(10f), px(12f))
+        val s = When.of(JSONObject().put("start", start))
+        if (s == null) {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(6f), px(2f), px(6f), px(2f))
+            addView(text("Starts when you tap it", 14f, look.soft), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text("Make it start by itself", 14f, look.accent, bold = true).apply { setPadding(px(10f), px(10f), px(4f), px(10f)) })
+            setOnClickListener { chooseStart() }
+            return@apply
+        }
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Wash.blend(card, look.accent, 0.12f), card, Wash.blend(card, Wash.colours(act.setup).last(), 0.1f))).apply {
+            cornerRadius = dp(22f); setStroke(px(1f), Wash.alpha(look.ink, 0.08f))
+        }
+        elevation = dp(5f)
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(if (s.kind == "when") "STARTS BY ITSELF WHEN" else "STARTS BY ITSELF", 11f, look.accent, bold = true).apply { letterSpacing = 0.14f }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text("Change", 13f, look.accent, bold = true).apply { setPadding(px(10f), px(6f), px(4f), px(6f)); setOnClickListener { chooseStart() } })
+        })
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, px(8f), 0, 0)
+            val glyph = if (s.kind == "when") Events.of(s.event)?.glyph ?: "routine" else "clock"
+            addView(ui.icon(glyph, false, 44f, look.accent))
+            addView(LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(px(12f), 0, 0, 0)
+                addView(text(startWords(), 16f, look.ink, bold = true))
+                if (s.kind == "when") addView(LinearLayout(act).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, px(4f), 0, 0)
+                    addView(text("gives", 12f, look.soft)); addView(chip(s.as_))
+                })
+            })
+        })
+        setOnClickListener { chooseStart() }
+    }
+
+    // The event's "Only if", as a condition card: "If device.name is Car".
+    private fun onlyCard(c: JSONObject): View = shell(true).apply {
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(act).apply {
+                setImageDrawable(act.getDrawable(R.drawable.g_if)?.mutate()?.apply { setTint(look.accent) })
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(chipBack) }
+                val p = px(11f); setPadding(p, p, p, p)
+            }, LinearLayout.LayoutParams(px(44f), px(44f)))
+            addView(LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(px(12f), 0, px(6f), 0)
+                addView(text("Only if", 16f, look.ink, bold = true))
+                addView(LinearLayout(act).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(chip(c.optString("value").removePrefix("$")).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = 0 })
+                    addView(text("  ${opWords(c.optString("op"))} ${c.opt("than")}", 14f, look.soft))
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ImageView(act).apply {
+                setImageDrawable(act.getDrawable(R.drawable.g_remove)?.mutate()?.apply { setTint(look.soft) })
+                contentDescription = "Remove"
+                setPadding(px(10f), px(10f), px(4f), px(10f))
+                setOnClickListener { only = null; changed() }
+            }, LinearLayout.LayoutParams(px(36f), px(40f)))
+        })
+    }
+
+    private fun chooseStart() = picker.open { p ->
+        start = p.start; only = p.only; sample = p.sample
+        answers.clear(); tried = emptyList()
+        changed()
     }
 
     // ---- Step cards --------------------------------------------------------
@@ -482,10 +593,15 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun tryIt() {
         if (steps.length() == 0) { act.notice("Add a step first", null); return }
         trying = true; tried = emptyList(); showTried()
+        // One that starts on an event: pretend it happened, with a sample reading.
+        val ev = start?.optJSONObject("when")
+        val args = if (ev != null) JSONObject().put(ev.optString("as").ifEmpty { "event" }, sample) else JSONObject()
+        pretended = ev?.let { Events.of(it.optString("event"))?.said?.invoke(sample) }.orEmpty()
+        val run = if (ev != null) routineSteps() else steps
         work.execute {
             val found = IdentityHashMap<JSONObject, Pair<String, String>>()
             val lines = ArrayList<Tried>()
-            val r = engine.trySteps(steps) { s, kind, v ->
+            val r = engine.trySteps(run, args) { s, kind, v ->
                 when (kind) {
                     "did" -> {
                         val vb = engine.verb(s.optString("call"))
@@ -509,7 +625,8 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
         triedCard.removeAllViews()
         if (tried.isEmpty() && !trying) { triedCard.visibility = View.GONE; return }
         triedCard.visibility = View.VISIBLE
-        triedCard.addView(text(if (trying) "TRYING" else "TRIED JUST NOW", 11f, look.accent, bold = true).apply { letterSpacing = 0.14f })
+        triedCard.addView(text(if (trying) "TRYING" else if (pretended.isNotEmpty()) "PRETEND IT HAPPENED · NOTHING IS CHANGED" else "TRIED JUST NOW", 11f, look.accent, bold = true).apply { letterSpacing = 0.14f })
+        if (pretended.isNotEmpty() && !trying) triedCard.addView(text("$pretended…", 14f, look.ink, bold = true).apply { setPadding(0, px(4f), 0, 0) })
         if (trying) triedCard.addView(casa.cassidy.boldly.kit.ResultView(act, look, Wash.colours(act.setup)).apply { loading() })
         tried.take(5).forEach { l ->
             triedCard.addView(TextView(act).apply {
@@ -529,13 +646,41 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
         if (steps.length() == 0) { act.notice("Add a step first", null); return }
         val t = name.text.toString().trim().ifEmpty { steps.objects().firstOrNull()?.optString("title")?.ifEmpty { null } ?: "Mine" }
         val where = place
+        val st = start
+        val saved = routineSteps()
+        if (st != null && (editing == null || engine.needs(JSONObject().put("steps", saved)).any { !it.risky })) { turnOn(t, st, saved, where, editing); return }
         work.execute {
             val was = editing
-            val made = engine.save(t, steps, was)
+            val made = engine.save(t, saved, was, st)
             act.main.post {
                 act.arrange.closeFolder()
                 if (was != null) { act.reload(); act.notice("“$t” saved", null) }
                 else if (where == 1) ui.place(made) else { act.addToMenu(made, t); act.notice("“$t” is in your hold menu", "Put on home" to { ui.place(made) }) }
+            }
+        }
+    }
+
+    // Turning on one that starts by itself: says once what it will do
+    // without asking, then keeps it and allows those (never anything that
+    // reaches other people: that still waits for a tap each time).
+    private fun turnOn(t: String, st: JSONObject, saved: JSONArray, where: Int, over: String?) {
+        val r = JSONObject().put("title", t).put("start", st).put("steps", saved)
+        val acts = engine.needs(r)
+        val risky = acts.filter { it.risky }
+        val lines = acts.filter { !it.risky }.joinToString("\n") { "• ${it.title}" }
+        val note = (if (lines.isNotEmpty()) "Each time, ${startWords().replaceFirstChar { it.lowercase() }.let { w -> if (st.has("when")) "when ${w}" else w }}, it will do this without asking:\n$lines\n\n" else "")
+            .plus(if (risky.isNotEmpty()) "${risky.joinToString(", ") { it.title }} reaches other people, so it waits for your tap each time.\n\n" else "")
+            .plus("Turn it off any time, from its card on home or Capabilities.")
+        act.ask.confirm("Turn on “$t”?", note, "Turn it on") {
+            work.execute {
+                engine.allowAlways(r)
+                val made = engine.save(t, saved, over, st)
+                Starts.setOn(act, made, true)
+                act.main.post {
+                    act.arrange.closeFolder()
+                    if (over != null) { act.reload(); act.notice("“$t” saved and on", null) }
+                    else if (where == 1) ui.place(made) else { act.addToMenu(made, t); act.notice("“$t” is on. It starts by itself", "Put on home" to { ui.place(made) }) }
+                }
             }
         }
     }

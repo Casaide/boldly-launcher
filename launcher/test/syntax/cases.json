@@ -1,5 +1,5 @@
 {
- "about": "Made by Subroutine's syntax package (github.com/casaide/subroutine 6aeb163 (main)) with boldly/test/syntax/gen. Boldly's Syntax.kt must give the same.",
+ "about": "Made by Subroutine's syntax package (github.com/casaide/subroutine 549f612 (time-at, PR 18)) with boldly/test/syntax/gen. Boldly's Syntax.kt must give the same.",
  "highlight": [
   {
    "line": "title \"Tidy\" › takes over › full = my.nearly-full over: $over › flow.each $full as disk { volume.clean id: $disk.id n: 2 }",
@@ -811,6 +811,57 @@
   {
    "text": "when sensors.light as",
    "error": "as takes what the event's reading is called: when sensors.light as reading"
+  },
+  {
+   "text": "title \"Morning\" › time.at 7:30 weekdays › battery.get",
+   "draft": {
+    "title": "Morning",
+    "at": "7:30",
+    "days": "weekdays",
+    "steps": [
+     {
+      "call": "battery.get"
+     }
+    ]
+   },
+   "again": "title \"Morning\" › time.at 7:30 weekdays › battery.get"
+  },
+  {
+   "text": "time.at 22:05 › torch.on",
+   "draft": {
+    "at": "22:05",
+    "steps": [
+     {
+      "call": "torch.on"
+     }
+    ]
+   },
+   "again": "time.at 22:05 › torch.on"
+  },
+  {
+   "text": "time.at 6:00 sat sun › torch.on",
+   "draft": {
+    "at": "6:00",
+    "days": "sat,sun",
+    "steps": [
+     {
+      "call": "torch.on"
+     }
+    ]
+   },
+   "again": "time.at 6:00 sat sun › torch.on"
+  },
+  {
+   "text": "time.at 25:00 › torch.on",
+   "error": "time.at takes a time of day, e.g. 7:30"
+  },
+  {
+   "text": "time.at",
+   "error": "time.at takes a time of day, e.g. 7:30"
+  },
+  {
+   "text": "time.at 7:30 weekdays sat › torch.on",
+   "error": "time.at takes weekdays, weekends, or day names: time.at 9:00 sat sun"
   }
  ],
  "print": [
