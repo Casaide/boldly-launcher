@@ -27,7 +27,7 @@ import java.util.Locale
 class MediaWatch : NotificationListenerService() {
     override fun onListenerConnected() { running = this; Inbox.poke(); runCatching { Inbox.record(this, activeNotifications.orEmpty().toList()) } }
     override fun onListenerDisconnected() { if (running === this) running = null; Inbox.poke() }
-    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) { Inbox.poke(); if (sbn != null) Inbox.record(this, listOf(sbn)) }
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) { Inbox.poke(); if (sbn != null) { Inbox.record(this, listOf(sbn)); Inbox.announce(this, sbn) } }
     override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) = Inbox.poke()
 
     companion object {
