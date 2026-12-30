@@ -377,7 +377,7 @@ class CatchupPanel(private val act: HomeActivity) {
         head.text = if (d.has("people")) sentence(d) else "Catch up"
         list.removeAllViews()
         brief?.let { list.addView(briefCard(it), gap()) }
-        people.forEach { list.addView(person(it), gap()) }
+        people.forEach { p -> list.addView(swipeable(person(p)) { w -> clear(w, p, keysOf(p)) }, gap()) }
         d.optJSONObject("wait")?.let { w -> if (waitCount(d) > 0 || w.getJSONObject("codes").getJSONArray("fresh").length() > 0) list.addView(waiting(w), gap()) }
         if (people.isEmpty() && waitCount(d) == 0) list.addView(text("Nothing waiting. Enjoy the quiet.", 15f, look.soft).apply { setPadding(px(10f), px(6f), 0, px(10f)) })
         val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(px(4f), 0, px(4f), 0) }
@@ -598,8 +598,25 @@ class CatchupPanel(private val act: HomeActivity) {
 
     // ---- what can wait ----
 
+    // Swiped sideways: put away like Clear, with the same short Undo.
+    private fun swipeable(v: View, gone: (View) -> Unit): SwipeAway {
+        lateinit var s: SwipeAway
+        s = SwipeAway(act) { gone(s) }
+        s.addView(v, FrameLayout.LayoutParams(-1, -2))
+        return s
+    }
+
+    private fun waitKeys(w: JSONObject): List<String> = buildList {
+        listOf("groups", "apps").forEach { k -> val a = w.getJSONArray(k); for (i in 0 until a.length()) addAll(keysOf(a.getJSONObject(i))) }
+        val m = w.getJSONObject("mail").getJSONArray("keys"); for (i in 0 until m.length()) add(m.optString(i))
+        val f = w.getJSONObject("codes").getJSONArray("fresh"); for (i in 0 until f.length()) add(f.getJSONObject(i).optString("key"))
+    }
+
+    // What can wait, as one card: swiped away it all goes; opened, each
+    // item swipes away on its own.
     private fun waiting(w: JSONObject): View {
         val c = card(soft = true)
+        val whole = swipeable(c) { v -> clear(v, JSONObject().put("who", "what can wait"), waitKeys(w), "Cleared what can wait") }
         val title = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
         title.addView(text("CAN WAIT", 12f, look.soft).apply { letterSpacing = 0.08f }, LinearLayout.LayoutParams(0, -2, 1f))
         val more = text("Tap to see", 13f, look.soft)
@@ -630,6 +647,7 @@ class CatchupPanel(private val act: HomeActivity) {
         c.setOnClickListener {
             if (more.tag == "open") return@setOnClickListener
             more.tag = "open"; more.text = ""
+            whole.on = false
             rows.removeAllViews()
             fun item(name: String, sub: String, open: String?, keys: List<String>, pkg: String? = null) {
                 val row = column(0, px(6f))
@@ -639,7 +657,7 @@ class CatchupPanel(private val act: HomeActivity) {
                 a.addView(action("Clear", look.soft) { clear(row, JSONObject().put("pkg", "wait").put("who", name + sub), keys) })
                 if (pkg != null) a.addView(action("Hide $name", look.soft) { hideApp(pkg, name) })
                 row.addView(a)
-                rows.addView(row)
+                rows.addView(swipeable(row) { v -> clear(v, JSONObject().put("pkg", "wait").put("who", name + sub), keys, "Cleared $name") })
             }
             for (i in 0 until need.length()) need.getJSONObject(i).let { m -> item("Email", "${m.optString("from")}: ${m.optString("subject")}", m.optString("key"), listOf(m.optString("key"))) }
             if (mailKeys.length() > need.length()) item("Email", "Receipts and the rest", null, (0 until mailKeys.length()).map { mailKeys.optString(it) } - (0 until need.length()).map { need.getJSONObject(it).optString("key") }.toSet())
@@ -648,7 +666,7 @@ class CatchupPanel(private val act: HomeActivity) {
             if (groups.length() > 0) rows.addView(action(if (names.isEmpty()) "Bring up groups that name you" else "Names you go by: ${names.joinToString(", ")}", look.accent) { namesSheet() }.apply { setPadding(0, px(10f), 0, px(4f)) })
             for (i in 0 until fresh.length()) fresh.getJSONObject(i).let { f -> item("Code", f.optString("app"), f.optString("key"), listOf(f.optString("key"))) }
         }
-        return c
+        return whole
     }
 
     private fun summary(name: String, sub: String) = TextView(act).apply {
@@ -679,13 +697,13 @@ class CatchupPanel(private val act: HomeActivity) {
     }
 
     // Gone from the list now, from the phone in a few seconds unless Undo.
-    private fun clear(view: View, p: JSONObject, keys: List<String>) {
+    private fun clear(view: View, p: JSONObject, keys: List<String>, said: String = "Cleared ${p.optString("who").split(" ").first().take(24)}") {
         hide(keys)
         redo()
         if (root != null) head.text = sentence(data)
         view.animate().translationX(view.width.toFloat()).alpha(0f).setDuration(180).withEndAction { (view.parent as? LinearLayout)?.removeView(view) }.start()
         var undone = false
-        act.notice("Cleared ${p.optString("who").split(" ").first().take(24)}", "Undo" to { undone = true; unhide(keys); redo(fillPanel = true) })
+        act.notice(said, "Undo" to { undone = true; unhide(keys); redo(fillPanel = true) })
         send(keys) { !undone }
     }
 
