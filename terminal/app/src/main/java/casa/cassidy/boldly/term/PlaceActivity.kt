@@ -20,7 +20,8 @@ import android.widget.Toast
 /**
  * Add a computer: a Mac or Linux. Tailscale is the easy way: its name and your
  * user are all it takes (Linux signs in through Tailscale SSH with no keys; a
- * Mac gets one line that turns on Remote Login and lets the phone's key in).
+ * Mac does the same once it runs Tailscale's open source version; keeping the
+ * Mac app, it gets one line that turns on Remote Login for the phone's key only).
  * Off the tailnet it's plain SSH, and the first key is checked by hand.
  */
 class PlaceActivity : Activity() {
@@ -36,6 +37,8 @@ class PlaceActivity : Activity() {
     private var seen = ""
     private var existingId: String? = null
     private var useKey = false
+    /** On a Mac: Tailscale SSH through its open source version, or keep the Mac app and use the phone's key. */
+    private var macApp = false
     private val forClaude get() = intent.getStringExtra("for") == "claude"
     private lateinit var others: LinearLayout
 
@@ -171,17 +174,8 @@ class PlaceActivity : Activity() {
             addView(says("Have it on the phone and the ${if (kind == "mac") "Mac" else "computer"}, signed in to the same account. Then its name works anywhere, at home or out."))
             if (!on) addView(pill(look, if (Tail.installed(context)) "Turn on Tailscale" else "Get Tailscale", look.accent, bold = true).apply { setOnClickListener { Tail.open(context) } }, LinearLayout.LayoutParams(-1, dpi(46f)))
         })
-        if (kind == "mac") {
-            val line = "sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null; $keyLine && echo 'Done: this Mac lets your phone in'"
-            steps.addView(card {
-                addView(caps(look, "2 · LET THIS PHONE IN"))
-                addView(says("Paste this once in Terminal on the Mac. It asks for your Mac password."))
-                addView(code(line))
-                addView(copyRow(line), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(10f) })
-                addView(caps(look, "WHAT IT DOES").apply { setPadding(0, dpi(14f), 0, 0) })
-                addView(label(look, "Turns on Remote Login, the Mac's own way in.\nAdds this phone's key to the Mac, once: running it again changes nothing.\nThe secret half of the key never leaves this phone.\n\nIf Remote Login stays off, turn it on in System Settings, General, Sharing. (Tailscale's own sign-in needs its open source version on a Mac, so the Mac's way in is simpler.)", 14f, 400, look.muted).apply { setPadding(0, dpi(6f), 0, 0) })
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(12f) })
-        } else {
+        if (kind == "mac") macSteps(keyLine)
+        else {
             val line = if (useKey) keyLine else "sudo tailscale set --ssh"
             steps.addView(card {
                 addView(caps(look, if (useKey) "2 · LET THIS PHONE IN" else "2 · TURN ON TAILSCALE SSH"))
@@ -192,6 +186,50 @@ class PlaceActivity : Activity() {
                     setPadding(0, dpi(14f), 0, dpi(4f)); setOnClickListener { useKey = !useKey; steps(1) }
                 })
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(12f) })
+        }
+    }
+
+    private fun step(title: String, fill: LinearLayout.() -> Unit) =
+        steps.addView(card { addView(caps(look, title)); fill() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(12f) })
+
+    private fun note(t: String) = label(look, t, 14f, 400, look.muted).apply { setPadding(0, dpi(8f), 0, 0) }
+
+    private fun line(l: String): List<View> = listOf(code(l), copyRow(l).apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(10f) } })
+
+    /**
+     * A Mac. First choice: Tailscale SSH, which on a Mac needs Tailscale's open
+     * source version in place of the Mac app; then SSH answers only on your
+     * tailnet and there are no keys to look after. Keeping the Mac app: Remote
+     * Login with this phone's key, and password sign-in off.
+     */
+    private fun macSteps(keyLine: String) {
+        steps.addView(track(look, listOf("Tailscale SSH", "Keep the Mac app"), if (macApp) 1 else 0) { macApp = it == 1; steps(0) },
+            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(12f) })
+        if (!macApp) {
+            step("2 · SWITCH TO TAILSCALE'S OPEN SOURCE VERSION") {
+                addView(says("Only this version lets your phone in through Tailscale on a Mac. First quit Tailscale from the menu bar and move the app to the Trash: Tailscale says to run one version at a time. Then paste this in Terminal on the Mac."))
+                line("brew install --formula tailscale && sudo brew services start tailscale && sudo tailscale up --ssh").forEach { addView(it) }
+                addView(note("It needs Homebrew (brew.sh) and asks for your Mac password. Open the link it prints and sign in to the same account as this phone. The Mac joins as a new device, so you can remove its old entry in Tailscale's admin console.\n\nThis version has no menu bar icon and doesn't update itself: brew upgrade tailscale updates it."))
+            }
+            step("3 · NAMES ON THE MAC (IF YOU WANT THEM)") {
+                addView(says("Your phone already finds the Mac. This is only for the Mac to reach your other computers by name, which this version doesn't set up by itself."))
+                line("sudo networksetup -setdnsservers Wi-Fi 100.100.100.100").forEach { addView(it) }
+                addView(note("While Tailscale is off, the Mac can't look up any names. To undo it: sudo networksetup -setdnsservers Wi-Fi empty"))
+            }
+            step("4 · ASK BEFORE LETTING THE PHONE IN") {
+                addView(says("With check mode, Tailscale asks you to sign in again before it lets this phone in, every 12 hours. Then another app on the phone can't get in on its own. Terminal shows the sign-in as a button when it's needed."))
+                addView(note("Tailscale's own rule has check mode on. If you've changed your rules, open Tailscale's admin console, Access controls, and find \"ssh\": \"action\": \"check\" asks first, \"accept\" doesn't."))
+            }
+            return
+        }
+        val conf = "/etc/ssh/sshd_config.d/000-boldly-keys-only.conf"
+        val l = "sudo launchctl load -w /System/Library/LaunchDaemons/ssh.plist 2>/dev/null; $keyLine && printf 'PasswordAuthentication no\\nKbdInteractiveAuthentication no\\n' | sudo tee $conf >/dev/null && echo 'Done: this Mac lets your phone in, with keys only'"
+        step("2 · LET THIS PHONE IN") {
+            addView(says("Paste this once in Terminal on the Mac. It asks for your Mac password."))
+            addView(note("It also turns off password sign-in over SSH for everyone on this Mac: after it, only keys get in. To undo that: sudo rm $conf"))
+            line(l).forEach { addView(it) }
+            addView(caps(look, "WHAT IT DOES").apply { setPadding(0, dpi(14f), 0, 0) })
+            addView(note("Turns on Remote Login, the Mac's own way in.\nAdds this phone's key to the Mac, once: running it again changes nothing.\nTurns off password sign-in, so only keys get in.\nThe secret half of the key never leaves this phone.\n\nIf Remote Login stays off, turn it on in System Settings, General, Sharing."))
         }
     }
 
