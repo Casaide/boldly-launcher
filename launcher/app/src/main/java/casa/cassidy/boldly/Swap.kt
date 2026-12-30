@@ -248,6 +248,7 @@ is applied.
             x.has("app") -> store.resolve(x.optString("app"))?.label ?: x.optString("app")
             x.has("do") -> DOES[x.optString("do")] ?: x.optString("do")
             x.has("files") -> "folder link ${x.optString("files")}"
+            x.has("view") -> "app “${x.optString("view")}”"
             else -> "an item"
         }
         else -> x.toString()

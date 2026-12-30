@@ -301,6 +301,9 @@ class HomeActivity : Activity() {
             setup.items.filterIsInstance<org.json.JSONObject>().filter { it.has("widget") && widgets.spec(it.optString("widget")) == null }
                 .forEach { add("widgets/${it.optString("widget")}.json is missing or isn't valid JSON.") }
             setup.items.filterIsInstance<String>().filter { store.apps.isNotEmpty() && store.resolve(it) == null }.forEach { add("$it isn't on the phone.") }
+            (folder.menu().optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>()
+                .filter { it.has("view") && menuView(it.optString("view")) == null }
+                .forEach { add("menu.cue: there's no app called ${it.optString("view")} in apps/, so it isn't in the hold menu.") }
             addAll(arrange.skipped.values)
             if (safe) add("Boldly closed unexpectedly twice right after opening, so it opened plain (no home items). " +
                 (runCatching { java.io.File(filesDir, "crash.txt").readText().lines().take(6).joinToString(" | ") }.getOrNull() ?: ""))
@@ -728,6 +731,14 @@ class HomeActivity : Activity() {
     }
     private val PICK = 31
 
+    // A menu item's {"view": name}: its title and icon, or null when apps/<name>/ isn't there.
+    private fun menuView(name: String): Pair<String, android.graphics.drawable.Drawable?>? {
+        if (name.isEmpty()) return null
+        store.made(name)?.let { a -> return a.label to icons[a]?.let { menu.small(it) } }
+        val meta = casa.cassidy.boldly.kit.AppView.list(this).firstOrNull { it.optString("name") == name } ?: return null
+        return meta.optString("title", name) to menu.ring(Glyphs.of(meta.optString("glyph", "routine")))
+    }
+
     // Hold on empty home: menu.json's items under the finger. Apps and
     // Open a file as tiles first, then rows, then Share my setup and Edit
     // this menu. Testing tools only with "dev": true.
@@ -745,6 +756,12 @@ class HomeActivity : Activity() {
                     if (tiles.size < 4) tiles += MenuItem(label ?: role ?: app.label, icons[app]?.let { menu.small(it) }) { launch(app, r) }
                 }
                 o.has("link") -> rows += Part.Row(MenuItem(label ?: o.optString("link"), menu.mark(R.drawable.g_link)) { openLink(o.optString("link")) })
+                // An app made of files (apps/<name>/), as a tile like an installed app.
+                o.has("view") -> menuView(o.optString("view"))?.let { (title, icon) ->
+                    val v = o.optString("view")
+                    val item = MenuItem(label ?: title, icon) { casa.cassidy.boldly.kit.AppView.open(this, v) }
+                    if (tiles.size < 4) tiles += item else rows += Part.Row(item)
+                }
                 o.has("run") -> {
                     val n = o.optString("run")
                     val g = engine.verb(n)?.glyph ?: engine.routine(n)?.let(engine::glyphOf)
