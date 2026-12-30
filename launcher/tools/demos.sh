@@ -1,0 +1,202 @@
+#!/bin/sh
+# Screen recordings of Boldly for the README, on a running emulator. Each
+# scene is one MP4 in $1; tools/gif.sh turns them into the README's GIFs.
+#
+#   sh launcher/tools/demos.sh demos-out boldly.apk [extra-apks-dir]
+# Run by .github/workflows/demos.yml on a push to demos/<anything>.
+# The scene files (home.cue versions, the agent's answer) are in tools/demos/.
+set -x
+
+out=$1
+apk=$2
+extra=$3
+app=casa.cassidy.boldly
+here=$(dirname "$0")/demos
+mkdir -p "$out"
+
+for _ in $(seq 10); do adb root > /dev/null 2>&1 && break; sleep 3; done
+for _ in $(seq 30); do
+  [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = 0 ] && break
+  sleep 1
+done
+adb install -r "$apk"
+if [ -n "$extra" ]; then
+  find "$extra" -name '*.apk' | while read -r f; do adb install -r "$f" || true; done
+fi
+adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
+adb shell cmd package set-home-activity $app/.HomeActivity
+adb shell cmd uimode night no
+adb shell wm density 420
+# Motion on: the GIFs should move the way the phone does.
+adb shell settings put global window_animation_scale 1
+adb shell settings put global transition_animation_scale 1
+adb shell settings put global animator_duration_scale 1
+keep="casa.cassidy.boldly org.mozilla.firefox $(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | tr '\n' ' ') com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui"
+for pkg in $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep / | cut -d/ -f1 | sort -u); do
+  case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
+done
+adb shell settings put global auto_time 0
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 82 -e plugged false > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
+adb shell dumpsys battery set level 82
+adb shell dumpsys battery unplug
+adb shell date 123009412026.00 > /dev/null
+
+uid=$(adb shell stat -c %u "/data/data/$app" | tr -d '\r')
+folder=/sdcard/Android/data/$app/files/boldly
+
+home() {
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $app/.HomeActivity > /dev/null
+  sleep "${1:-8}"
+}
+
+# put <scene file> <path in the Boldly folder>: what an agent or editor does.
+put() {
+  adb push "$here/$1" /data/local/tmp/put > /dev/null
+  adb shell "mkdir -p \$(dirname $folder/$2); cat /data/local/tmp/put > $folder/$2"
+}
+
+shot() {
+  adb exec-out screencap -p > "$out/$1.png"
+}
+
+# The middle of what says <words> (or starts with them), from uiautomator.
+at() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+' "$1"
+}
+
+press() {
+  where=$(at "$1")
+  [ -n "$where" ] || { echo "nothing says $1"; return 0; }
+  adb shell input tap $where
+  sleep "${2:-3}"
+}
+
+hold_on() {
+  where=$(at "$1")
+  [ -n "$where" ] || { echo "nothing says $1"; return 0; }
+  adb shell input swipe $where $where 900
+  sleep 3
+}
+
+ready() {
+  for _ in $(seq 30); do
+    [ -n "$(at Wednesday)" ] && break
+    sleep 2
+  done
+  sleep 20
+}
+
+# rec <name> ... stop: one MP4 per scene (screenrecord stops at 3 minutes).
+rec() {
+  adb shell rm -f /sdcard/rec.mp4
+  adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4 &
+  recpid=$!
+  recname=$1
+  sleep 2
+}
+stop() {
+  sleep 1
+  adb shell pkill -INT screenrecord || true
+  wait $recpid 2> /dev/null || true
+  sleep 3
+  adb pull /sdcard/rec.mp4 "$out/$recname.mp4" || true
+}
+
+# First start seeds the folder; the first-run question is marked as asked.
+home 15
+adb shell am force-stop $app
+adb shell mkdir -p /data/data/$app/shared_prefs
+adb shell "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"asked\" value=\"true\" /></map>' > /data/data/$app/shared_prefs/boldly-agents.xml"
+adb shell chown -R "$uid:$uid" /data/data/$app/shared_prefs
+adb shell restorecon -R /data/data/$app/shared_prefs 2> /dev/null || true
+adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"\nicons: \"ring\"/' $folder/theme.cue"
+adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
+put home-start.cue home.cue
+put battery-check.cue routines/battery-check.cue
+ekho=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | head -1)
+adb shell "cat > $folder/dock.cue" <<CUE
+apps: ["@phone", "org.mozilla.firefox", "${ekho:-@messages}", "@camera"]
+labels: true
+CUE
+adb shell rm -rf $folder/apps/scanner
+home 4
+ready
+shot 0-start
+
+# 1. Home is a folder of files: save one and home changes.
+rec 1-files
+sleep 3
+put home-edited.cue home.cue
+sleep 6
+put theme-night.cue theme.cue
+sleep 7
+press Undo 5
+stop
+shot 1-files-end
+
+# 2. An agent answers with files: Boldly checks them, Try it, Undo.
+adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
+put home-start.cue home.cue
+adb shell rm -f $folder/widgets/glance.cue $folder/routines/coin.cue
+home 6
+adb push "$here/answer.md" /data/local/tmp/answer.md > /dev/null
+rec 2-agent
+sleep 2
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 5
+shot 2-agent-review
+press 'Try it' 6
+press 'Toss a coin' 3
+press 'Allow' 2
+press 'Just this once' 2
+sleep 4
+stop
+shot 2-agent-end
+
+# 3. A routine on home: tap it, then see its code.
+put home-edited.cue home.cue
+home 6
+rec 3-routine
+sleep 2
+press 'Battery check' 3
+press 'Just this once' 4
+hold_on 'Battery check'
+press 'See the code' 6
+stop
+shot 3-routine-end
+adb shell input keyevent 4
+sleep 2
+
+# 4. An app made of files: Torch by light follows the light sensor.
+adb emu sensor set light 120 || true
+adb shell am start -W -n $app/.kit.AppActivity --es view torch > /dev/null
+sleep 5
+press 'Just this once' 3
+press 'Allow' 3
+rec 4-app
+sleep 2
+for lux in 100 80 60 40 25 15 8 4 2 4 10 30 60 90 120; do
+  adb emu sensor set light $lux || true
+  sleep 0.6
+done
+press Automatic 2
+press 'Just this once' 2
+for lux in 60 20 6 3 3 3 3 3 20 70 120 120 120; do
+  adb emu sensor set light $lux || true
+  sleep 0.7
+done
+stop
+shot 4-app-end
+echo done
