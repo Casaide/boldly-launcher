@@ -1,8 +1,8 @@
 #!/bin/sh
-# Store screenshots of Boldly on a running emulator, in the light look, with a
-# fresh folder: home with widgets, the hold menu, All apps, Make something,
-# an app made of files, and Put together. Pictures and the screen's layout
-# (uiautomator) land in $1.
+# Store screenshots of Boldly on a running emulator, on a tall phone screen,
+# light and dark: home, the hold menu, All apps, Make something, an app made
+# of files and Put together. Pictures and the screen's layout (uiautomator)
+# land in $1; tools/frame.py fits them into Play's 9:16.
 #
 #   sh launcher/tools/screens.sh out/screens boldly.apk
 # Run by .github/workflows/screens.yml on a push to screens/<anything>.
@@ -22,9 +22,16 @@ adb install -r "$apk"
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-# A phone's size and density; Play takes pictures up to 2:1.
-adb shell wm size 1080x1920
+# A modern tall phone.
+adb shell wm size 1080x2400
 adb shell wm density 420
+# Only the apps a fresh phone shows; the emulator's extras are switched off.
+keep='casa.cassidy.boldly com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.android.chrome com.google.android.apps.maps com.google.android.gm com.google.android.apps.photos com.google.android.calendar com.google.android.deskclock com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui'
+for pkg in $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep / | cut -d/ -f1 | sort -u); do
+  case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
+done
+# The phone's own clock at 9:41, like the status bar.
+adb shell settings put global auto_time 0
 # No status bar clutter: demo mode, a full battery and 9:41.
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
@@ -41,6 +48,8 @@ home() {
 }
 
 shot() {
+  adb shell date 123009412026.00 > /dev/null
+  sleep 2
   adb exec-out screencap -p > "$out/$1.png"
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml > "$out/$1.xml" 2> /dev/null || true
@@ -86,7 +95,7 @@ back() {
 }
 
 # First start seeds the folder; then the first-run question is marked as
-# asked, and the look and home are set the way the pictures want them.
+# asked, and home is set the way the pictures want it: apps, no widgets.
 home 15
 shot first-run
 adb shell am force-stop $app
@@ -100,59 +109,69 @@ clock: {show: true, hours: 24}
 date: true
 catchup: false
 items: [
-	{widget: "today", size: [4, 2]},
-	{widget: "battery", size: [2, 1]},
-	"com.android.chrome",
+	"com.google.android.gm",
 	"com.google.android.apps.maps",
+	"com.google.android.apps.photos",
+	"com.google.android.calendar",
+	{view: "torch"},
+	{view: "scanner"},
 ]
 CUE
-home 12
-shot 1-home
 
-# Hold the empty space between the date and the widgets: the hold menu.
+# Hold the empty space under the date: the hold menu.
 # Taps use the screen's own pixels, as uiautomator reports them.
 hold() {
   where=$(below Wednesday)
-  [ -n "$where" ] || where='540 600'
+  [ -n "$where" ] || where='540 700'
   adb shell input swipe $where $where 900
   sleep 4
 }
+
+# All apps: swipe up from just above the dock.
+apps() {
+  where=$(at Phone)
+  [ -n "$where" ] || where='540 2250'
+  adb shell input swipe ${where% *} $((${where#* } - 160)) ${where% *} 400 300 || true
+  sleep 6
+}
+
+# look <light|dark>: Boldly's look and the phone's together.
+look() {
+  adb shell am force-stop $app
+  adb shell cmd uimode night $([ "$1" = dark ] && echo yes || echo no)
+  adb shell "sed -i 's/^look: .*/look: \"$1\"/' $folder/theme.cue"
+  home 12
+}
+
+look light
+shot 1-light-home
 hold
-shot 2-hold-menu
+shot 2-light-hold-menu
 back
-
-# All apps, from the strip above the dock.
-where=$(at Phone)
-[ -n "$where" ] || where='540 1800'
-adb shell input swipe ${where% *} $((${where#* } - 160)) ${where% *} 300 300 || true
-sleep 5
-sleep 5
-shot 3-all-apps
+apps
+shot 3-light-all-apps
 back
-
-# Make something, from the hold menu.
 hold
 press 'Make something'
 adb shell input keyevent 111
 sleep 2
-shot 4-make-something
+shot 4-light-make-something
 back
 back
 
-# An app made of files: the torch example, once its question is answered.
+look dark
+shot 5-dark-home
+apps
+shot 6-dark-all-apps
+back
 adb shell am start -W -n $app/.kit.AppActivity --es view torch > /dev/null
 sleep 6
-shot 5a-torch
 press 'Just this once'
 sleep 4
-shot 5-torch
+shot 7-dark-torch
 back
-
-# Put together, then with two steps.
 adb shell am start -W -a casa.cassidy.boldly.PUT_TOGETHER -n $app/.HomeActivity > /dev/null
 sleep 5
-shot 6a-put-together
 press 'Torch on/off'
-shot 6b-put-together
 press "What's playing"
-shot 6-put-together
+shot 8-dark-put-together

@@ -2,7 +2,7 @@ name: Screenshots
 # Store screenshots of Boldly from an emulator (launcher/tools/screens.sh).
 # Push a branch named screens/<anything>: the run builds the Play variant of
 # the launcher (testing tools off), takes the pictures and commits them to
-# that branch under screens/out/.
+# that branch under screens/out/ (framed for Play in screens/out/play/).
 on:
   push:
     branches: ['screens/**']
@@ -39,6 +39,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: sh launcher/tools/screens.sh screens/out boldly.apk
+      - name: Fit them into Play's 9:16
+        run: |
+          python3 -m pip install --break-system-packages pillow==13.0.0 > /dev/null
+          python3 launcher/tools/frame.py screens/out screens/out/play
       - name: Commit the pictures
         run: |
           git config user.name "github-actions[bot]"
