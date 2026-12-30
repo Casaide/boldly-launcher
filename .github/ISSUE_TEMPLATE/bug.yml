@@ -1,0 +1,39 @@
+name: Something's wrong
+description: Boldly or Boldly Terminal did something it shouldn't, or didn't do something it should.
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options: [Boldly, Boldly Terminal]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot or a screen recording helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: "1. Hold empty space on home\n2. Tap …"
+  - type: textarea
+    id: files
+    attributes:
+      label: Files involved
+      description: If it's about a file in the Boldly folder, paste it (or the part that matters) and what status.json says about it. Leave out anything private.
+      render: cue
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the releases page or Obtainium, like 0.1.4.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Fairphone 6, Android 15

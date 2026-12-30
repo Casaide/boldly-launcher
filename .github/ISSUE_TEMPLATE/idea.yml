@@ -1,0 +1,17 @@
+name: An idea
+description: Something Boldly could do, a capability it could offer, or a file format it could take.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+      description: What you'd do with it matters more than how it would work.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: How it might look in a file
+      description: Optional. A sketch of the CUE or Subroutine you'd write.
+      render: cue

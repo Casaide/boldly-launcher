@@ -1,0 +1,29 @@
+name: Share something you made
+description: A home, a widget, a routine or an app made of files, for others to try.
+labels: [shared]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: What is it?
+      placeholder: A calm morning home with the weather and my first meeting
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: The files
+      description: Paste your boldly-setup.md from Share my setup, or each file under its <!-- boldly:file NAME --> line. Leave out anything private.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: A screenshot or recording
+      description: Drag it in here.
+  - type: input
+    id: agent
+    attributes:
+      label: Made with
+      description: Optional. By hand, or which agent helped.
