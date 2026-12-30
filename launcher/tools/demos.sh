@@ -39,9 +39,9 @@ adb shell settings put global auto_time 0
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
-adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 82 -e plugged false > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
-adb shell dumpsys battery set level 82
+adb shell dumpsys battery set level 100
 adb shell dumpsys battery unplug
 adb shell date 123009412026.00 > /dev/null
 
@@ -153,7 +153,7 @@ sleep 3
 put home-edited.cue home.cue
 sleep 6
 put theme-night.cue theme.cue
-sleep 14
+sleep 30
 stop
 shot 1-files-end
 
@@ -171,8 +171,7 @@ shot 2-agent-review
 press 'Try it' 6
 tile 1 3
 press 'Allow' 2
-press 'Just this once' 2
-sleep 5
+sleep 8
 stop
 shot 2-agent-end
 
