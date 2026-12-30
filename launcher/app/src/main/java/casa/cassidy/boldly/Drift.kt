@@ -115,7 +115,7 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
         val bmp = (drawable as? BitmapDrawable)?.bitmap
         if (bmp !== picture) { picture = bmp; fit() }
         val s = shader
-        if (s == null || bmp == null || !running) { super.onDraw(canvas); return }
+        if (Build.VERSION.SDK_INT < 33 || s == null || bmp == null || !running) { super.onDraw(canvas); return }
         val now = SystemClock.uptimeMillis()
         val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(0.05f)
         last = now
@@ -165,7 +165,7 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
     private fun fit() {
         val bmp = picture ?: return
         val s = shader ?: return
-        if (width == 0 || height == 0) return
+        if (Build.VERSION.SDK_INT < 33 || width == 0 || height == 0) return
         val k = maxOf(width / bmp.width.toFloat(), height / bmp.height.toFloat())
         matrix0.setScale(k, k)
         matrix0.postTranslate((width - bmp.width * k) / 2f, (height - bmp.height * k) / 2f)

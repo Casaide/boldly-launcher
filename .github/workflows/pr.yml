@@ -50,6 +50,8 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew --no-daemon -q assembleDebug -Pboldly.versionName="pr-${{ github.event.pull_request.number }}"
+          # A call newer than minSdk without a version check fails here.
+          ./gradlew --no-daemon -q :app:lintDebug || { sed -n '/NewApi/,+3p' app/build/reports/lint-results-debug.txt; exit 1; }
           mkdir -p ../out && cp app/build/outputs/apk/debug/*.apk "../out/boldly-pr-${{ github.event.pull_request.number }}.apk"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.changed.outputs.yes

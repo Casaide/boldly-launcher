@@ -32,7 +32,7 @@ class OpenActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 1)
             return
         }
-        val uri = if (intent.action == Intent.ACTION_SEND) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: intent.clipData?.getItemAt(0)?.uri else intent.data
+        val uri = if (intent.action == Intent.ACTION_SEND) (if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)) ?: intent.clipData?.getItemAt(0)?.uri else intent.data
         val text = if (uri == null) intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() else null
         load(uri, text)
     }
