@@ -133,6 +133,23 @@ hide: ["com.strava", "com.android.vending"]
   message that names one of them (whole word, `@` or not), or that its app
   says mentions or replies to you, comes up with the people instead of
   under Can wait. Empty: groups wait.
+- `quiet`: quiet times that hold things back from catch-up for a while.
+  Each rule has `from` and `until` ("22:00", "07:00"; past midnight is
+  fine), `what` ("mail", "groups", "people", "apps" or "all") or `apps`
+  (package names), and optional `days` (["mon", "tue"], the day it
+  starts). Held things show as held, with when they come, and Show now
+  brings them in. A call, a one-time code, a priority conversation or
+  someone in `starred` is never held. Android's own notifications are
+  untouched.
+- `starred`: names never held by quiet times, such as `["Mum"]`.
+
+```cue
+quiet: [
+	{what: "mail", from: "18:00", until: "09:00", days: ["mon", "tue", "wed", "thu", "fri"]},
+	{what: "groups", from: "22:00", until: "07:00"},
+]
+starred: ["Mum"]
+```
 
 Mornings (5:00 to 10:59) and evenings (18:00 to 23:59), the line under the
 clock is a short brief once a day: the first event and who wrote or called

@@ -49,6 +49,10 @@ class CatchupPanel(private val act: HomeActivity) {
     private var earlier: List<Seen> = emptyList()
     private var hideApps: Set<String> = emptySet()
     private var names: List<String> = emptyList()
+    // Held by quiet times (Quiet.kt), with when each comes back; Show now
+    // shows what's held now, for the rest of this quiet time.
+    private var held: List<Pair<Note, Long>> = emptyList()
+    private var freed = 0L
     // The morning brief or evening wrap while it's due (Brief.kt): it takes
     // the line's place until catch-up has been opened once.
     private var brief: Brief.Said? = null
@@ -117,7 +121,9 @@ class CatchupPanel(private val act: HomeActivity) {
     // Catch-up from what Boldly already holds, minus what was just cleared.
     private fun redo(fillPanel: Boolean = false) {
         val n = notes
-        val d = n?.let { Catchup.digest(it.filter { x -> x.key !in hidden && x.pkg !in hideApps }, names = names) }
+        val split = n?.let { Inbox.split(act, it.filter { x -> x.key !in hidden && x.pkg !in hideApps }, freed = freed) }
+        held = split?.held.orEmpty()
+        val d = split?.let { Catchup.digest(it.shown, names = names) }
         data = d ?: JSONObject()
         paintLine(d)
         if (fillPanel && root != null && d != null) fill()
@@ -377,6 +383,7 @@ class CatchupPanel(private val act: HomeActivity) {
         head.text = if (d.has("people")) sentence(d) else "Catch up"
         list.removeAllViews()
         brief?.let { list.addView(briefCard(it), gap()) }
+        if (held.isNotEmpty()) list.addView(heldCard(), gap())
         people.forEach { p -> list.addView(swipeable(person(p)) { w -> clear(w, p, keysOf(p)) }, gap()) }
         d.optJSONObject("wait")?.let { w -> if (waitCount(d) > 0 || w.getJSONObject("codes").getJSONArray("fresh").length() > 0) list.addView(waiting(w), gap()) }
         if (people.isEmpty() && waitCount(d) == 0) list.addView(text("Nothing waiting. Enjoy the quiet.", 15f, look.soft).apply { setPadding(px(10f), px(6f), 0, px(10f)) })
@@ -390,6 +397,17 @@ class CatchupPanel(private val act: HomeActivity) {
         val now = notes.orEmpty().filter { it.key !in hidden }.mapNotNull { History.entry(it, hideApps)?.id }.toSet()
         val past = earlier.filter { it.id !in now }
         if (past.isNotEmpty()) list.addView(earlierCard(past), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f); bottomMargin = px(10f) })
+    }
+
+    // ---- held by quiet times ----
+
+    private fun heldCard(): View = card(soft = true).apply {
+        addView(text("HELD FOR LATER", 12f, look.soft).apply { letterSpacing = 0.08f })
+        held.groupBy { it.first.app }.forEach { (app, list) ->
+            val back = list.maxOf { it.second }
+            addView(summary(app, "${list.size}, until ${hm.format(Date(back))}").apply { setPadding(0, px(6f), 0, 0) })
+        }
+        addView(action("Show now", look.accent) { freed = held.maxOf { it.second }; redo(fillPanel = true) }.apply { setPadding(0, px(10f), 0, px(2f)) })
     }
 
     // ---- the morning brief and the evening wrap ----
