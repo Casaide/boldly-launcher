@@ -22,20 +22,30 @@ import kotlin.math.sqrt
 class Icons(private val pm: PackageManager) {
     // Everything is in the bitmap; the launcher adds no border or shadow,
     // so there is only ever one edge.
-    fun circle(pkg: String, size: Int, icon: Drawable = pm.getApplicationIcon(pkg), label: CharSequence = pkg, dark: Boolean = false): Bitmap {
+    // filled (the default): a solid disc in the app's colour with its logo
+    // in white. Otherwise a pale disc, a ring and the logo in the colour.
+    fun circle(pkg: String, size: Int, icon: Drawable = pm.getApplicationIcon(pkg), label: CharSequence = pkg, dark: Boolean = false, filled: Boolean = true): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         // Dark: the colour lifted to read on night blue (Firefox stays
         // orange); logos with no colour of their own go soft white.
-        val colour = brand(flat(icon, size), light = !dark, dark = dark) ?: if (dark) NIGHT_NEUTRAL else NEUTRAL
-        val ring = if (dark) size / 38f else size / 30f
+        val ring = if (filled) 0f else if (dark) size / 38f else size / 30f
         val r = size / 2f - ring / 2
-        canvas.drawCircle(size / 2f, size / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) mix(NIGHT_FILL, colour, 0.20f) else mix(Color.WHITE, colour, 0.11f) })
-        canvas.drawCircle(size / 2f, size / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = ring
-            color = colour
-        })
+        val colour: Int
+        if (filled) {
+            // The brand's own deep colour in both looks, so white reads on it.
+            val disc = brand(flat(icon, size), light = true) ?: if (dark) FILLED_NIGHT_NEUTRAL else NEUTRAL
+            canvas.drawCircle(size / 2f, size / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = disc })
+            colour = Color.WHITE
+        } else {
+            colour = brand(flat(icon, size), light = !dark, dark = dark) ?: if (dark) NIGHT_NEUTRAL else NEUTRAL
+            canvas.drawCircle(size / 2f, size / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) mix(NIGHT_FILL, colour, 0.20f) else mix(Color.WHITE, colour, 0.11f) })
+            canvas.drawCircle(size / 2f, size / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = ring
+                color = colour
+            })
+        }
         val glyph = glyph(pkg, icon, size)
         if (glyph == null) return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
         // Sized by the logo's own visible shape, not its artwork's padding, so
@@ -350,7 +360,7 @@ class Icons(private val pm: PackageManager) {
 
     companion object {
         // Bump when the drawing changes, so cached icons are redrawn.
-        const val STYLE = 9
+        const val STYLE = 10
         // Most edge colours treated as background, for gradients.
         const val BACKGROUNDS = 12
         // Largest share of the tile a glyph may cover. A logo disc inside the
@@ -372,6 +382,8 @@ class Icons(private val pm: PackageManager) {
         val NEUTRAL = Color.parseColor("#3a4052")
         val NIGHT_NEUTRAL = Color.parseColor("#D5DBEA")
         val NIGHT_FILL = Color.parseColor("#1C2547")
+        // A filled icon for an app with no colour of its own, at night.
+        val FILLED_NIGHT_NEUTRAL = Color.parseColor("#4A5372")
         // A logo's area as a share of the circle (its square root), and the
         // most its longest side may take.
         const val WEIGHT = 0.50f
