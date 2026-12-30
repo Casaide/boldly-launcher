@@ -126,11 +126,15 @@ hold() {
   sleep 4
 }
 
-# All apps: swipe up through the empty space under the date.
+# All apps: swipe up from the strip just above the dock.
 apps() {
-  where=$(below Wednesday)
-  [ -n "$where" ] || where='540 700'
-  adb shell input swipe ${where% *} $((${where#* } + 500)) ${where% *} $((${where#* } - 200)) 300 || true
+  where=$(at 'All apps')
+  if [ -z "$where" ]; then
+    where=$(at Phone)
+    [ -n "$where" ] || where='540 2250'
+    where="${where% *} $((${where#* } - 160))"
+  fi
+  adb shell input swipe $where ${where% *} 300 300 || true
   sleep 6
 }
 
