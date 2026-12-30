@@ -39,6 +39,9 @@ sealed class Part {
     class Chips(val items: List<MenuItem>) : Part()
     // Two text links at the bottom: Share my setup, Edit this menu.
     class Footer(val left: MenuItem, val right: MenuItem) : Part()
+    // A row that opens a list under itself, in the menu (your saved codes).
+    // load is called off the main thread and hands back the list's rows.
+    class Expand(val item: MenuItem, val load: () -> List<MenuItem>) : Part()
 }
 
 // The hold menu: a card as wide as the screen allows, under the finger on
@@ -70,6 +73,19 @@ class HoldMenu(private val context: Context, var look: Look) {
         }
         val popup = PopupWindow(scroll, 0, 0, true)
         val close: (MenuItem) -> View.OnClickListener = { item -> View.OnClickListener { popup.dismiss(); item.run() } }
+        // Where the menu sits, once shown: a list opening grows it downwards
+        // only, so nothing already in it moves.
+        var at = Rect()
+        val side = context.dp(24f).toInt()
+        val w = minOf(root.width - side * 2, context.dp(420f).toInt())
+        val top = context.dp(40f).toInt()
+        fun grow() {
+            if (!popup.isShowing) return
+            box.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            val h = minOf(box.measuredHeight, root.height - top - at.top)
+            at = Rect(at.left, at.top, at.right, at.top + h)
+            popup.update(at.left, at.top, w, h)
+        }
         parts.forEach { part ->
             when (part) {
                 is Part.Tiles -> box.addView(tiles(part.items, close), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = context.dp(4f).toInt() })
@@ -86,6 +102,30 @@ class HoldMenu(private val context: Context, var look: Look) {
                     LinearLayout.LayoutParams(-1, context.dp(1f).toInt()).apply { val m = context.dp(8f).toInt(); setMargins(m, context.dp(6f).toInt(), m, context.dp(6f).toInt()) })
                 is Part.Buttons -> box.addView(buttons(part.items, close))
                 is Part.Chips -> box.addView(chips(part.items, close))
+                is Part.Expand -> {
+                    val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setPadding(context.dp(20f).toInt(), 0, 0, 0) }
+                    val head = row(part.item, null, popup, close)
+                    val arrow = TextView(context).apply { text = "›"; textSize = 22f; setTextColor(look.soft); setPadding(context.dp(8f).toInt(), 0, context.dp(6f).toInt(), context.dp(2f).toInt()) }
+                    head.addView(arrow)
+                    head.setOnClickListener {
+                        if (list.visibility == View.VISIBLE) { list.visibility = View.GONE; arrow.rotation = 0f; grow(); return@setOnClickListener }
+                        list.visibility = View.VISIBLE; arrow.rotation = 90f
+                        list.removeAllViews()
+                        list.addView(row(MenuItem("Looking…", null, null) {}, null, popup, close).apply { isClickable = false })
+                        grow()
+                        Thread {
+                            val rows = runCatching(part.load).getOrElse { listOf(MenuItem("Couldn't read it", null, it.message) {}) }
+                            list.post {
+                                list.removeAllViews()
+                                rows.forEach { r -> list.addView(row(r, null, popup, close)) }
+                                grow()
+                                // The opened list comes into view, the row that opened it at the top.
+                                scroll.post { if (head.top + list.height > scroll.scrollY + scroll.height) scroll.smoothScrollTo(0, head.top) }
+                            }
+                        }.start()
+                    }
+                    box.addView(head); box.addView(list)
+                }
                 is Part.Footer -> box.addView(LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(context.dp(8f).toInt(), context.dp(8f).toInt(), context.dp(8f).toInt(), context.dp(2f).toInt())
@@ -98,10 +138,7 @@ class HoldMenu(private val context: Context, var look: Look) {
         popup.elevation = context.dp(12f)
         popup.isClippingEnabled = true
         popup.animationStyle = android.R.style.Animation_Dialog
-        val side = context.dp(24f).toInt()
-        val w = minOf(root.width - side * 2, context.dp(420f).toInt())
         box.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
-        val top = context.dp(40f).toInt()
         val h = minOf(box.measuredHeight, root.height - top * 2)
         popup.width = w
         popup.height = h
@@ -116,6 +153,7 @@ class HoldMenu(private val context: Context, var look: Look) {
             else -> minOf(below, root.height - h - top)
         }
         popup.showAtLocation(root, Gravity.NO_GRAVITY, x, y)
+        at = Rect(x, y, x + w, y + h)
         open = popup
     }
 
@@ -257,6 +295,9 @@ class HoldMenu(private val context: Context, var look: Look) {
     // A glyph inside a circle in the accent's colours, like an app icon.
     fun ring(res: Int): Drawable = Ring(context, look, context.getDrawable(res)!!.mutate())
 
+    // A letter in a ring of its own colour, like a Tile's mark: a saved card.
+    fun letter(mark: String, hue: Int): Drawable = Letter(context, look, mark.take(2), hue)
+
     // A recent file: its app's icon, small.
     fun small(bmp: android.graphics.Bitmap?) = bmp?.let { android.graphics.drawable.BitmapDrawable(context.resources, it) }
 }
@@ -277,6 +318,25 @@ private class Ring(context: Context, private val look: Look, private val glyph: 
         val t = b.top + (b.height() - g) / 2
         glyph.setBounds(l, t, l + g, t + g)
         glyph.draw(canvas)
+    }
+
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Drawable") override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+private class Letter(context: Context, look: Look, private val mark: String, hue: Int) : Drawable() {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Wash.alpha(hue, if (look.dark) 0.22f else 0.12f) }
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = context.dp(2f); color = hue }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hue; textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val r = b.width() / 2f - edge.strokeWidth / 2
+        canvas.drawCircle(b.exactCenterX(), b.exactCenterY(), r, fill)
+        canvas.drawCircle(b.exactCenterX(), b.exactCenterY(), r, edge)
+        text.textSize = b.width() * 0.42f
+        canvas.drawText(mark, b.exactCenterX(), b.exactCenterY() - (text.descent() + text.ascent()) / 2, text)
     }
 
     override fun setAlpha(alpha: Int) {}
