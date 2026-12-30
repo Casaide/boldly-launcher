@@ -45,6 +45,9 @@ class CatchupPanel(private val act: HomeActivity) {
     private var sheet: FrameLayout? = null
     private var data = JSONObject()
     private var notes: List<Note>? = null
+    // The last three days (History.kt) and the apps hidden from catch-up.
+    private var earlier: List<Seen> = emptyList()
+    private var hideApps: Set<String> = emptySet()
     // Cleared or put off here, by key, and when: out of catch-up at once,
     // without waiting for Android. Dropped once Android has removed them;
     // one still there after 20 seconds refused, so it quietly comes back.
@@ -85,8 +88,12 @@ class CatchupPanel(private val act: HomeActivity) {
 
     fun refresh() = io.execute {
         val n = runCatching { if (Inbox.connected) Inbox.notes(act) else null }.getOrNull()
+        val hide = runCatching { Inbox.hidden(act) }.getOrDefault(emptySet())
+        val past = runCatching { Inbox.history(act).read(hide = hide) }.getOrDefault(emptyList())
         act.main.post {
             notes = n
+            hideApps = hide
+            earlier = past
             if (n != null) {
                 val now = System.currentTimeMillis()
                 val there = n.mapTo(HashSet()) { it.key }
@@ -99,7 +106,7 @@ class CatchupPanel(private val act: HomeActivity) {
     // Catch-up from what Boldly already holds, minus what was just cleared.
     private fun redo(fillPanel: Boolean = false) {
         val n = notes
-        val d = n?.let { Catchup.digest(it.filter { x -> x.key !in hidden }) }
+        val d = n?.let { Catchup.digest(it.filter { x -> x.key !in hidden && x.pkg !in hideApps }) }
         data = d ?: JSONObject()
         paintLine(d)
         if (fillPanel && root != null && d != null) fill()
@@ -355,6 +362,94 @@ class CatchupPanel(private val act: HomeActivity) {
             foot.addView(action("Clear all", look.soft) { clearAll() })
             list.addView(foot)
         }
+        // What's still on the phone shows above; the rest of the three days here.
+        val now = notes.orEmpty().filter { it.key !in hidden }.mapNotNull { History.entry(it, hideApps)?.id }.toSet()
+        val past = earlier.filter { it.id !in now }
+        if (past.isNotEmpty()) list.addView(earlierCard(past), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f); bottomMargin = px(10f) })
+    }
+
+    // ---- the last three days ----
+
+    private fun earlierCard(past: List<Seen>): View {
+        val c = card(soft = true)
+        val title = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
+        title.addView(text("EARLIER · LAST 3 DAYS", 12f, look.soft).apply { letterSpacing = 0.08f }, LinearLayout.LayoutParams(0, -2, 1f))
+        val more = text("Tap to see", 13f, look.soft)
+        title.addView(more)
+        c.addView(title)
+        val names = past.map { it.who }.distinct()
+        val summary = text("${past.size} from " + when (names.size) {
+            1 -> names[0]; 2 -> "${names[0]} and ${names[1]}"
+            else -> "${names[0]}, ${names[1]} and ${names.size - 2} more"
+        }, 14f, look.ink).apply { setPadding(0, px(6f), 0, px(8f)) }
+        c.addView(summary)
+        c.setOnClickListener {
+            if (more.tag == "open") return@setOnClickListener
+            more.tag = "open"; more.text = ""
+            c.removeView(summary)
+            var day = ""
+            past.forEach { e ->
+                val d = dayOf(e.at)
+                if (d != day) { day = d; c.addView(text(d, 13f, look.soft, true).apply { setPadding(0, px(12f), 0, px(2f)) }) }
+                c.addView(pastRow(e))
+            }
+            c.addView(LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL; setPadding(-px(8f), px(6f), 0, 0)
+                addView(action("Forget all three days", look.soft) {
+                    io.execute { Inbox.history(act).forgetAll() }
+                    earlier = emptyList(); fill()
+                    act.notice("Forgotten", null)
+                })
+            })
+        }
+        return c
+    }
+
+    private fun pastRow(e: Seen): View {
+        val row = column(0, px(4f))
+        row.addView(TextView(act).apply {
+            text = android.text.SpannableStringBuilder(e.who).apply {
+                setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, 0)
+                append("  "); val s = length; append("${e.app} · ${hm.format(Date(e.at))}")
+                setSpan(android.text.style.ForegroundColorSpan(look.soft), s, length, 0)
+                setSpan(android.text.style.RelativeSizeSpan(0.85f), s, length, 0)
+            }
+            textSize = 14f; setTextColor(look.ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+        })
+        row.addView(text(e.text, 14f, look.ink).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.1f) })
+        val a = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(-px(8f), 0, 0, 0) }
+        if (act.store.find(e.pkg) != null) a.addView(action("Open ${e.app}", look.soft) { act.store.find(e.pkg)?.let { close(now = true); act.launch(it, android.graphics.Rect()) } })
+        a.addView(action("Forget", look.soft) {
+            io.execute { Inbox.history(act).forget(e.id) }
+            earlier = earlier.filter { it.id != e.id }
+            row.animate().alpha(0f).setDuration(150).withEndAction { (row.parent as? LinearLayout)?.removeView(row) }.start()
+        })
+        a.addView(action("Hide ${e.app}", look.soft) { hideApp(e.pkg, e.app) })
+        row.addView(a)
+        return row
+    }
+
+    private fun dayOf(at: Long): String {
+        val c = Calendar.getInstance(); val today = c.get(Calendar.DAY_OF_YEAR) to c.get(Calendar.YEAR)
+        c.add(Calendar.DAY_OF_YEAR, -1); val yesterday = c.get(Calendar.DAY_OF_YEAR) to c.get(Calendar.YEAR)
+        c.timeInMillis = at; val d = c.get(Calendar.DAY_OF_YEAR) to c.get(Calendar.YEAR)
+        return when (d) { today -> "Today"; yesterday -> "Yesterday"; else -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(at)) }
+    }
+
+    // Leaves an app out of catch-up (catchup.cue `hide`) and forgets what was
+    // kept from it. Undo puts the file back.
+    private fun hideApp(pkg: String, app: String) = io.execute {
+        val f = act.folder
+        val j = runCatching { f.catchup() }.getOrDefault(JSONObject())
+        val a = j.optJSONArray("hide") ?: JSONArray()
+        if ((0 until a.length()).none { a.optString(it) == pkg }) a.put(pkg)
+        j.put("hide", a)
+        val problem = f.apply("catchup.cue", Cue.write(j, Cue.notes(runCatching { f.file("catchup").readText() }.getOrDefault(""))))
+        if (problem == null) Inbox.history(act).forgetApp(pkg)
+        act.main.post {
+            if (problem != null) act.notice("Couldn't hide $app: $problem", null)
+            else { act.notice("$app is hidden from catch-up", "Undo" to { act.undoLast() }); refresh() }
+        }
     }
 
     private fun gap() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(10f) }
@@ -460,19 +555,20 @@ class CatchupPanel(private val act: HomeActivity) {
             if (more.tag == "open") return@setOnClickListener
             more.tag = "open"; more.text = ""
             rows.removeAllViews()
-            fun item(name: String, sub: String, open: String?, keys: List<String>) {
+            fun item(name: String, sub: String, open: String?, keys: List<String>, pkg: String? = null) {
                 val row = column(0, px(6f))
                 row.addView(summary(name, sub))
                 val a = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(-px(8f), 0, 0, 0) }
                 if (open != null) a.addView(action("Open", look.soft) { openIt(open) })
                 a.addView(action("Clear", look.soft) { clear(row, JSONObject().put("pkg", "wait").put("who", name + sub), keys) })
+                if (pkg != null) a.addView(action("Hide $name", look.soft) { hideApp(pkg, name) })
                 row.addView(a)
                 rows.addView(row)
             }
             for (i in 0 until need.length()) need.getJSONObject(i).let { m -> item("Email", "${m.optString("from")}: ${m.optString("subject")}", m.optString("key"), listOf(m.optString("key"))) }
             if (mailKeys.length() > need.length()) item("Email", "Receipts and the rest", null, (0 until mailKeys.length()).map { mailKeys.optString(it) } - (0 until need.length()).map { need.getJSONObject(it).optString("key") }.toSet())
             for (i in 0 until groups.length()) groups.getJSONObject(i).let { g -> item(g.optString("who"), g.optString("last"), g.optString("open"), keysOf(g)) }
-            for (i in 0 until apps.length()) apps.getJSONObject(i).let { g -> item(g.optString("app"), g.optString("last"), g.optString("open"), keysOf(g)) }
+            for (i in 0 until apps.length()) apps.getJSONObject(i).let { g -> item(g.optString("app"), g.optString("last"), g.optString("open"), keysOf(g), g.optString("pkg")) }
             for (i in 0 until fresh.length()) fresh.getJSONObject(i).let { f -> item("Code", f.optString("app"), f.optString("key"), listOf(f.optString("key"))) }
         }
         return c

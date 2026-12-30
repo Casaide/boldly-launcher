@@ -45,6 +45,13 @@ object Catchup {
     private val COUNT = Regex("^\\d+ (unread|new) (messages?|chats?)$", RegexOption.IGNORE_CASE)
 
     fun isMail(n: Note) = n.pkg in MAIL_APPS
+    // Media, progress bars, system: never catch-up.
+    fun noise(n: Note) = n.category in QUIET
+    // A one-time code: shown while fresh, never kept.
+    fun isCode(n: Note) = OTP.containsMatchIn(n.title + " " + n.body) && DIGITS.containsMatchIn(n.body)
+    fun isMissedCall(n: Note) = n.pkg in DIALERS && MISSED.containsMatchIn(n.title + n.body)
+    // Who it's from, as catch-up names them: the person, the group, the caller.
+    fun who(n: Note) = if (isMissedCall(n)) caller(n) else name(n).ifEmpty { n.app }
 
     // Everything, sorted: people (with their missed calls), then what can wait.
     fun digest(notes: List<Note>, me: String = "", now: Long = System.currentTimeMillis()): JSONObject {
@@ -54,13 +61,13 @@ object Catchup {
         val fresh = JSONArray()
         var oldCodes = 0
         for (n in notes) {
-            if (n.category in QUIET) continue
+            if (noise(n)) continue
             if (isMail(n)) { mail.add(n); continue }
-            if (OTP.containsMatchIn(n.title + " " + n.body) && DIGITS.containsMatchIn(n.body)) {
+            if (isCode(n)) {
                 if (now - n.postedAt < OTP_TTL) fresh.put(JSONObject().put("app", n.app).put("key", n.key).put("at", n.postedAt)) else oldCodes++
                 continue
             }
-            if (n.pkg in DIALERS && MISSED.containsMatchIn(n.title + n.body)) {
+            if (isMissedCall(n)) {
                 calls.getOrPut(caller(n)) { ArrayList() }.add(n); continue
             }
             val who = name(n).ifEmpty { continue }

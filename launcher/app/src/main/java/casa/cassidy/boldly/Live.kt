@@ -25,9 +25,9 @@ import java.util.Locale
 // listener) and, for catch-up, what's waiting. Notifications are read on the
 // phone only (Inbox.kt), never sent anywhere.
 class MediaWatch : NotificationListenerService() {
-    override fun onListenerConnected() { running = this; Inbox.poke() }
+    override fun onListenerConnected() { running = this; Inbox.poke(); runCatching { Inbox.record(this, activeNotifications.orEmpty().toList()) } }
     override fun onListenerDisconnected() { if (running === this) running = null; Inbox.poke() }
-    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) = Inbox.poke()
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) { Inbox.poke(); if (sbn != null) Inbox.record(this, listOf(sbn)) }
     override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) = Inbox.poke()
 
     companion object {
