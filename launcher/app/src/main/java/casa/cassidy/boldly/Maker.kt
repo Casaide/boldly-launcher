@@ -16,7 +16,7 @@ class Maker(private val act: HomeActivity) {
 
     fun ask(start: String = "", extra: String = "") = act.ask.ask(
         "Make something with ${act.agentName()}",
-        "${act.agentName()} gets Boldly's guide and what this phone can do. Share its answer back to Boldly, or copy it and come back.",
+        "${act.agentName().replaceFirstChar { it.uppercase() }} gets Boldly's guide and what this phone can do. Share its answer back to Boldly, or copy it and come back.",
         "What should it make?",
         listOf("A switch for the torch", "Quiet the phone when the battery is low", "A screen with my battery and Wi-Fi"),
         "Ask ${act.agentName()}", start) { send(it, extra) }
