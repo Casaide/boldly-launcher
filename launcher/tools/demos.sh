@@ -98,6 +98,18 @@ ready() {
   sleep 20
 }
 
+# Home's apps and routines are drawn by Boldly, so uiautomator can't see
+# them: tile <n> taps the nth tile in the row above the dock (1080 x 2400).
+tile() {
+  adb shell input tap $(( 168 + ($1 - 1) * 242 )) 1832
+  sleep "${2:-3}"
+}
+hold_tile() {
+  x=$(( 168 + ($1 - 1) * 242 ))
+  adb shell input swipe $x 1832 $x 1832 900
+  sleep 3
+}
+
 # rec <name> ... stop: one MP4 per scene (screenrecord stops at 3 minutes).
 rec() {
   adb shell rm -f /sdcard/rec.mp4
@@ -141,8 +153,7 @@ sleep 3
 put home-edited.cue home.cue
 sleep 6
 put theme-night.cue theme.cue
-sleep 7
-press Undo 5
+sleep 14
 stop
 shot 1-files-end
 
@@ -158,10 +169,10 @@ adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.
 sleep 5
 shot 2-agent-review
 press 'Try it' 6
-press 'Toss a coin' 3
+tile 1 3
 press 'Allow' 2
 press 'Just this once' 2
-sleep 4
+sleep 5
 stop
 shot 2-agent-end
 
@@ -170,9 +181,11 @@ put home-edited.cue home.cue
 home 6
 rec 3-routine
 sleep 2
-press 'Battery check' 3
-press 'Just this once' 4
-hold_on 'Battery check'
+tile 3 3
+press 'Just this once' 5
+shot 3-routine-ran
+hold_tile 3
+shot 3-routine-hold
 press 'See the code' 6
 stop
 shot 3-routine-end
@@ -187,15 +200,9 @@ press 'Just this once' 3
 press 'Allow' 3
 rec 4-app
 sleep 2
-for lux in 100 80 60 40 25 15 8 4 2 4 10 30 60 90 120; do
+for lux in 110 95 80 66 54 43 34 26 19 13 8 5 3 2 2 2 3 5 9 15 24 36 52 72 95 120 140 160 160; do
   adb emu sensor set light $lux || true
-  sleep 0.6
-done
-press Automatic 2
-press 'Just this once' 2
-for lux in 60 20 6 3 3 3 3 3 20 70 120 120 120; do
-  adb emu sensor set light $lux || true
-  sleep 0.7
+  sleep 0.5
 done
 stop
 shot 4-app-end
