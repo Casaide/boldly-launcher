@@ -38,19 +38,9 @@ class IconStore(private val context: Context, val size: Int) {
     @Volatile var dark = false
         private set
 
-    private fun id(app: App, d: Boolean = dark) = app.key + "@" + app.version + (if (d) "d" else "") + (if (filled) "" else "r")
+    private fun id(app: App, d: Boolean = dark) = app.key + "@" + app.version + if (d) "d" else ""
 
-    // Filled discs (the default) or the ringed look: theme's "icons".
-    @Volatile var filled = true
-        private set
-
-    fun begin(d: Boolean, fill: Boolean = true) { dark = d; filled = fill }
-
-    // A change between filled and ringed: every icon is drawn again.
-    fun restyle(fill: Boolean): Boolean {
-        if (fill == filled) return false
-        filled = fill; ready.clear(); return true
-    }
+    fun begin(d: Boolean) { dark = d }
 
     operator fun get(app: App): Bitmap? = ready[id(app)]
 
@@ -94,7 +84,7 @@ class IconStore(private val context: Context, val size: Int) {
         }
     }
 
-    private fun file(app: App, d: Boolean) = File(dir, app.key.replace('/', '_').replace('#', '_') + "-${app.version}-$size-${Icons.STYLE}${if (filled) "" else "r"}${if (d) "d" else "l"}.png")
+    private fun file(app: App, d: Boolean) = File(dir, app.key.replace('/', '_').replace('#', '_') + "-${app.version}-$size-${Icons.STYLE}${if (d) "d" else "l"}.png")
 
     private fun load(app: App, d: Boolean): Bitmap? {
         val f = file(app, d)
@@ -107,7 +97,7 @@ class IconStore(private val context: Context, val size: Int) {
         if (app.made) return made(app, d)
         val info = launcher.resolveActivity(Intent(Intent.ACTION_MAIN).setComponent(app.component), app.user)
         val drawable = info?.getIcon(0) ?: context.packageManager.getApplicationIcon(app.pkg)
-        val bitmap = icons.circle(app.pkg, size, drawable, app.label, d, filled)
+        val bitmap = icons.circle(app.pkg, size, drawable, app.label, d)
         val f = file(app, d)
         // Older drawings of this app in this style go.
         val stem = f.name.substringBeforeLast("-${app.version}-")
