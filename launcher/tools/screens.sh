@@ -22,7 +22,9 @@ adb install -r "$apk"
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-# Play takes pictures up to 2:1, so the emulator's own 1080 x 1920.
+# A phone's size and density; Play takes pictures up to 2:1.
+adb shell wm size 1080x1920
+adb shell wm density 420
 # No status bar clutter: demo mode, a full battery and 9:41.
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
@@ -97,7 +99,7 @@ shot 1-home
 # Hold the empty space between the date and the widgets: the hold menu.
 # Taps use the screen's own pixels, as uiautomator reports them.
 hold() {
-  adb shell input swipe 160 195 160 195 900
+  adb shell input swipe 540 585 540 585 900
   sleep 4
 }
 hold
@@ -105,7 +107,7 @@ shot 2-hold-menu
 back
 
 # All apps, from the strip above the dock.
-adb shell input swipe 160 535 160 120 300
+adb shell input swipe 540 1605 540 360 300
 sleep 5
 sleep 5
 shot 3-all-apps
