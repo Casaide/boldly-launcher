@@ -1,0 +1,131 @@
+#!/bin/sh
+# Store screenshots of Boldly on a running emulator, in the light look, with a
+# fresh folder: home with widgets, the hold menu, All apps, Make something,
+# an app made of files, and Put together. Pictures and the screen's layout
+# (uiautomator) land in $1.
+#
+#   sh launcher/tools/screens.sh out/screens boldly.apk
+# Run by .github/workflows/screens.yml on a push to screens/<anything>.
+set -e
+
+out=$1
+apk=$2
+app=casa.cassidy.boldly
+mkdir -p "$out"
+
+adb root > /dev/null
+for _ in $(seq 30); do
+  [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = 0 ] && break
+  sleep 1
+done
+adb install -r "$apk"
+adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
+adb shell cmd package set-home-activity $app/.HomeActivity
+adb shell cmd uimode night no
+# A phone's shape, whatever the emulator's.
+adb shell wm size 1080x2340
+adb shell wm density 440
+# No status bar clutter: demo mode, a full battery and 9:41.
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
+
+uid=$(adb shell stat -c %u "/data/data/$app" | tr -d '\r')
+folder=/sdcard/Android/data/$app/files/boldly
+
+home() {
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $app/.HomeActivity > /dev/null
+  sleep "${1:-8}"
+}
+
+shot() {
+  adb exec-out screencap -p > "$out/$1.png"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > "$out/$1.xml" 2> /dev/null || true
+  echo "shot $1"
+}
+
+# at <words>: the middle of what says that, or starts with it.
+at() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+' "$1"
+}
+
+press() {
+  where=$(at "$1")
+  [ -n "$where" ] || { echo "nothing says $1"; return 0; }
+  adb shell input tap $where
+  sleep 4
+}
+
+back() {
+  adb shell input keyevent 4
+  sleep 3
+}
+
+# First start seeds the folder; then the first-run question is marked as
+# asked, and the look and home are set the way the pictures want them.
+home 15
+shot first-run
+adb shell am force-stop $app
+adb shell mkdir -p /data/data/$app/shared_prefs
+adb shell "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"asked\" value=\"true\" /></map>' > /data/data/$app/shared_prefs/boldly-agents.xml"
+adb shell chown -R "$uid:$uid" /data/data/$app/shared_prefs
+adb shell restorecon -R /data/data/$app/shared_prefs 2> /dev/null || true
+adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"/' $folder/theme.cue"
+adb shell "cat > $folder/home.cue" <<'CUE'
+clock: {show: true, hours: 24}
+date: true
+items: [
+	{widget: "today", size: [4, 2]},
+	{widget: "battery", size: [2, 1]},
+	"com.android.chrome",
+	"com.google.android.apps.maps",
+	"com.android.settings",
+	"com.google.android.deskclock",
+	"com.google.android.calendar",
+	"com.google.android.youtube",
+]
+CUE
+home 12
+shot 1-home
+
+# Hold empty space: the hold menu.
+adb shell input swipe 540 700 540 700 900
+sleep 4
+shot 2-hold-menu
+back
+
+# Swipe up: All apps.
+adb shell input swipe 540 2000 540 600 300
+sleep 5
+shot 3-all-apps
+back
+
+# Make something, from the hold menu.
+adb shell input swipe 540 700 540 700 900
+sleep 4
+press 'Make something'
+shot 4-make-something
+back
+back
+
+# An app made of files: the torch example.
+adb shell am start -W -n $app/.kit.AppActivity --es view torch > /dev/null
+sleep 6
+shot 5-torch
+back
+
+# Put together, empty, then with two steps if the screen says how.
+adb shell am start -W -a casa.cassidy.boldly.PUT_TOGETHER -n $app/.HomeActivity > /dev/null
+sleep 5
+shot 6-put-together
