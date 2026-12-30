@@ -6,6 +6,6 @@ steps: [
 	{call: "array.list", as: "arrays"},
 	{call: "list.where", with: {in: "$arrays.checks", field: "status", op: "!=", value: "ok"}, as: "down"},
 	{if: {value: "$down.items", op: "notEmpty"}, once: "$down.items", then: [
-		{call: "task.create", with: {list: "House", title: "An array on zalman needs a look"}},
+		{call: "task.create", with: {list: "House", title: "An array on the server needs a look"}},
 	]},
 ]
