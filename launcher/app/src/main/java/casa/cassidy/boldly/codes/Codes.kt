@@ -17,7 +17,7 @@ import java.util.UUID
 //
 // Kept in Boldly's private storage, not the Boldly folder: a code can be a
 // Wi-Fi password or a boarding pass, so it isn't synced or shared with the
-// setup. Only code.get gives out what a code says.
+// setup. Only code.get gives out what a code says, and it asks every time.
 class Codes private constructor(private val context: Context) {
     companion object {
         @Volatile private var one: Codes? = null
@@ -120,8 +120,11 @@ class Codes private constructor(private val context: Context) {
             fields = mapOf("codes" to field("list", name = "saved codes")), noun = "your saved codes") {
             JSONObject().put("codes", JSONArray(sorted().map { it.summary() })).put("count", all().size)
         },
-        Verb("code.get", "A saved code", "read", "qr", "One saved code: its name, its kind and what it says",
-            mapOf("code" to "string"), fields = mapOf("name" to field("text")), noun = "the code") { p ->
+        // What a code says can be a Wi-Fi password or a boarding pass, so
+        // giving it out asks every time, like sending: never an Always.
+        Verb("code.get", "A saved code", "read", "qr", "One saved code: its name, its kind and what it says (asks every time)",
+            mapOf("code" to "string"), risky = true, would = { "Give out what ${find(it.optString("code"))?.name ?: it.optString("code")} says" },
+            fields = mapOf("name" to field("text")), noun = "the code") { p ->
             val c = need(p)
             val w = What.of(c.text)
             c.json().put("kind", Art.kind(c.format)).put("what", w.kind).put("line", w.line).apply { w.link?.let { put("link", it) } }

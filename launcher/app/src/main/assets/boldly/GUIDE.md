@@ -123,7 +123,7 @@ can be a Wi-Fi password or a boarding pass, so Boldly keeps them in its own
 storage on the phone and they are never synced or shared with the setup.
 Use the capabilities: `code.list` (names, kinds and a line such as "Link ·
 example.com", never what a code says), `code.get` (`code`: an id or a name;
-gives `text`), `code.show` (`code`; full screen and bright for two minutes),
+gives `text`, and asks the person every time), `code.show` (`code`; full screen and bright for two minutes),
 `code.scan` (the camera), `code.pick` (a picture), `code.save` (`text`,
 `name`, `format` such as "QRCode", "EAN13", "Code128", "Aztec", "PDF417";
 QR code when left out), `code.rename` (`code`, `name`) and `code.remove`
