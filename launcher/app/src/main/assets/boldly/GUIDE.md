@@ -186,8 +186,8 @@ months later ("what did the plumber say about the boiler?") gets their own
 words back. Only on this phone, in Boldly's private storage; never codes,
 newsletters or apps in `hide`. Turning it off forgets everything kept.
 
-Capabilities: `memory.find` (`words`: the question; gives `found`, each with
-`who`, `app`, `day`, `text` and `facts`), `memory.list` (`who` to narrow it;
+Capabilities: `memory.find` (`words`: the question; asks every time; gives `found`, each with
+`who`, `app`, `day`, `text` and `facts`), `memory.list` (`who` to narrow it; no message text;
 `on`, `days`, `kept`, `people`), `memory.ask` (opens Remember, `words` fill
 the question), `memory.keep` (`days`, 0 turns it off and forgets) and
 `memory.forget` (`id`, or `who` for everything from one person). The

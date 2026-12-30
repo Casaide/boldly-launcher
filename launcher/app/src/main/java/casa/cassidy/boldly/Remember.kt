@@ -38,8 +38,10 @@ object Remember {
 
     fun verbs(context: Context): List<Verb> = listOf(
         Verb("memory.find", "Remember", "read", "list",
-            "Finds what someone said in a message you kept: \"what did the plumber say about the boiler\". Gives the original words",
-            mapOf("words" to "string"), fields = mapOf("says" to field("text")), noun = "what was said",
+            "Finds what someone said in a message you kept: \"what did the plumber say about the boiler\". Gives the original words (asks every time)",
+            // Gives out whole messages, so like code.get it asks every time,
+            // never Always. The Remember screen reads Memory directly.
+            mapOf("words" to "string"), risky = true, fields = mapOf("says" to field("text")), noun = "what was said",
             would = { "Look for \"${it.optString("words")}\" in what you kept" }) { p ->
             val days = Inbox.remembers(context)
             if (days <= 0) throw Problem(OFF)
@@ -50,14 +52,14 @@ object Remember {
                 .put("says", if (first == null) "Nothing kept about that." else "${first.who}, ${day(first.at, now)}: \"${first.text}\"")
         },
         Verb("memory.list", "Kept", "read", "list",
-            "What memory kept lately: messages with a price, a day or time, a promise, a number or an address, newest first",
+            "What memory kept lately, newest first: who, when and the facts (a price, a time, a promise), not the whole message",
             mapOf("who" to "*\"\" | string"), fields = mapOf("count" to field("number", name = "kept messages")), noun = "what you kept") { p ->
             val days = Inbox.remembers(context)
             val now = System.currentTimeMillis()
             val who = p.optString("who").trim()
             val all = if (days > 0) Inbox.memory(context).read(now, days, Inbox.hidden(context)) else emptyList()
             val list = all.filter { who.isEmpty() || it.who.contains(who, ignoreCase = true) }.take(50)
-            JSONObject().put("on", days > 0).put("days", days).put("count", all.size).put("kept", JSONArray(list.map { json(it, now) }))
+            JSONObject().put("on", days > 0).put("days", days).put("count", all.size).put("kept", JSONArray(list.map { json(it, now).apply { remove("text") } }))
                 .put("people", JSONArray(all.map { it.who }.distinct().take(12)))
         },
         Verb("memory.keep", "Keep memory", "act", "list",
