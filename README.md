@@ -18,14 +18,14 @@ Tap a link on your phone with [Obtainium](https://github.com/ImranR98/Obtainium)
 
 | App | Release title | Tag | File |
 | --- | --- | --- | --- |
-| Boldly (`casa.cassidy.boldly`) | `Boldly 0.1-<commit>` | `boldly-0.1-<commit>` | `boldly-0.1-<commit>.apk` |
+| Boldly (`casa.cassidy.boldly`) | `Boldly <x.y.z>` | `boldly-<x.y.z>` | `boldly-<x.y.z>.apk` |
 | Boldly Terminal (`casa.cassidy.boldly.term`) | `Boldly Terminal <x.y.z>` | `terminal-<x.y.z>` | `boldly-terminal-<x.y.z>-arm64.apk` |
 
 The part after the app's tag prefix is the APK's version name, and every build has a higher version code. Builds are signed with Boldly's own key, so a new one installs over the last.
 
 ## How a release is made
 
-Every pull request merged into `main` that changes `launcher/` or `terminal/` makes a release of that app, built and signed by GitHub Actions. Its notes are the "What's new" sections of the pull requests it ships, so every pull request needs one (a check makes sure). Terminal's version follows Conventional Commits: `feat:` or a breaking change bumps the minor version, anything else the patch.
+Merged pull requests collect on `main`, and each app gets one release for the group, built and signed by GitHub Actions: at most once a day (05:00 UTC), and only when something changed under `launcher/` or `terminal/`. For a fix that can't wait, push a branch from `main` named `release-now/boldly` or `release-now/terminal` (the run deletes it), or run the app's workflow by hand from the Actions tab. The notes combine the "What's new" sections of every pull request in the group, so every pull request needs one (a check makes sure). Each app's version follows Conventional Commits: `feat:` or a breaking change bumps the minor version, anything else the patch.
 
 Signing needs two repository secrets, set once by an owner:
 

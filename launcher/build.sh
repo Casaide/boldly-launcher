@@ -12,7 +12,7 @@ if [ -n "$KEYS" ] && [ -f "$KEYS" ] && ! grep -q '^boldly.store=' "$HOME/.gradle
   mkdir -p "$HOME/.gradle" && cat "$KEYS" >> "$HOME/.gradle/gradle.properties"
 fi
 [ -f local.properties ] || echo "sdk.dir=${ANDROID_HOME:-$HOME/android-sdk}" > local.properties
-./gradlew --no-daemon -q assembleRelease -Pboldly.versionCode=$(( $(date +%s) / 60 )) -Pboldly.versionName="0.1-$(git rev-parse --short HEAD)"
+./gradlew --no-daemon -q assembleRelease -Pboldly.versionCode=$(( $(date +%s) / 60 )) -Pboldly.versionName="${BOLDLY_VERSION:-0.1-$(git rev-parse --short HEAD)}"
 OUT=${BOLDLY_OUT:-out}
 mkdir -p "$OUT"
 APK=$(ls app/build/outputs/apk/release/app-release*.apk | head -1)
