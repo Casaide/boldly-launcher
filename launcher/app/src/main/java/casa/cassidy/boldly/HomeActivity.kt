@@ -304,6 +304,9 @@ class HomeActivity : Activity() {
             (folder.menu().optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>()
                 .filter { it.has("view") && menuView(it.optString("view")) == null }
                 .forEach { add("menu.cue: there's no app called ${it.optString("view")} in apps/, so it isn't in the hold menu.") }
+            (folder.menu().optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>()
+                .filter { it.has("read") && engine.verb(it.optString("read")) == null }
+                .forEach { add("menu.cue: there's no capability called ${it.optString("read")}, so its list isn't in the hold menu.") }
             addAll(arrange.skipped.values)
             if (safe) add("Boldly closed unexpectedly twice right after opening, so it opened plain (no home items). " +
                 (runCatching { java.io.File(filesDir, "crash.txt").readText().lines().take(6).joinToString(" | ") }.getOrNull() ?: ""))
@@ -731,6 +734,44 @@ class HomeActivity : Activity() {
     }
     private val PICK = 31
 
+    // A menu list's rows: the read's answer at path, one row per item, each
+    // filled in from the item's fields ("{name}") and running each.run with
+    // each.with when tapped. Nothing there: the "empty" rows, the next step.
+    private fun menuList(o: org.json.JSONObject): List<MenuItem> {
+        val res = engine.run(o.optString("read"), o.optJSONObject("with") ?: org.json.JSONObject(), "menu")
+        if (!res.ok) return listOf(MenuItem(res.error ?: "Couldn't read it", null, null) {})
+        var at: Any? = res.value
+        o.optString("path").split('/').filter { it.isNotEmpty() }.forEach { k -> at = (at as? org.json.JSONObject)?.opt(k) }
+        val list = (at as? org.json.JSONArray)?.list().orEmpty().filterIsInstance<org.json.JSONObject>().take(o.optInt("max", 30).coerceIn(1, 100))
+        val each = o.optJSONObject("each") ?: org.json.JSONObject()
+        val rows = list.map { item ->
+            val e = fill(each, item) as org.json.JSONObject
+            val run = e.optString("run")
+            val hue = runCatching { android.graphics.Color.parseColor(e.optString("hue")) }.getOrNull()
+            val icon = if (hue != null) menu.letter(e.optString("mark").ifEmpty { e.optString("label").take(1) }, hue)
+                else engine.verb(run)?.let { menu.mark(Glyphs.of(it.glyph)) }
+            MenuItem(e.optString("label"), icon, e.optString("line").ifEmpty { null }) {
+                if (run.isNotEmpty()) runAbility(run, e.optJSONObject("with") ?: org.json.JSONObject(), "menu")
+            }
+        }
+        if (rows.isNotEmpty()) return rows
+        val empty = o.opt("empty").let { if (it is org.json.JSONObject) listOf(it) else (it as? org.json.JSONArray)?.list().orEmpty().filterIsInstance<org.json.JSONObject>() }
+        return empty.ifEmpty { listOf(org.json.JSONObject().put("label", "Nothing here yet")) }.map { x ->
+            val run = x.optString("run")
+            MenuItem(x.optString("label"), engine.verb(run)?.let { menu.mark(Glyphs.of(it.glyph)) }, x.optString("line").ifEmpty { null }) {
+                when { run.isNotEmpty() -> runAbility(run, x.optJSONObject("with") ?: org.json.JSONObject(), "menu"); x.has("view") -> casa.cassidy.boldly.kit.AppView.open(this, x.optString("view")) }
+            }
+        }
+    }
+
+    // "{field}" in any text, from a list item, the way screens and widgets fill them.
+    private fun fill(v: Any?, item: org.json.JSONObject): Any? = when (v) {
+        is String -> Regex("\\{([A-Za-z0-9_]+)\\}").replace(v) { m -> item.opt(m.groupValues[1])?.takeIf { it != org.json.JSONObject.NULL }?.toString() ?: "" }
+        is org.json.JSONObject -> org.json.JSONObject().also { out -> v.keys().forEach { k -> out.put(k, fill(v.get(k), item)) } }
+        is org.json.JSONArray -> org.json.JSONArray((0 until v.length()).map { fill(v.get(it), item) })
+        else -> v
+    }
+
     // A menu item's {"view": name}: its title and icon, or null when apps/<name>/ isn't there.
     private fun menuView(name: String): Pair<String, android.graphics.drawable.Drawable?>? {
         if (name.isEmpty()) return null
@@ -756,6 +797,10 @@ class HomeActivity : Activity() {
                     if (tiles.size < 4) tiles += MenuItem(label ?: role ?: app.label, icons[app]?.let { menu.small(it) }) { launch(app, r) }
                 }
                 o.has("link") -> rows += Part.Row(MenuItem(label ?: o.optString("link"), menu.mark(R.drawable.g_link)) { openLink(o.optString("link")) })
+                // A capability's list, opened inside the menu: {label, read, with, path, each, empty}.
+                o.has("read") && o.has("each") -> engine.verb(o.optString("read"))?.let { v ->
+                    rows += Part.Expand(MenuItem(label ?: v.title, menu.mark(Glyphs.of(v.glyph))) {}) { menuList(o) }
+                }
                 // An app made of files (apps/<name>/), as a tile like an installed app.
                 o.has("view") -> menuView(o.optString("view"))?.let { (title, icon) ->
                     val v = o.optString("view")

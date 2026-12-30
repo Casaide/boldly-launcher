@@ -246,6 +246,21 @@ dev: false
     Codes or Videos), the same way home.cue names one. A tile like an app
     (a row once there are 4 tiles). A name with no folder in `apps/` is left
     out, with a note in status.json.
+  - A list from a capability, opened inside the menu: a row that, tapped,
+    shows a read's answer under it (the menu grows downwards and scrolls when
+    long; nothing above moves). Tapping one of its rows runs `each.run` with
+    `each.with`. `{field}` fills in from each item, as in screens. `path` is
+    where the list is in the answer; `max` (default 30) caps it; `empty` is
+    the next step when there's nothing yet (`run` or `view`). Your codes:
+
+        {label: "Codes", read: "code.list", path: "codes",
+         each: {label: "{name}", line: "{line}", mark: "{mark}", hue: "{colour}",
+                run: "code.show", with: {code: "{id}"}},
+         empty: {label: "Scan a code", run: "code.scan"}}
+
+    `mark` and `hue` draw a letter in a ring of that colour; without them the
+    row shows `each.run`'s glyph. An unknown `read` is left out, noted in
+    status.json.
   - `{"do": ...}`: `open-file` (a tile: open any file in the app that opens
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
     `look` (Auto, Light, Dark), `add-widget`, `undo` (only shown when there's
