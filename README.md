@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/wake.gif" width="300" alt="A recording: the phone wakes into Boldly's home with its coloured lines moving, then a swipe up opens All apps">
+  <img src="docs/media/wake.gif" width="300" alt="A recording: the phone unlocks with a burst of coloured lines that settle into Boldly's home, the lines still moving gently">
 </p>
 
 - **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
