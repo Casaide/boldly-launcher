@@ -44,9 +44,9 @@ func main() {
 		os.Exit(bench())
 	case "prepare":
 		os.Exit(prepare())
-	case "add", "install":
+	case "install", "add":
 		os.Exit(add(args[1:]))
-	case "remove", "uninstall":
+	case "uninstall", "remove":
 		os.Exit(remove(args[1:]))
 	case "_step": // one timed step of the bench, in its own process
 		os.Exit(step(args[1:]))
@@ -62,9 +62,9 @@ func main() {
 // What pkg does: each command on its own line, what it does indented under
 // it, so it reads on a phone's narrow screen.
 var help = [][2]string{
-	{"pkg", "what's here, and what each may touch"},
-	{"pkg add <name>", "download one that doesn't come with Terminal, checked against its pinned hash (install works too)"},
-	{"pkg remove <name>", "delete a downloaded one to free space (uninstall works too)"},
+	{"pkg", "what's here, what you can install, and what each may touch"},
+	{"pkg install <name>", "download one that doesn't come with Terminal, checked against its pinned hash"},
+	{"pkg uninstall <name>", "delete a downloaded one to free space"},
 	{"pkg prepare", "get them all ready to start quickly (Terminal does this after an update)"},
 	{"pkg bench", "time them on this phone, then paste the result back"},
 }
@@ -137,7 +137,7 @@ func command(name string, args []string) int {
 	go func() { <-sig; os.Exit(130) }()
 	code, err := r.Start(context.Background())
 	if errors.Is(err, wasm.ErrNotHere) {
-		warn("%s isn't on this phone yet. Get it (%s) with: pkg add %s", name, size(r.Package.Missing()), r.Package.Name)
+		warn("%s isn't on this phone yet. Get it (%s) with: pkg install %s", name, size(r.Package.Missing()), r.Package.Name)
 		return 127
 	}
 	if err != nil {
@@ -152,7 +152,16 @@ func list() int {
 		fmt.Println("No packages yet.")
 		return 0
 	}
+	// What's ready first, then what can be installed, so "what else is there" has an answer.
+	var here, more []*wasm.Package
 	for _, p := range ps {
+		if p.Here() {
+			here = append(here, p)
+		} else {
+			more = append(more, p)
+		}
+	}
+	show := func(p *wasm.Package) {
 		var cmds []string
 		for c := range p.Commands {
 			cmds = append(cmds, c)
@@ -160,11 +169,26 @@ func list() int {
 		sort.Strings(cmds)
 		say("%s%s%s %s%s%s  %s", bold, strings.Join(cmds, ", "), reset, dim, p.Version, reset, p.Summary)
 		if !p.Here() {
-			say("  %snot downloaded (%s): pkg add %s%s", green, size(p.Missing()), p.Name, reset)
+			say("  %spkg install %s%s %s(%s)%s", green, p.Name, reset, dim, size(p.Missing()), reset)
 		}
 		say("  %s%s%s", dim, may(p), reset)
 		for _, c := range p.Cant {
 			say("  %scan't: %s%s", dim, c, reset)
+		}
+	}
+	if len(here) > 0 {
+		say("%sREADY%s", dim, reset)
+		for _, p := range here {
+			show(p)
+		}
+	}
+	if len(more) > 0 {
+		if len(here) > 0 {
+			say("")
+		}
+		say("%sYOU CAN INSTALL%s", dim, reset)
+		for _, p := range more {
+			show(p)
 		}
 	}
 	say("")
@@ -293,11 +317,11 @@ func add(args []string) int {
 		fmt.Println()
 	}
 	if err != nil && offline(err) {
-		warn("pkg add: Terminal can't reach the internet. Turn on Wi-Fi or mobile data, and check that Terminal may use the network (Settings, Apps, Boldly Terminal). Then run pkg add %s again.", p.Name)
+		warn("pkg install: Terminal can't reach the internet. Turn on Wi-Fi or mobile data, and check that Terminal may use the network (Settings, Apps, Boldly Terminal). Then run pkg install %s again.", p.Name)
 		return 1
 	}
 	if err != nil {
-		warn("pkg add: %v", err)
+		warn("pkg install: %v", err)
 		return 1
 	}
 	say("%sChecked against its pinned hash.%s", dim, reset)
@@ -314,9 +338,9 @@ func remove(args []string) int {
 		return 2
 	}
 	if err := p.Remove(); err != nil {
-		warn("pkg remove: %v", err)
+		warn("pkg uninstall: %v", err)
 		return 1
 	}
-	say("Removed %s. pkg add %s gets it back.", p.Name, p.Name)
+	say("Removed %s. pkg install %s gets it back.", p.Name, p.Name)
 	return 0
 }
