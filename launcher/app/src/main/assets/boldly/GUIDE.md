@@ -142,6 +142,8 @@ motion: {install: "burst", morning: "gentle", unlock: "none"}
 - `morning`: the background the first unlock of the morning rises into.
 - `paper`, `ink`, `accent`: colours as `#RRGGBB`. Paper is behind
   everything, ink is text, accent is card titles and buttons.
+- `icons`: `"filled"` (default: a solid disc in each app's own colour with
+  its logo in white) or `"ring"` (a pale disc, a ring and the logo in colour).
 - `drift`: how the strands move on home: `"off"`, `"gentle"` (default:
   the lines keep sliding slowly along themselves while home is on screen,
   and a touch sends a little extra slip from the finger) or `"lively"`
