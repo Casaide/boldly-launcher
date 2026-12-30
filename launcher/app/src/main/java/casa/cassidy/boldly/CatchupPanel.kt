@@ -10,6 +10,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
@@ -290,6 +291,11 @@ class CatchupPanel(private val act: HomeActivity) {
     private lateinit var head: TextView
     private lateinit var stamp: TextView
     private var card: LinearLayout? = null
+    // How tall the list may grow: the panel wraps what's in it, so it shrinks
+    // as things are cleared, and stops short of the dock and of the Undo pill.
+    private var most = Int.MAX_VALUE
+    private var barsBottom = 0
+    private var fitTop: View? = null
 
     @SuppressLint("ClickableViewAccessibility")
     fun open() {
@@ -319,10 +325,12 @@ class CatchupPanel(private val act: HomeActivity) {
             addView(say, LinearLayout.LayoutParams(px(42f), px(42f)).apply { marginStart = px(10f) })
         }
         list = column(px(14f), 0)
-        val scroll = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(list) }
+        val scroll = object : ScrollView(act) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(most, View.MeasureSpec.AT_MOST))
+        }.apply { isVerticalScrollBarEnabled = false; addView(list); clipToPadding = false; setPadding(0, 0, 0, px(8f)) }
         val handle = View(act).apply { background = GradientDrawable().apply { cornerRadius = act.dp(2f); setColor(Wash.alpha(look.ink, 0.2f)) } }
         c.addView(top)
-        c.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        c.addView(scroll, LinearLayout.LayoutParams(-1, -2))
         c.addView(handle, LinearLayout.LayoutParams(px(44f), px(4f)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = px(8f); bottomMargin = px(12f) })
         r.addView(c, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         // Up on the panel puts it away, the way it came.
@@ -341,17 +349,12 @@ class CatchupPanel(private val act: HomeActivity) {
         r.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             c.setPadding(0, bars.top + px(16f), 0, 0)
-            // Stops above the dock, so home's apps stay in sight below it.
-            (c.layoutParams as FrameLayout.LayoutParams).height = -2
-            scroll.layoutParams = (scroll.layoutParams as LinearLayout.LayoutParams).apply { height = -2; weight = 0f }
-            c.post {
-                val max = act.stage.height - act.aboveDock() - bars.bottom
-                if (c.height > max) { c.layoutParams = (c.layoutParams as FrameLayout.LayoutParams).apply { height = max }; scroll.layoutParams = (scroll.layoutParams as LinearLayout.LayoutParams).apply { height = 0; weight = 1f } }
-            }
+            barsBottom = bars.bottom
+            c.post { fit() }
             insets
         }
         act.stage.addView(r, FrameLayout.LayoutParams(-1, -1))
-        root = r; card = c
+        root = r; card = c; fitTop = top
         fill()
         r.requestApplyInsets()
         r.alpha = 0f; c.translationY = -act.dp(320f)
@@ -359,6 +362,16 @@ class CatchupPanel(private val act: HomeActivity) {
         c.animate().translationY(0f).setDuration(260).setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
         act.backCallback(true)
         refresh()
+    }
+
+    // Stops above the dock (home's apps stay in sight) with room for the
+    // Undo pill, so the pill never sits on the panel's edge.
+    private fun fit() {
+        val c = card ?: return
+        val top = fitTop ?: return
+        val max = act.stage.height - act.aboveDock() - barsBottom - px(72f)
+        val m = (max - c.paddingTop - top.height - px(24f)).coerceAtLeast(px(160f))
+        if (m != most) { most = m; c.requestLayout() }
     }
 
     fun close(now: Boolean = false) {
@@ -402,6 +415,7 @@ class CatchupPanel(private val act: HomeActivity) {
         val now = notes.orEmpty().filter { it.key !in hidden }.mapNotNull { History.entry(it, hideApps)?.id }.toSet()
         val past = earlier.filter { it.id !in now }
         if (past.isNotEmpty()) list.addView(earlierCard(past), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f); bottomMargin = px(10f) })
+        card?.post { fit() }
     }
 
     // ---- held by quiet times ----
@@ -563,7 +577,7 @@ class CatchupPanel(private val act: HomeActivity) {
         headRow.addView(avatar(who, ring, isCall), LinearLayout.LayoutParams(px(40f), px(40f)).apply { marginEnd = px(12f) })
         val words = column(0, 0)
         val meta = buildList {
-            if (!isCall) add(p.optString("app"))
+            if (!isCall && p.optString("kind") != "notice") add(p.optString("app"))
             if (p.optInt("count") > 1) add(p.optInt("count").toString())
             call?.let { add(if (it.optInt("count") > 1) "missed ${it.optInt("count")} calls" else "missed call") }
             add(hm.format(Date(p.optLong("at"))))
@@ -730,10 +744,22 @@ class CatchupPanel(private val act: HomeActivity) {
         hide(keys)
         redo()
         if (root != null) head.text = sentence(data)
-        view.animate().translationX(view.width.toFloat()).alpha(0f).setDuration(180).withEndAction { (view.parent as? LinearLayout)?.removeView(view) }.start()
+        drop(view)
         var undone = false
         act.notice(said, "Undo" to { undone = true; unhide(keys); redo(fillPanel = true) })
         send(keys) { !undone }
+    }
+
+    // Slides a cleared item out (unless a swipe already did) and closes the
+    // gap it leaves at once. A card inside a SwipeAway goes with its holder.
+    private fun drop(item: View) {
+        val v = (item.parent as? SwipeAway) ?: item
+        val inner = (v as? SwipeAway)?.getChildAt(0) ?: v
+        val gone = Runnable { (v.parent as? ViewGroup)?.removeView(v) }
+        if (inner.alpha < 0.05f || inner.translationX != 0f && kotlin.math.abs(inner.translationX) >= v.width - 1) gone.run()
+        else inner.animate().translationX(v.width.toFloat()).alpha(0f).setDuration(140).withEndAction(gone).start()
+        // Even if the slide is cut short, the space never stays.
+        v.postDelayed(gone, 220)
     }
 
     // After the few seconds of Undo; kept hidden until Android confirms.
