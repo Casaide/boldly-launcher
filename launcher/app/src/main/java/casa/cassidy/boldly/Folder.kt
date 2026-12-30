@@ -22,8 +22,6 @@ class Setup(
     // "auto" (follows the phone), "light" or "dark".
     val mode get() = theme.optString("look", "auto").takeIf { it in listOf("auto", "light", "dark") } ?: "auto"
     val dark get() = mode == "dark" || (mode == "auto" && night)
-    // App icons: "filled" (a solid disc in the app's colour) or "ring".
-    val filled get() = theme.optString("icons", "filled") != "ring"
     // The keys in use: theme.json's, with its "dark" object over them in dark.
     private val t: JSONObject get() = if (!dark) theme else JSONObject(theme.toString()).also { m ->
         DARK.forEach { (k, v) -> m.put(k, v) }

@@ -94,7 +94,7 @@ class HomeActivity : Activity() {
         folder = Folder(this).apply { seed() }
         setup = folder.read(night())
         store = AppStore(this)
-        icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark, setup.filled) }
+        icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
         menu = HoldMenu(this, setup.look)
         store.start()
         store.yours = ::yoursInAll
@@ -216,7 +216,6 @@ class HomeActivity : Activity() {
     // icon is ready in the new style, then everything switches in one frame.
     fun reload() {
         val next = folder.read(night())
-        if (icons.restyle(next.filled)) icons.warm(store.apps + store.made)
         store.refreshMade(); icons.warm(store.made); fillAll()
         if (next.dark != icons.dark) icons.prepare(next.dark, store.apps + store.made) { setup = folder.read(night()); apply() }
         else { setup = next; apply() }

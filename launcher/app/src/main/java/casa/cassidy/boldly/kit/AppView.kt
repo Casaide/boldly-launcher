@@ -196,7 +196,6 @@ class AppActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var spec: JSONObject
     private lateinit var look: Look
-    private var filled = true
     private lateinit var strands: IntArray
     private lateinit var stage: FrameLayout
     private var calm = false
@@ -225,7 +224,6 @@ class AppActivity : Activity() {
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val setup = Folder(this).read(night)
         look = setup.look
-        filled = setup.filled
         strands = Wash.colours(setup)
         calm = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         spec.optJSONObject("state")?.let { s -> s.keys().forEach { state.put(it, s.get(it)) } }
@@ -385,7 +383,7 @@ class AppActivity : Activity() {
     }
 
     private val render by lazy {
-        val icons = IconStore(this, dp(40f).toInt()).apply { begin(look.dark, filled) }
+        val icons = IconStore(this, dp(40f).toInt()).apply { begin(look.dark) }
         WidgetRender(this, icons, Engine.of(this).store, look) { e -> act(e) }.also { r ->
             r.bind = { f -> binds.add(f); runCatching(f) }
             r.missing = "–"
