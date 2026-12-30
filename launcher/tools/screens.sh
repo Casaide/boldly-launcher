@@ -47,6 +47,19 @@ shot() {
   echo "shot $1"
 }
 
+# below <words>: just under what says that, for the empty space there.
+below() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, d + 40)
+        break
+' "$1"
+}
+
 # at <words>: the middle of what says that, or starts with it.
 at() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
@@ -99,7 +112,8 @@ shot 1-home
 # Hold the empty space between the date and the widgets: the hold menu.
 # Taps use the screen's own pixels, as uiautomator reports them.
 hold() {
-  adb shell input swipe 540 585 540 585 900
+  where=$(below Wednesday)
+  adb shell input swipe $where $where 900
   sleep 4
 }
 hold
@@ -107,7 +121,8 @@ shot 2-hold-menu
 back
 
 # All apps, from the strip above the dock.
-adb shell input swipe 540 1605 540 360 300
+where=$(at 'All apps')
+adb shell input swipe $where ${where% *} 300 300
 sleep 5
 sleep 5
 shot 3-all-apps
