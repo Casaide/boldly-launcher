@@ -14,3 +14,9 @@ names: []
 // Calls, codes and anyone in `starred` are never held.
 quiet: []
 starred: []
+
+// Memory: how many days to keep messages that hold a price, a day or time, a
+// promise, a phone number or an address, so you can ask about them later
+// (the Remember app, memory.find). 0 is off; turning it off forgets them.
+// Kept on this phone only; codes, newsletters and hidden apps never are.
+remember: 0

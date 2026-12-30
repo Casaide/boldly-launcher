@@ -177,6 +177,22 @@ overnight in the morning; what's still waiting and how tomorrow starts in
 the evening. Opening catch-up puts it away until the next one. The
 `catchup.brief` capability gives the same brief to a routine.
 
+## Memory
+
+Off until the person turns it on. With `remember: 365` in catchup.cue
+(days; 0 is off), Boldly keeps the messages catch-up sees that hold a price,
+a day or time, a promise, a phone number or an address, whole, so a question
+months later ("what did the plumber say about the boiler?") gets their own
+words back. Only on this phone, in Boldly's private storage; never codes,
+newsletters or apps in `hide`. Turning it off forgets everything kept.
+
+Capabilities: `memory.find` (`words`: the question; gives `found`, each with
+`who`, `app`, `day`, `text` and `facts`), `memory.list` (`who` to narrow it;
+`on`, `days`, `kept`, `people`), `memory.ask` (opens Remember, `words` fill
+the question), `memory.keep` (`days`, 0 turns it off and forgets) and
+`memory.forget` (`id`, or `who` for everything from one person). The
+Remember app (apps/remember) is made only of these.
+
 ## dock.cue
 
 ```cue
