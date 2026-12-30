@@ -39,7 +39,9 @@ jobs:
           mkdir -p extra
           v=$(curl -fsSL https://archive.mozilla.org/pub/fenix/releases/ | grep -oE 'releases/[0-9]+\.[0-9.]+/' | grep -oE '[0-9]+\.[0-9.]+[0-9]' | sort -V | tail -1)
           curl -fsSL -o extra/firefox.apk "https://archive.mozilla.org/pub/fenix/releases/$v/android/fenix-$v-android-x86_64/fenix-$v.multi.android-x86_64.apk" || true
-          gh release download -R Casaide/ekho -p '*.apk' -D extra/ekho || true
+          gh release list -R Casaide/ekho -L 5 || true
+          t=$(gh release list -R Casaide/ekho -L 20 --json tagName -q '.[0].tagName' || true)
+          [ -z "$t" ] || gh release download "$t" -R Casaide/ekho -p '*.apk' -D extra/ekho || true
           ls -la extra extra/ekho || true
       - name: Hardware acceleration for the emulator
         run: |
