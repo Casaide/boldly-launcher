@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 
 // Catch-up: a calm line under the clock and, on a tap, a panel that comes
-// down from the top. People first, each with Reply, Open, Later and Clear;
+// down from the top. People first; a tap opens one in its app, with Reply, Later and Clear;
 // what can wait folded at the end. Nothing is sent without a tap on Send,
 // and nothing goes to the agent without the person seeing exactly what.
 // The capabilities underneath (catchup.list, notification.*) are the same
@@ -497,7 +497,7 @@ class CatchupPanel(private val act: HomeActivity) {
         })
         row.addView(text(e.text, 14f, look.ink).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.1f) })
         val a = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(-px(8f), 0, 0, 0) }
-        if (act.store.find(e.pkg) != null) a.addView(action("Open ${e.app}", look.soft) { act.store.find(e.pkg)?.let { close(now = true); act.launch(it, android.graphics.Rect()) } })
+        if (act.store.find(e.pkg) != null) tappable(row) { act.store.find(e.pkg)?.let { close(now = true); act.launch(it, android.graphics.Rect()) } }
         a.addView(action("Forget", look.soft) {
             io.execute { Inbox.history(act).forget(e.id) }
             earlier = earlier.filter { it.id != e.id }
@@ -604,12 +604,10 @@ class CatchupPanel(private val act: HomeActivity) {
         })
         headRow.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         c.addView(headRow)
-        // A tap on the words shows the last few messages the phone kept.
-        if (msgs.length() > 1) headRow.setOnClickListener {
-            if (body.tag == "all") return@setOnClickListener
-            body.tag = "all"; body.maxLines = 12
-            body.text = (0 until msgs.length()).joinToString("\n") { i -> msgs.getJSONObject(i).let { m -> (m.optString("from").takeIf { f -> f.isNotEmpty() && f != who }?.let { "$it: " } ?: "") + m.optString("text") } }
-        }
+        // One tap anywhere on the card opens it in its app; the buttons below
+        // still do their own thing.
+        val keys = keysOf(p)
+        tappable(c) { openIt(p.optString("open", keys.firstOrNull() ?: "")) }
         val pad = px(52f)
         val sug = p.optJSONArray("suggest") ?: JSONArray()
         if (p.opt("reply") is String && sug.length() > 0) {
@@ -618,13 +616,21 @@ class CatchupPanel(private val act: HomeActivity) {
             c.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(chips); setPadding(pad, px(10f), 0, 0); clipToPadding = false })
         }
         val acts = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(pad - px(8f), px(4f), 0, 0) }
-        val keys = keysOf(p)
         if (call != null && isCall) {
             acts.addView(action("Call back", if (look.dark) 0xFF5FD1A0.toInt() else 0xFF1E9F6F.toInt(), true) { press(p, Regex("call", RegexOption.IGNORE_CASE)) })
             acts.addView(action("Text", look.soft) { press(p, Regex("message|text|sms", RegexOption.IGNORE_CASE)) })
         } else {
             if (p.opt("reply") is String) acts.addView(action("Reply", look.soft) { replySheet(p, "") })
-            acts.addView(action("Open", look.soft) { openIt(p.optString("open", keys.firstOrNull() ?: "")) })
+        }
+        // The last few messages the phone kept, now that a tap opens the app.
+        if (msgs.length() > 1) {
+            lateinit var all: View
+            all = action("See all", look.soft) {
+                body.maxLines = 12
+                body.text = (0 until msgs.length()).joinToString("\n") { i -> msgs.getJSONObject(i).let { m -> (m.optString("from").takeIf { f -> f.isNotEmpty() && f != who }?.let { "$it: " } ?: "") + m.optString("text") } }
+                all.visibility = View.GONE
+            }
+            acts.addView(all)
         }
         acts.addView(action("Later", look.soft) { laterRow(c, acts, p) })
         acts.addView(action("Clear", look.soft) { clear(c, p, keys) })
@@ -686,7 +692,7 @@ class CatchupPanel(private val act: HomeActivity) {
         for (i in 0 until fresh.length()) fresh.getJSONObject(i).let { f -> rows.addView(summary("Code", "${f.optString("app")} code, still valid")) }
         if (codes.optInt("old") > 0) rows.addView(summary("Codes", "${codes.optInt("old")} old code${if (codes.optInt("old") > 1) "s" else ""} skipped"))
         c.addView(rows)
-        // Open: every item with Open and Clear.
+        // Opened: every item, a tap opens it, with Clear.
         c.setOnClickListener {
             if (more.tag == "open") return@setOnClickListener
             more.tag = "open"; more.text = ""
@@ -696,7 +702,7 @@ class CatchupPanel(private val act: HomeActivity) {
                 val row = column(0, px(6f))
                 row.addView(summary(name, sub))
                 val a = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(-px(8f), 0, 0, 0) }
-                if (open != null) a.addView(action("Open", look.soft) { openIt(open) })
+                if (open != null) tappable(row) { openIt(open) }
                 a.addView(action("Clear", look.soft) { clear(row, JSONObject().put("pkg", "wait").put("who", name + sub), keys) })
                 if (pkg != null) a.addView(action("Hide $name", look.soft) { hideApp(pkg, name) })
                 row.addView(a)
@@ -1025,6 +1031,14 @@ class CatchupPanel(private val act: HomeActivity) {
     // ---- small parts ----
 
     private fun column(h: Int, v: Int) = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(h, v, h, v) }
+
+    // A tap opens; the press shows as the system's own ripple.
+    private fun tappable(v: View, tap: () -> Unit) {
+        val tv = android.util.TypedValue()
+        act.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+        v.foreground = act.getDrawable(tv.resourceId)
+        v.setOnClickListener { tap() }
+    }
 
     private fun card(soft: Boolean = false) = column(px(14f), px(12f)).apply {
         background = GradientDrawable().apply { cornerRadius = act.dp(20f); setColor(if (soft) Wash.alpha(look.card, 0.6f) else look.card) }
