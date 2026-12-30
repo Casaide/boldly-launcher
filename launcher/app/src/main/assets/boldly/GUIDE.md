@@ -115,6 +115,21 @@ same as show, plus `by`: drive, walk, cycle or transit), `maps.apps` and
 Boldly's own map will answer the same ones later. Every place in an answer,
 and every calendar event with a where, offers Directions and Open in maps.
 
+## Saved codes
+
+Loyalty cards, tickets, boarding passes, Wi-Fi and any QR code or barcode,
+kept to show at a till or a gate. They are not files in this folder: a code
+can be a Wi-Fi password or a boarding pass, so Boldly keeps them in its own
+storage on the phone and they are never synced or shared with the setup.
+Use the capabilities: `code.list` (names, kinds and a line such as "Link ·
+example.com", never what a code says), `code.get` (`code`: an id or a name;
+gives `text`, and asks the person every time), `code.show` (`code`; full screen and bright for two minutes),
+`code.scan` (the camera), `code.pick` (a picture), `code.save` (`text`,
+`name`, `format` such as "QRCode", "EAN13", "Code128", "Aztec", "PDF417";
+QR code when left out), `code.rename` (`code`, `name`) and `code.remove`
+(`code`, always asks). The person can also share a screenshot to Boldly
+("Save code"). The Codes app (`apps/codes`) is made only of these.
+
 ## catchup.cue
 
 How catch-up sorts what's waiting. Catch-up reads the phone's notifications
@@ -486,7 +501,7 @@ files (JSON with `//` comment lines) still work; where both are there, the
 
 Text reads `{/v/<value>}`, `{/state/<key>}` and `{/live/<source>/...}`.
 Parts: the widget parts, plus `Card` (`warm`: strands colours), `Grid`
-(`columns`), `Tile` (`title`, `mark`, `hue`, `reading`, `spark`), `Dial`
+(`columns`), `Tile` (`title`, `mark`, `hue`, `reading`, `spark`; in a Shelf each may be an item's `{field}`), `Dial`
 (`value`, `min`, `max`, `mark`, `unit`, `compass`; `"scale": "sqrt"` spreads out the low end; `"range": {"low": {"path": "/state/dark"}, "high": {"path": "/state/bright"}, "labels": ["On", "Off"], "drag": true}` marks and labels two levels, shades the zone between and, with `drag`, lets them be moved on the dial, saving the state keys), `Chart` (`value`,
 `seconds`), `Bars` (`values`), `Radar` (`items`, `target`, `range`, `sky`),
 `Meter` (`value` 0..1), `Spark`, `Shelf` (a row you swipe sideways, or a grid

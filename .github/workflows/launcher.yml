@@ -88,7 +88,7 @@ jobs:
           echo "Releasing boldly-$next (last numbered: ${last:-none})"
           echo "VERSION=$next" >> "$GITHUB_ENV"
       - name: Android SDK platform and build tools
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
       - name: Build and sign
         env:
           BOLDLY_KEYSTORE: ${{ secrets.BOLDLY_KEYSTORE }}

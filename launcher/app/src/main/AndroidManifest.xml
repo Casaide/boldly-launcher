@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Scanning a card, ticket or QR code to save it (Codes). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- The link with Claude: sealed Nostr messages through public relays, only while Boldly is on screen. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -76,6 +79,7 @@
         android:label="Boldly"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
         android:largeHeap="false"
@@ -133,6 +137,27 @@
         </service>
 
         <!-- Linking to a Jellyfin server: its address and sign-in stay on the phone. -->
+        <activity
+            android:name=".codes.ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Home" />
+        <!-- Share a screenshot of a card or ticket to Boldly to save its code. -->
+        <activity
+            android:name=".codes.CodeActivity"
+            android:exported="true"
+            android:label="Save code"
+            android:taskAffinity="casa.cassidy.boldly.codes"
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Home">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".MediaLinkActivity"
             android:exported="false"

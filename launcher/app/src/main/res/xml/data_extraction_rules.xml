@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backups are off (allowBackup="false"), but Android 12 and later still
+     copy app data to a new phone in a phone-to-phone transfer. Saved codes
+     can be Wi-Fi passwords or boarding passes: they never leave this phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="codes.json" />
+        <exclude domain="file" path="codes.json.new" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="codes.json" />
+        <exclude domain="file" path="codes.json.new" />
+    </device-transfer>
+</data-extraction-rules>

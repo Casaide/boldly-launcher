@@ -3,13 +3,15 @@ plugins {
 }
 
 // Boldly: the launcher, as its own app. Android framework only,
-// no libraries. Every build is signed with the same Boldly key, so each one
+// no libraries, except one built here from pinned source: zxing-cpp, which
+// reads and draws saved codes (src/main/cpp). Every build is signed with the same Boldly key, so each one
 // installs over the last. The key never goes in the repo: put its path and
 // passwords in ~/.gradle/gradle.properties (boldly.store, boldly.storePassword,
 // boldly.alias, boldly.keyPassword). build.sh does this from the project files.
 android {
     namespace = "casa.cassidy.boldly"
     compileSdk = 36
+    ndkVersion = "30.0.16248370"
     buildFeatures { resValues = true }
 
     defaultConfig {
@@ -24,7 +26,12 @@ android {
         // the Play build doesn't ask for it (a name Android grants nothing for).
         manifestPlaceholders["backgroundLocation"] = if (play) "casa.cassidy.boldly.permission.NO_BACKGROUND_LOCATION" else "android.permission.ACCESS_BACKGROUND_LOCATION"
         versionName = providers.gradleProperty("boldly.versionName").orNull ?: "0.1"
+        // Phones (and Apple-silicon emulators); -Pboldly.abis=arm64-v8a,x86_64 adds other emulators.
+        ndk { abiFilters += (providers.gradleProperty("boldly.abis").orNull ?: "arm64-v8a").split(",") }
+        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=MinSizeRel"); cppFlags += listOf("-Os", "-ffunction-sections", "-fdata-sections") } }
     }
+
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "4.1.2" } }
 
     signingConfigs {
         create("boldly") {
@@ -43,6 +50,9 @@ android {
             if (signed) signingConfig = signingConfigs.getByName("boldly")
         }
     }
+
+    // The code reader is kept compressed in the APK: about 0.6 MB, not 1 MB.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

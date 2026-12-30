@@ -29,10 +29,11 @@ class Engine private constructor(private val context: Context) {
 
     // One list: the phone's own, then the kit's (those only where the names are
     // new), then maps (handed to the map app until Boldly draws its own),
-    // then films and series from Jellyfin.
+    // then films and series from Jellyfin, then saved codes.
     private val own: List<Verb> by lazy {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
-        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Jellyfin.of(context).verbs
+        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Jellyfin.of(context).verbs +
+            casa.cassidy.boldly.codes.Codes.of(context).verbs
     }
     // Other apps' capabilities, once the person turned each app on.
     val offers = Offers(context).apply { runCatching { find() } }
@@ -68,7 +69,7 @@ class Engine private constructor(private val context: Context) {
         Group("sound", "Sound, speech and video", "#E0603A", setOf("volume", "sound", "speech", "media", "video")),
         Group("radio", "Radios and location", "#1F8FC4", setOf("wifi", "bluetooth", "nfc", "location", "net", "radio", "lora", "irc", "place", "maps")),
         Group("sensors", "Sensors and battery", "#1E9F6F", setOf("sensors", "battery")),
-        Group("apps", "Apps, people and notices", "#3D6BE0", setOf("app", "notification", "phone", "person", "notice", "catchup")),
+        Group("apps", "Apps, people and notices", "#3D6BE0", setOf("app", "notification", "phone", "person", "notice", "catchup", "code")),
         Group("time", "Time and plans", "#C2408E", setOf("timer", "alarm", "time", "event", "calendar")),
         Group("logic", "Lists, numbers and words", "#6A7590", setOf("list", "num", "rand", "text", "map")),
     )

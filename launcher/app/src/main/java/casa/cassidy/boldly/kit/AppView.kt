@@ -450,19 +450,21 @@ class AppActivity : Activity() {
 
     // An instrument on the picker: own-colour ring with its mark, title, reading, spark.
     private fun tile(p: JSONObject, m: WidgetRender.Made): View {
-        val hue = runCatching { android.graphics.Color.parseColor(p.optString("hue")) }.getOrDefault(look.accent)
+        // Words may come from a list item ("{name}"), so a Shelf can make one tile per item.
+        fun said(k: String, or: String = "") = (m.value(p.opt(k)) ?: or).toString()
+        val hue = runCatching { android.graphics.Color.parseColor(said("hue")) }.getOrDefault(look.accent)
         val l = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val c = dp(14f).toInt(); setPadding(c, c, c, c); background = shade(false)
             minimumHeight = dp(128f).toInt()
         }
         l.addView(TextView(this).apply {
-            text = p.optString("mark", p.optString("title").take(1)); textSize = 15f; gravity = Gravity.CENTER
+            text = said("mark", said("title").take(1)); textSize = 15f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setTextColor(hue)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Wash.alpha(hue, 0.12f)); setStroke(dp(2f).toInt(), hue) }
         }, LinearLayout.LayoutParams(dp(36f).toInt(), dp(36f).toInt()))
         l.addView(TextView(this).apply {
-            text = p.optString("title"); textSize = 16f; setTextColor(look.ink); setPadding(0, dp(8f).toInt(), 0, 0)
+            text = said("title"); textSize = 16f; setTextColor(look.ink); setPadding(0, dp(8f).toInt(), 0, 0)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         l.addView(TextView(this).apply {
