@@ -60,9 +60,17 @@ object Inbox {
     fun record(context: Context, list: List<StatusBarNotification>) = recorder.execute {
         runCatching {
             val hide = hidden(context)
-            history(context).add(list.mapNotNull { sbn -> note(context, sbn)?.let { History.entry(it, hide) } }, hide = hide)
+            val seen = list.mapNotNull { sbn -> note(context, sbn)?.let { History.entry(it, hide) } }
+            history(context).add(seen, hide = hide)
+            if (remember > 0) memory(context).add(seen, remember, hide = hide)
         }
     }
+
+    // ---- memory (Memory.kt): what's worth keeping longer, when turned on ----
+
+    fun memory(context: Context) = Memory(java.io.File(context.noBackupFilesDir, "memory.json"))
+    // How many days memory keeps things (catchup.cue `remember`); 0 is off.
+    fun remembers(context: Context): Int { cue(context); return remember }
 
     // catchup.cue, read again when it changes: `hide` (apps catch-up leaves
     // out) and `names` (the names you go by, so groups that name you come up).
@@ -71,6 +79,7 @@ object Inbox {
     @Volatile private var names: List<String> = emptyList()
     @Volatile private var starred: List<String> = emptyList()
     @Volatile private var rules: List<Quiet.Rule> = emptyList()
+    @Volatile private var remember = 0
     private fun cue(context: Context) {
         val folder = Folder(context)
         val at = folder.file("catchup").lastModified()
@@ -78,6 +87,14 @@ object Inbox {
         val j = runCatching { folder.catchup() }.getOrNull()
         fun list(k: String) = j?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it).trim() }.filter { it.isNotEmpty() } }.orEmpty()
         hide = list("hide").toSet(); names = list("names"); starred = list("starred"); rules = Quiet.rules(j); cueAt = at
+        // Kept for fewer days, turned off or an app hidden: what's now outside
+        // goes at once. A file that can't be read changes nothing here.
+        if (j != null) {
+            val days = j.optInt("remember", 0).coerceIn(0, Memory.MAX_DAYS)
+            remember = days
+            val h = hide
+            recorder.execute { runCatching { memory(context).tidy(days, hide = h) } }
+        }
     }
     fun hidden(context: Context): Set<String> { cue(context); return hide }
     fun names(context: Context): List<String> { cue(context); return names }
