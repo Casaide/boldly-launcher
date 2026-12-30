@@ -46,6 +46,10 @@ class Setup(
     val dockLabels get() = dock.optBoolean("labels", true)
     val background get() = t.optString("background", "strands/flight")
     val morning get() = t.optString("morning", "strands/calm")
+    // Where home sits in a wide background, 0 (left edge) to 1 (right edge).
+    val focus get() = t.optDouble("focus", 0.5).toFloat().takeIf { !it.isNaN() }?.coerceIn(0f, 1f) ?: 0.5f
+    // Whether the background slides across the pages beside home.
+    val spread get() = t.optBoolean("spread", true)
     val look get(): Look {
         val base = if (dark) Look.NIGHT else Look.DEFAULT
         val ink = colour("ink", base.ink)

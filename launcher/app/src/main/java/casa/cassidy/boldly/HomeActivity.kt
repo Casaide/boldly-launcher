@@ -120,6 +120,7 @@ class HomeActivity : Activity() {
         }
         pages.home = home
         pages.onSettled = { on -> backCallback(on || open) }
+        pages.onMove = { at, l, r -> background.pan(at, l, r) }
         // Still while anything covers home: All apps, a menu, a drag, a sheet.
         background = StrandsView(this) { !resumed || sheet.translationY < stage.height || arrange.busy || menu.showing || moment.playing }.apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0f }
         usage = Usage(this)
@@ -244,8 +245,8 @@ class HomeActivity : Activity() {
         val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (look.dark) 0 else light, light)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(look.paper))
-        val key = setup.background
-        if (key != lookFor) { lookFor = key; loadBackground(key) }
+        val key = setup.background + if (setup.background.startsWith("lines/") && setup.dark) " dark" else ""
+        if (key != lookFor) { lookFor = key; loadBackground(setup.background) }
     }
 
     // Closes menus, folders and All apps, as a drag starts.
@@ -274,10 +275,7 @@ class HomeActivity : Activity() {
         washFor = key
         val name = setup.background
         io.execute {
-            val art = runCatching {
-                if (name.startsWith("strands/")) assets.open("$name.jpg").use { BitmapFactory.decodeStream(it) }
-                else BitmapFactory.decodeFile(File(folder.dir, name).path)
-            }.getOrNull()
+            val art = Backgrounds.load(this, name, folder.dir, look.dark)
             val bmp = Wash.sheet(this, w, h, look, strands, art)
             main.post { if (washFor == key) sheet.background = android.graphics.drawable.BitmapDrawable(resources, bmp) }
         }
@@ -295,6 +293,8 @@ class HomeActivity : Activity() {
         paintSheet()
         background.look = setup.look
         background.configure(setup.theme.opt("drift"))
+        background.focus = setup.focus
+        background.spread = setup.spread
         menu.look = setup.look
         menu.strands = Wash.colours(setup)
         home.apply(setup, hidden())
@@ -322,19 +322,14 @@ class HomeActivity : Activity() {
             if (safe) add("Boldly closed unexpectedly twice right after opening, so it opened plain (no home items). " +
                 (runCatching { java.io.File(filesDir, "crash.txt").readText().lines().take(6).joinToString(" | ") }.getOrNull() ?: ""))
         }
-        io.execute { runCatching { folder.writeCapabilities(engine.list()) }; folder.status(notes); runCatching { lock.follow(setup.background, folder.dir) } }
+        io.execute { runCatching { folder.writeCapabilities(engine.list()) }; folder.status(notes); runCatching { lock.follow(setup.background, folder.dir, setup.dark) } }
     }
 
     private fun loadBackground(name: String) = io.execute {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
-        wall = runCatching {
-            if (name.startsWith("strands/")) assets.open("$name.jpg").use { BitmapFactory.decodeStream(it) }
-            else BitmapFactory.decodeFile(File(folder.dir, name).path)
-        }.getOrNull()
-        val bmp = runCatching {
-            if (name.startsWith("strands/")) assets.open("$name.jpg").use { BitmapFactory.decodeStream(it, null, opts) }
-            else BitmapFactory.decodeFile(File(folder.dir, name).path, opts)
-        }.getOrNull() ?: assets.open("strands/flight.jpg").use { BitmapFactory.decodeStream(it, null, opts) }
+        val dark = setup.dark
+        wall = Backgrounds.load(this, name, folder.dir, dark)
+        val bmp = Backgrounds.loadOr(this, name, folder.dir, dark, opts)
         main.post {
             // The new picture fades in over the old one, never through blank.
             val old = background.drawable
@@ -701,6 +696,7 @@ class HomeActivity : Activity() {
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
+        if (code == BackgroundSheet.PHOTO) { data?.data?.takeIf { result == RESULT_OK }?.let(backgrounds::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
         if (catchup.result(code, result == RESULT_OK, data)) return
         if (!widgets.result(code, result == RESULT_OK)) super.onActivityResult(code, result, data)
@@ -840,6 +836,8 @@ class HomeActivity : Activity() {
             rows.add(after("Add widget"), menuDo("capabilities", null, r)!!)
         if ("add-folder" !in placed) rows.add(after("Add widget"), menuDo("add-folder", null, r)!!)
         if ("your-files" !in placed) rows.add(after("Add a folder"), menuDo("your-files", null, r)!!)
+        // The background picker is always here, also in menus made before it.
+        if ("look" !in placed && "background" !in placed) rows.add(after("Your files"), backgroundRow())
         if ("make" !in placed) rows.add(0, menuDo("make", null, r)!!)
         if (maker.recent && "use-copied" !in placed) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
         // Extras (Link with…) go near the top, unless menu.cue places them ({do: "link"}).
@@ -927,6 +925,7 @@ class HomeActivity : Activity() {
     // Look, moving lines, and the phone's wallpaper (a quiet line once it matches).
     private fun lookRows(label: String?): List<Part> = buildList {
         val matches = StrandsWallpaper.isSet(this@HomeActivity)
+        add(backgroundRow())
         add(Part.Row(MenuItem(label ?: "Look", menu.mark(R.drawable.g_look)) {}, Segments(listOf("Auto", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(setup.mode), ::setLook)))
         add(Part.Row(MenuItem("Moving lines", menu.mark(R.drawable.g_flow), if (matches) "Also your phone's wallpaper" else null) {}, Segments(listOf("Off", "Gentle", "Lively"), listOf("off", "gentle", "lively").indexOf(background.mode), ::setDrift)))
         if (!matches) {
@@ -948,6 +947,7 @@ class HomeActivity : Activity() {
         "share-setup" -> Part.Row(MenuItem(label ?: "Share my setup", menu.mark(R.drawable.g_share)) { share() })
         "apply-setup" -> Part.Row(MenuItem(label ?: "Apply a setup file", menu.mark(R.drawable.g_file)) { startActivity(Intent(this, OpenActivity::class.java).putExtra("pick", true)) })
         "edit-menu" -> Part.Row(MenuItem(label ?: "Edit this menu", menu.mark(R.drawable.g_edit), "menu.cue") { editMenu() })
+        "background" -> backgroundRow()
         "your-files" -> Part.Row(MenuItem(label ?: "Your files", menu.mark(R.drawable.g_code), "What this home is made of") { yourFiles() })
         else -> null
     }
@@ -1054,7 +1054,7 @@ class HomeActivity : Activity() {
         val back = if (lock.canKeep) "Your current lock picture is kept, and you can put it back from this menu."
             else "Android doesn't let Boldly keep a copy of your current lock picture. Putting it back later shows your home-screen wallpaper there instead."
         ask.confirm("Match your lock screen?", "Your lock screen gets the same moving-lines picture as home, light or dark with Look.\n\n$back", "Match") {
-            io.execute { runCatching { lock.match(setup.background, folder.dir) }.onSuccess { main.post { notice("Lock screen matches home", "Undo" to { unmatchLock() }) } }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } } }
+            io.execute { runCatching { lock.match(setup.background, folder.dir, setup.dark) }.onSuccess { main.post { notice("Lock screen matches home", "Undo" to { unmatchLock() }) } }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } } }
         }
     }
 
@@ -1067,6 +1067,42 @@ class HomeActivity : Activity() {
             runCatching { startActivity(pick) }.recoverCatching { startActivity(Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) }
                 .onFailure { notice("This phone doesn't offer moving wallpapers", null) }
         }
+    }
+
+    private fun backgroundRow() = Part.Row(MenuItem("Background", menu.mark(R.drawable.g_picture), "Boldly's lines or your photo") { backgrounds.open() })
+
+    val backgrounds by lazy { BackgroundSheet(this) }
+    val lockMatching get() = lock.matching
+    val pageSides get() = pages.sides
+
+    // The background picker's live preview; null puts back the saved one.
+    fun previewBackground(name: String?, focus: Float) {
+        if (name == null) { background.focus = setup.focus; lookFor = null; paintWindow(); return }
+        background.focus = focus
+        val shown = if (setup.dark) Backgrounds.night(name) else name
+        val key = "pick $shown"
+        if (lookFor != key) { lookFor = key; loadBackground(shown) }
+    }
+
+    // Keeps the picked background in theme.cue, for light and dark, like
+    // Claude would write it. The phone's wallpaper and lock screen change
+    // only when asked (null leaves the phone's wallpaper alone).
+    fun keepBackground(name: String, focus: Float, phone: Boolean?, lockToo: Boolean) {
+        val t = setup.theme
+        t.put("background", name)
+        t.put("focus", Math.round(focus * 1000) / 1000.0)
+        (t.optJSONObject("dark") ?: org.json.JSONObject().also { t.put("dark", it) }).put("background", Backgrounds.night(name))
+        folder.write("theme.json", t)
+        reload()
+        val dark = setup.dark
+        val shown = if (dark) Backgrounds.night(name) else name
+        if (phone == true) io.execute {
+            runCatching { BackgroundSheet.setPhone(this, shown, dark, focus) }
+                .onFailure { main.post { notice("Couldn't set the phone's wallpaper: ${it.message}", null) } }
+        }
+        if (lockToo && !lock.matching) io.execute {
+            runCatching { lock.match(shown, folder.dir, dark) }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } }
+        } else if (!lockToo && lock.matching) unmatchLock()
     }
 
     private fun changeWallpaper() {

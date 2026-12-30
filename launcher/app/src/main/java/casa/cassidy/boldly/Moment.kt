@@ -110,9 +110,6 @@ class Moment(private val context: Context, private val stage: FrameLayout) {
 
     private fun picture(name: String, folder: File): Bitmap? {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
-        return runCatching {
-            if (name.startsWith("strands/")) context.assets.open("$name.jpg").use { BitmapFactory.decodeStream(it, null, opts) }
-            else BitmapFactory.decodeFile(File(folder, name).path, opts)
-        }.getOrNull()
+        return Backgrounds.load(context, name, folder, (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES, opts)
     }
 }
