@@ -113,6 +113,7 @@ shot 1-home
 # Taps use the screen's own pixels, as uiautomator reports them.
 hold() {
   where=$(below Wednesday)
+  [ -n "$where" ] || where='540 600'
   adb shell input swipe $where $where 900
   sleep 4
 }
@@ -121,8 +122,9 @@ shot 2-hold-menu
 back
 
 # All apps, from the strip above the dock.
-where=$(at 'All apps')
-adb shell input swipe $where ${where% *} 300 300
+where=$(at Phone)
+[ -n "$where" ] || where='540 1800'
+adb shell input swipe ${where% *} $((${where#* } - 160)) ${where% *} 300 300 || true
 sleep 5
 sleep 5
 shot 3-all-apps
