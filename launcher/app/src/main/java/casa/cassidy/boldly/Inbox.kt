@@ -166,5 +166,41 @@ object Inbox {
 
     fun digest(context: Context) = Catchup.digest(notes(context), me = "", now = System.currentTimeMillis())
 
+    // ---- the morning brief and the evening wrap (Brief.kt) ----
+
+    // Calendar events from..before, in order; none without calendar access.
+    fun events(context: Context, from: Long, before: Long): List<Event> {
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) return emptyList()
+        val c = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, before) }.build()
+        val cols = arrayOf(android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.BEGIN,
+            android.provider.CalendarContract.Instances.EVENT_LOCATION, android.provider.CalendarContract.Instances.ALL_DAY)
+        return runCatching {
+            context.contentResolver.query(c, cols, null, null, android.provider.CalendarContract.Instances.BEGIN + " ASC")?.use { q ->
+                buildList { while (q.moveToNext() && size < 20) add(Event(q.getString(0) ?: "Busy", q.getLong(1), q.getString(2)?.trim().orEmpty(), q.getInt(3) == 1)) }
+            }
+        }.getOrNull().orEmpty()
+    }
+
+    // The brief for `kind` ("morning" or "evening") as of now: today's
+    // events in the morning, tomorrow's until noon in the evening.
+    fun brief(context: Context, kind: String, now: Long = System.currentTimeMillis()): Brief.Said {
+        val day = Brief.startOfDay(now)
+        val events = if (kind == "morning") events(context, now - 30 * 60_000L, day + 24 * 3600_000L)
+            else events(context, day + 24 * 3600_000L, day + 36 * 3600_000L)
+        val hide = hidden(context)
+        val past = runCatching { history(context).read(now, hide) }.getOrDefault(emptyList())
+        val people = if (connected) digest(context).optJSONArray("people") else null
+        val waiting = people?.let { a -> (0 until a.length()).map { a.getJSONObject(it).optString("who") } }.orEmpty()
+        return Brief.say(kind, now, events, past, waiting)
+    }
+
+    // Which brief is due now, if any; put away once looked at.
+    private fun briefs(context: Context) = context.getSharedPreferences("boldly-brief", Context.MODE_PRIVATE)
+    fun due(context: Context, now: Long = System.currentTimeMillis()) = Brief.due(now, briefs(context).getStringSet("done", emptySet())!!)
+    fun putAway(context: Context, kind: String, now: Long = System.currentTimeMillis()) {
+        val keep = briefs(context).getStringSet("done", emptySet())!!.sortedDescending().take(6) + Brief.key(kind, now)
+        briefs(context).edit().putStringSet("done", keep.toSet()).apply()
+    }
+
     const val NEEDS = "Boldly needs notification access for catch-up. Allow it in Settings, Notification access."
 }

@@ -48,6 +48,9 @@ class CatchupPanel(private val act: HomeActivity) {
     // The last three days (History.kt) and the apps hidden from catch-up.
     private var earlier: List<Seen> = emptyList()
     private var hideApps: Set<String> = emptySet()
+    // The morning brief or evening wrap while it's due (Brief.kt): it takes
+    // the line's place until catch-up has been opened once.
+    private var brief: Brief.Said? = null
     // Cleared or put off here, by key, and when: out of catch-up at once,
     // without waiting for Android. Dropped once Android has removed them;
     // one still there after 20 seconds refused, so it quietly comes back.
@@ -67,7 +70,10 @@ class CatchupPanel(private val act: HomeActivity) {
     }
 
     // The line, or the date when the line is away.
-    fun tap() { if (Inbox.connected) open() else explain() }
+    fun tap() {
+        if (Inbox.connected) open()
+        else { brief?.let { Inbox.putAway(act, it.kind); brief = null; redo() }; explain() }
+    }
     private val pill = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val dot = TextView(act).apply { gravity = Gravity.CENTER; textSize = 12f; typeface = Typeface.DEFAULT_BOLD }
     private val words = TextView(act).apply { textSize = 15f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
@@ -90,7 +96,9 @@ class CatchupPanel(private val act: HomeActivity) {
         val n = runCatching { if (Inbox.connected) Inbox.notes(act) else null }.getOrNull()
         val hide = runCatching { Inbox.hidden(act) }.getOrDefault(emptySet())
         val past = runCatching { Inbox.history(act).read(hide = hide) }.getOrDefault(emptyList())
+        val b = runCatching { Inbox.due(act)?.let { Inbox.brief(act, it) } }.getOrNull()
         act.main.post {
+            brief = b
             notes = n
             hideApps = hide
             earlier = past
@@ -119,7 +127,18 @@ class CatchupPanel(private val act: HomeActivity) {
         val people = visiblePeople(d)
         val was = busy
         busy = d != null && people.isNotEmpty()
+        val b = brief
         when {
+            b != null -> {
+                cheer?.let { act.main.removeCallbacks(it) }; cheer = null
+                mark(false, ""); dot.text = if (b.kind == "morning") "☀" else "☾"
+                dot.setTextColor(look.accent)
+                dot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Wash.alpha(look.accent, 0.14f)) }
+                dot.visibility = View.VISIBLE
+                words.text = b.hello + " " + b.says
+                under.visibility = View.GONE
+                show()
+            }
             d == null -> {
                 mark(false, "")
                 words.text = "See who wrote, right here"
@@ -333,6 +352,7 @@ class CatchupPanel(private val act: HomeActivity) {
         val r = root ?: return
         root = null
         Inbox.saw(act)
+        brief?.let { Inbox.putAway(act, it.kind); brief = null }
         val c = card
         if (now || c == null) act.stage.removeView(r)
         else { c.animate().translationY(-c.height.toFloat()).setDuration(200).start(); r.animate().alpha(0f).setDuration(200).withEndAction { act.stage.removeView(r) }.start() }
@@ -353,6 +373,7 @@ class CatchupPanel(private val act: HomeActivity) {
         stamp.text = hm.format(Date()) + if (seen > 0) " · since ${hm.format(Date(seen))}" else ""
         head.text = if (d.has("people")) sentence(d) else "Catch up"
         list.removeAllViews()
+        brief?.let { list.addView(briefCard(it), gap()) }
         people.forEach { list.addView(person(it), gap()) }
         d.optJSONObject("wait")?.let { w -> if (waitCount(d) > 0 || w.getJSONObject("codes").getJSONArray("fresh").length() > 0) list.addView(waiting(w), gap()) }
         if (people.isEmpty() && waitCount(d) == 0) list.addView(text("Nothing waiting. Enjoy the quiet.", 15f, look.soft).apply { setPadding(px(10f), px(6f), 0, px(10f)) })
@@ -366,6 +387,24 @@ class CatchupPanel(private val act: HomeActivity) {
         val now = notes.orEmpty().filter { it.key !in hidden }.mapNotNull { History.entry(it, hideApps)?.id }.toSet()
         val past = earlier.filter { it.id !in now }
         if (past.isNotEmpty()) list.addView(earlierCard(past), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f); bottomMargin = px(10f) })
+    }
+
+    // ---- the morning brief and the evening wrap ----
+
+    private fun briefCard(b: Brief.Said): View = card(soft = true).apply {
+        addView(text(b.hello, 16f, look.ink, true))
+        b.rows.forEach { row ->
+            addView(LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP
+                setPadding(0, px(8f), 0, 0)
+                addView(text(row.mark, 13.5f, look.accent, true), LinearLayout.LayoutParams(px(52f), -2))
+                addView(column(0, 0).apply {
+                    addView(text(row.what, 15f, look.ink, true))
+                    addView(text(row.sub, 13.5f, look.soft))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+            })
+        }
+        if (b.rows.isEmpty()) addView(text(b.says, 14.5f, look.soft).apply { setPadding(0, px(6f), 0, 0) })
     }
 
     // ---- the last three days ----
@@ -796,7 +835,7 @@ class CatchupPanel(private val act: HomeActivity) {
         val t = tts
         if (t != null && t.isSpeaking) { t.stop(); return }
         val people = visiblePeople(data)
-        val words = (listOf(head.text.toString()) + people.take(4).mapNotNull { p -> p.optString("last").takeIf { it.isNotEmpty() && !foreign(it) }?.let { "${p.optString("who").split(" ").first()} says: $it" } }).joinToString(". ")
+        val words = (listOfNotNull(brief?.let { it.hello + " " + it.says }, head.text.toString()) + people.take(4).mapNotNull { p -> p.optString("last").takeIf { it.isNotEmpty() && !foreign(it) }?.let { "${p.optString("who").split(" ").first()} says: $it" } }).joinToString(". ")
         if (t == null) tts = TextToSpeech(act) { s -> if (s == TextToSpeech.SUCCESS) tts?.speak(words, TextToSpeech.QUEUE_FLUSH, null, "catchup") }
         else t.speak(words, TextToSpeech.QUEUE_FLUSH, null, "catchup")
     }
