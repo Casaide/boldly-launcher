@@ -71,7 +71,7 @@ class Setup(
 // Boldly's own files, written in plain CUE: <name>.cue. A <name>.json from
 // before is read as it is (JSON is CUE too) and becomes <name>.cue the first
 // time it's saved, with Undo. When both are there, the .cue is used.
-val STEMS = listOf("home", "dock", "theme", "menu", "agents", "maps")
+val STEMS = listOf("home", "dock", "theme", "menu", "agents", "maps", "catchup")
 val FILES = STEMS.map { "$it.cue" }
 // Written for programs, not people: these stay JSON.
 val MACHINE = setOf("status", "apps", "capabilities")
@@ -146,6 +146,9 @@ class Folder(private val context: Context) {
 
     // menu.cue: what the hold menus hold.
     fun menu(): JSONObject = load("menu")
+
+    // catchup.cue: how catch-up sorts and what it leaves out.
+    fun catchup(): JSONObject = load("catchup")
 
     // The file a name means now: "home", "home.json", "widgets/x" all find
     // the .cue when there is one, else the .json, else where the .cue goes.

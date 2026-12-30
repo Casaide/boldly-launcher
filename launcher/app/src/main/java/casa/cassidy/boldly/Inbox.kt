@@ -44,6 +44,41 @@ object Inbox {
     }
 
     private fun describe(context: Context, sbn: StatusBarNotification): Note? {
+        val note = note(context, sbn) ?: return null
+        val n = sbn.notification
+        val reply = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
+        val read = n.actions?.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
+        held[sbn.key] = Held(n.contentIntent, reply, read, n.actions?.toList() ?: emptyList())
+        return note
+    }
+
+    // ---- the last three days (History.kt), kept as things come in ----
+
+    private val recorder = java.util.concurrent.Executors.newSingleThreadExecutor()
+    fun history(context: Context) = History(java.io.File(context.noBackupFilesDir, "catchup-history.json"))
+
+    fun record(context: Context, list: List<StatusBarNotification>) = recorder.execute {
+        runCatching {
+            val hide = hidden(context)
+            history(context).add(list.mapNotNull { sbn -> note(context, sbn)?.let { History.entry(it, hide) } }, hide = hide)
+        }
+    }
+
+    // Apps hidden from catch-up: catchup.cue `hide`, read again when it changes.
+    @Volatile private var hideAt = -1L
+    @Volatile private var hide: Set<String> = emptySet()
+    fun hidden(context: Context): Set<String> {
+        val folder = Folder(context)
+        val at = folder.file("catchup").lastModified()
+        if (at != hideAt) {
+            hide = runCatching { folder.catchup().optJSONArray("hide")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } }.getOrNull() ?: emptySet()
+            hideAt = at
+        }
+        return hide
+    }
+
+    // A notification as catch-up reads it, with no side effects.
+    fun note(context: Context, sbn: StatusBarNotification): Note? {
         if (sbn.packageName == context.packageName || sbn.isOngoing) return null
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
@@ -51,8 +86,6 @@ object Inbox {
         val pm = context.packageManager
         val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
         val reply = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
-        val read = n.actions?.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
-        held[sbn.key] = Held(n.contentIntent, reply, read, n.actions?.toList() ?: emptyList())
         return Note(
             key = sbn.key, pkg = sbn.packageName, app = label, category = n.category ?: "",
             title = x.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "",

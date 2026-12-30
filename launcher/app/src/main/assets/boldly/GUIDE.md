@@ -115,6 +115,21 @@ same as show, plus `by`: drive, walk, cycle or transit), `maps.apps` and
 Boldly's own map will answer the same ones later. Every place in an answer,
 and every calendar event with a where, offers Directions and Open in maps.
 
+## catchup.cue
+
+How catch-up sorts what's waiting. Catch-up reads the phone's notifications
+on the phone only (once the person allows notification access) and never
+sends them anywhere. It keeps the last three days in Boldly's own private
+storage, not in this folder, so the person can look back after clearing;
+older than three days goes by itself.
+
+```cue
+hide: ["com.strava", "com.android.vending"]
+```
+
+- `hide`: apps catch-up leaves out, by package name. Nothing from them is
+  shown or kept, and what was kept is forgotten when an app is added.
+
 ## dock.cue
 
 ```cue
