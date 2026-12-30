@@ -231,6 +231,7 @@ object Glyphs {
         "battery" -> R.drawable.g_battery
         "play" -> R.drawable.g_play
         "video" -> R.drawable.g_video
+        "qr" -> R.drawable.g_qr
         "volume" -> R.drawable.g_volume
         "bell" -> R.drawable.g_bell
         "app" -> R.drawable.g_app

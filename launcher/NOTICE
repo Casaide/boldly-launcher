@@ -10,3 +10,7 @@ Parts that come from other Casaide projects, under the same licence:
 
 Test vectors in test/link are the published BIP-340 vectors (bitcoin/bips,
 BSD-2-Clause) and NIP-44 vectors (paulmillr/nip44).
+
+Saved codes are read and drawn with zxing-cpp (Apache-2.0), built from its
+official source at a pinned commit, https://github.com/zxing-cpp/zxing-cpp
+Copyright the ZXing authors and Axel Waggershauser.
