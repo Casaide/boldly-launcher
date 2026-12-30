@@ -130,6 +130,12 @@ hide: ["com.strava", "com.android.vending"]
 - `hide`: apps catch-up leaves out, by package name. Nothing from them is
   shown or kept, and what was kept is forgotten when an app is added.
 
+Mornings (5:00 to 10:59) and evenings (18:00 to 23:59), the line under the
+clock is a short brief once a day: the first event and who wrote or called
+overnight in the morning; what's still waiting and how tomorrow starts in
+the evening. Opening catch-up puts it away until the next one. The
+`catchup.brief` capability gives the same brief to a routine.
+
 ## dock.cue
 
 ```cue

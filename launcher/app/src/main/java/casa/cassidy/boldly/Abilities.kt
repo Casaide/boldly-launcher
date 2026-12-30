@@ -159,6 +159,12 @@ class Phone(private val context: Context, private val store: AppStore) {
             if (!Inbox.connected) throw Problem(Inbox.NEEDS)
             Inbox.digest(context)
         },
+        Verb("catchup.brief", "Brief", "read", "bell", "The morning brief or the evening wrap: first event, who wrote overnight, what's still waiting",
+            mapOf("kind" to "*\"morning\" | \"evening\""), fields = mapOf("says" to field("text")), noun = "brief") { p ->
+            val b = Inbox.brief(context, p.optString("kind", "morning").ifEmpty { "morning" })
+            JSONObject().put("kind", b.kind).put("says", b.hello + " " + b.says)
+                .put("rows", JSONArray(b.rows.map { JSONObject().put("when", it.mark).put("what", it.what).put("sub", it.sub) }))
+        },
         Verb("notification.open", "Open a notification", "act", "bell", "Opens what a notification opens (its chat, its email)",
             mapOf("key" to "string"), would = { "Open that notification" }) { p -> Inbox.notes(context); Inbox.open(context, p.optString("key")); JSONObject().put("opened", true) },
         Verb("notification.reply", "Reply", "act", "bell", "Answers a message through its app's own reply. Asks you every time",
