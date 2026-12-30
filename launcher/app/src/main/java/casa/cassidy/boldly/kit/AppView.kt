@@ -548,7 +548,9 @@ class AppActivity : Activity() {
         val r = Engine.of(this).run(first, with, "view")
         if (!r.ok) { away.put(name, r.error ?: "away"); state.put("away", away); main.post { update() }; return }
         if (away.remove(name) != null) { state.put("away", away); main.post { update() } }
-        if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) } }
+        // The first answer shows straight away, not only after the next tick
+        // (Videos asks every 30 s to 10 min, so it looked unlinked until then).
+        if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) }; recompute() }
         val every = src.optLong("every", if (group.isNotEmpty()) 120 else 1000).coerceAtLeast(50)
         val again = with
         val tick = object : Runnable {
