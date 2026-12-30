@@ -1,8 +1,8 @@
 name: Demos
-# Screen recordings of Boldly for the README (launcher/tools/demos.sh).
+# Screen recordings of Boldly for the README (docs/media/demos.sh).
 # Push a branch named demos/<anything>: the run builds the launcher, records
 # each scene on an emulator and commits the MP4s and pictures to that branch
-# under demos-out/. launcher/tools/gif.sh makes the GIFs from them.
+# under demos-out/. docs/media/gif.sh makes the GIFs from them.
 on:
   push:
     branches: ['demos/**']
@@ -47,7 +47,7 @@ jobs:
           arch: x86_64
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1080x2400
-          script: mkdir -p demos-out && sh launcher/tools/demos.sh demos-out boldly.apk extra > demos-out/log.txt 2>&1 || true
+          script: mkdir -p demos-out && sh docs/media/demos.sh demos-out boldly.apk extra > demos-out/log.txt 2>&1 || true
       - name: Commit the recordings
         if: always()
         run: |

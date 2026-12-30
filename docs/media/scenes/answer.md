@@ -19,6 +19,7 @@ view: {
 ```subroutine
 title "Toss a coin"
 side = rand.pick in: [heads, tails]
+flow.give $side.value
 ```
 
 <!-- boldly:file home.cue -->

@@ -1,17 +1,17 @@
 #!/bin/sh
 # Screen recordings of Boldly for the README, on a running emulator. Each
-# scene is one MP4 in $1; tools/gif.sh turns them into the README's GIFs.
+# scene is one MP4 in $1; gif.sh turns them into the README's GIFs.
 #
-#   sh launcher/tools/demos.sh demos-out boldly.apk [extra-apks-dir]
+#   sh docs/media/demos.sh demos-out boldly.apk [extra-apks-dir]
 # Run by .github/workflows/demos.yml on a push to demos/<anything>.
-# The scene files (home.cue versions, the agent's answer) are in tools/demos/.
+# The scene files (home.cue versions, the agent's answer) are in scenes/.
 set -x
 
 out=$1
 apk=$2
 extra=$3
 app=casa.cassidy.boldly
-here=$(dirname "$0")/demos
+here=$(dirname "$0")/scenes
 mkdir -p "$out"
 
 for _ in $(seq 10); do adb root > /dev/null 2>&1 && break; sleep 3; done
