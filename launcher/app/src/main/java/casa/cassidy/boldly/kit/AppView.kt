@@ -226,7 +226,11 @@ class AppActivity : Activity() {
             android.widget.Toast.makeText(this, "Boldly can't read apps/$name: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
             finish(); return
         }
-        runCatching { setTaskDescription(android.app.ActivityManager.TaskDescription.Builder().setLabel(spec.optString("title", name)).build()) }
+        runCatching {
+            val label = spec.optString("title", name)
+            setTaskDescription(if (android.os.Build.VERSION.SDK_INT >= 33) android.app.ActivityManager.TaskDescription.Builder().setLabel(label).build()
+                else @Suppress("DEPRECATION") android.app.ActivityManager.TaskDescription(label))
+        }
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val setup = Folder(this).read(night)
         look = setup.look

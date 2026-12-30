@@ -10,13 +10,18 @@ plugins {
 // boldly.alias, boldly.keyPassword). build.sh does this from the project files.
 android {
     namespace = "casa.cassidy.boldly"
+    // Calls newer than minSdk crash on older phones; CI runs lint for them.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = true
+    }
     compileSdk = 36
     ndkVersion = "30.0.16248370"
     buildFeatures { resValues = true }
 
     defaultConfig {
         applicationId = "casa.cassidy.boldly"
-        minSdk = 29
+        minSdk = 30
         targetSdk = 36
         versionCode = providers.gradleProperty("boldly.versionCode").orNull?.toInt() ?: 1
         // Play builds (play.sh, -Pboldly.play=true): testing tools start off.

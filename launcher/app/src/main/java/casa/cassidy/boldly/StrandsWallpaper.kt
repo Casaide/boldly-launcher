@@ -114,7 +114,7 @@ class StrandsWallpaper : WallpaperService() {
             val k = maxOf(w / bmp.width.toFloat(), h / bmp.height.toFloat())
             cover.setScale(k, k)
             cover.postTranslate((w - bmp.width * k) / 2f, (h - bmp.height * k) / 2f)
-            shader?.setInputShader("img", BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(cover); filterMode = BitmapShader.FILTER_MODE_LINEAR })
+            if (Build.VERSION.SDK_INT >= 33) shader?.setInputShader("img", BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(cover); filterMode = BitmapShader.FILTER_MODE_LINEAR })
         }
 
         private fun moving() = shown && flowing && shader != null && !power.isPowerSaveMode && android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -130,7 +130,7 @@ class StrandsWallpaper : WallpaperService() {
             val canvas: Canvas = runCatching { surfaceHolder.lockHardwareCanvas() }.getOrNull() ?: return
             try {
                 val s = shader
-                if (move && s != null) {
+                if (Build.VERSION.SDK_INT >= 33 && move && s != null) {
                     val f = StrandsView.GENTLE
                     val d = resources.displayMetrics.density
                     val waves = (60f / f.pace).roundToInt().coerceAtLeast(1)

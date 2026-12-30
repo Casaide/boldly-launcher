@@ -152,7 +152,10 @@ object Inbox {
     }
 
     private fun messages(x: Bundle): List<Message> {
-        val list = runCatching { x.getParcelableArray(Notification.EXTRA_MESSAGES, Bundle::class.java) }.getOrNull() ?: return emptyList()
+        val list = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 33) x.getParcelableArray(Notification.EXTRA_MESSAGES, Bundle::class.java)
+            else @Suppress("DEPRECATION") x.getParcelableArray(Notification.EXTRA_MESSAGES)?.filterIsInstance<Bundle>()?.toTypedArray()
+        }.getOrNull() ?: return emptyList()
         return Notification.MessagingStyle.Message.getMessagesFromBundleArray(list).map {
             Message(it.senderPerson?.name?.toString() ?: "", it.text?.toString() ?: "", it.timestamp)
         }
@@ -163,7 +166,8 @@ object Inbox {
     // Opens what the notification opens (its chat, its email).
     fun open(context: Context, key: String) {
         val intent = get(key).open ?: throw Problem("That notification doesn't open anything")
-        val options = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle()
+        // Android 14+ asks the sender to allow the start from the background.
+        val options = if (android.os.Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
         intent.send(context, 0, null, null, null, null, options)
     }
 

@@ -109,22 +109,29 @@ object Events {
     private fun watchWifi(c: Context) {
         val cm = c.getSystemService(ConnectivityManager::class.java) ?: return
         val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-        cm.registerNetworkCallback(req, object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
-            override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) {
-                val name = ((caps.transportInfo as? WifiInfo)?.ssid ?: "").trim('"').takeUnless { it == WifiManagerUnknown } ?: ""
-                if (onWifi && name == wifiName) return
-                onWifi = true; wifiName = name
-                raise(c, "wifi.joined", JSONObject().put("name", name))
-                Places.wifi(c, name, joined = true)
-            }
-            override fun onLost(n: Network) {
-                if (!onWifi) return
-                val name = wifiName.orEmpty()
-                onWifi = false; wifiName = null
-                raise(c, "wifi.left", JSONObject().put("name", name))
-                Places.wifi(c, name, joined = false)
-            }
-        })
+        fun joined(caps: NetworkCapabilities) {
+            val name = ((caps.transportInfo as? WifiInfo)?.ssid ?: "").trim('"').takeUnless { it == WifiManagerUnknown } ?: ""
+            if (onWifi && name == wifiName) return
+            onWifi = true; wifiName = name
+            raise(c, "wifi.joined", JSONObject().put("name", name))
+            Places.wifi(c, name, joined = true)
+        }
+        fun lost() {
+            if (!onWifi) return
+            val name = wifiName.orEmpty()
+            onWifi = false; wifiName = null
+            raise(c, "wifi.left", JSONObject().put("name", name))
+            Places.wifi(c, name, joined = false)
+        }
+        // Android 12+ hides the Wi-Fi name unless the callback asks for location info.
+        val cb = if (android.os.Build.VERSION.SDK_INT >= 31) object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+            override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) = joined(caps)
+            override fun onLost(n: Network) = lost()
+        } else object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) = joined(caps)
+            override fun onLost(n: Network) = lost()
+        }
+        cm.registerNetworkCallback(req, cb)
     }
     private const val WifiManagerUnknown = "<unknown ssid>"
 
@@ -150,7 +157,7 @@ class StartsReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Starts.sync(context)
                     BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                        val d = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                        val d = (if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE))
                         val name = runCatching { d?.alias ?: d?.name }.getOrNull().orEmpty()
                         val ev = if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED) "bluetooth.connected" else "bluetooth.disconnected"
                         Starts.fire(context, ev, JSONObject().put("name", name).put("address", runCatching { d?.address }.getOrNull().orEmpty()))
