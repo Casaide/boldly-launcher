@@ -38,9 +38,9 @@ Night mode: no
 + adb shell settings put global animator_duration_scale 1
 + adb shell pm list packages
 + tr -d \r
++ grep -i ekho
 + sed -n s/^package://p
-+ + grep -i ekho
-tr \n  
++ tr \n  
 + keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
 + adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 + cut -d/ -f1
@@ -84,11 +84,11 @@ tr \n
 + adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
 + put home-start.cue home.cue
 + adb push docs/media/scenes/home-start.cue /data/local/tmp/put
-docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.1 MB/s (91 bytes in 0.000s)
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.0 MB/s (91 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + put battery-check.cue routines/battery-check.cue
 + adb push docs/media/scenes/battery-check.cue /data/local/tmp/put
-docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.0 MB/s (189 bytes in 0.000s)
+docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 2.0 MB/s (189 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue
 + adb shell pm list packages
 + tr -d \r
@@ -105,6 +105,7 @@ docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.0 MB/s (189 byt
 + seq 30
 + at Wednesday
 + adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
@@ -113,7 +114,6 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
         print((a + c) // 2, (b + d) // 2)
         break
  Wednesday
-+ adb shell cat /sdcard/ui.xml
 + [ -n 212 283 ]
 + break
 + sleep 20
@@ -160,12 +160,12 @@ OK
 + sleep 3
 + put home-edited.cue home.cue
 + adb push docs/media/scenes/home-edited.cue /data/local/tmp/put
-docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 3.4 MB/s (262 bytes in 0.000s)
+docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.5 MB/s (262 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + sleep 6
 + put theme-night.cue theme.cue
 + adb push docs/media/scenes/theme-night.cue /data/local/tmp/put
-docs/media/scenes/theme-night.cue: 1 file pushed, 0 skipped. 2.5 MB/s (206 bytes in 0.000s)
+docs/media/scenes/theme-night.cue: 1 file pushed, 0 skipped. 2.7 MB/s (206 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
 + sleep 30
 + stop
@@ -178,14 +178,14 @@ OK
 + adb shell cat /data/local/tmp/theme-day.cue > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
 + put home-start.cue home.cue
 + adb push docs/media/scenes/home-start.cue /data/local/tmp/put
-docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.5 MB/s (91 bytes in 0.000s)
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.1 MB/s (91 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + adb shell rm -f /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/glance.cue /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/coin.cue
 + home 6
 + adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
 + sleep 6
 + adb push docs/media/scenes/answer.md /data/local/tmp/answer.md
-docs/media/scenes/answer.md: 1 file pushed, 0 skipped. 9.1 MB/s (748 bytes in 0.000s)
+docs/media/scenes/answer.md: 1 file pushed, 0 skipped. 6.8 MB/s (748 bytes in 0.000s)
 + rec 2-agent
 + recname=2-agent
 + cd demos-out
@@ -201,7 +201,6 @@ OK
 + press Try it 6
 + at Try it
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
@@ -210,6 +209,7 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
         print((a + c) // 2, (b + d) // 2)
         break
  Try it
++ adb shell cat /sdcard/ui.xml
 + where=594 1476
 + [ -n 594 1476 ]
 + adb shell input tap 594 1476
@@ -243,7 +243,7 @@ OK
 + adb exec-out screencap -p
 + put home-edited.cue home.cue
 + adb push docs/media/scenes/home-edited.cue /data/local/tmp/put
-docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 4.6 MB/s (262 bytes in 0.000s)
+docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.5 MB/s (262 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + home 6
 + adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
@@ -262,8 +262,8 @@ OK
 + press Just this once 5
 + at Just this once
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
-+ python3 -c 
++ + adb shell cat /sdcard/ui.xml
+python3 -c 
 import re, sys
 for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
     if text and text.startswith(sys.argv[1]):
@@ -286,15 +286,15 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
 + press See the code 6
 + at See the code
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
-+ python3 -c 
++ + python3adb -c shell 
 import re, sys
 for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
     if text and text.startswith(sys.argv[1]):
         a, b, c, d = map(int, re.findall(r"\d+", box))
         print((a + c) // 2, (b + d) // 2)
         break
- See the code
+ cat See the code /sdcard/ui.xml
+
 + where=398 833
 + [ -n 398 833 ]
 + adb shell input tap 398 833
@@ -447,6 +447,293 @@ OK
 OK
 + sleep 3
 + shot 4-app-end
++ adb exec-out screencap -p
++ adb shell input keyevent 4
++ sleep 2
++ adb push docs/media/scenes/codes.json /data/local/tmp/codes.json
+docs/media/scenes/codes.json: 1 file pushed, 0 skipped. 6.4 MB/s (511 bytes in 0.000s)
++ adb shell mkdir -p /data/data/casa.cassidy.boldly/files && cp /data/local/tmp/codes.json /data/data/casa.cassidy.boldly/files/codes.json && chown 10209:10209 /data/data/casa.cassidy.boldly/files/codes.json && restorecon /data/data/casa.cassidy.boldly/files/codes.json
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
++ put home-start.cue home.cue
++ adb push docs/media/scenes/home-start.cue /data/local/tmp/put
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.2 MB/s (91 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ home 6
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 6
++ adb push docs/media/scenes/answer-codes.md /data/local/tmp/answer.md
+docs/media/scenes/answer-codes.md: 1 file pushed, 0 skipped. 7.6 MB/s (478 bytes in 0.000s)
++ rec 5-codes
++ recname=5-codes
++ cd demos-out
++ pwd
++ adb emu screenrecord start --fps 30 --bit-rate 6000000 /home/runner/work/boldly-launcher/boldly-launcher/demos-out/5-codes.webm
+OK
++ sleep 2
++ sleep 2
++ adb shell am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"
++ sleep 4
++ press Try it 5
++ at Try it
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Try it
++ where=594 1476
++ [ -n 594 1476 ]
++ adb shell input tap 594 1476
++ sleep 5
++ adb shell input swipe 360 600 360 600 900
++ sleep 3
++ press Codes 3
++ at Codes
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Codes
++ where=381 484
++ [ -n 381 484 ]
++ adb shell input tap 381 484
++ sleep 3
++ press Corner 3
++ at Corner
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Corner
++ where=
++ [ -n  ]
++ echo nothing says Corner
+nothing says Corner
++ return 0
++ press Just this once 3
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ press Allow 3
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 3
++ sleep 4
++ stop
++ sleep 1
++ adb emu screenrecord stop
+OK
++ sleep 3
++ shot 5-codes-end
++ adb exec-out screencap -p
++ adb shell input keyevent 4
++ sleep 2
++ adb shell input keyevent 4
++ sleep 2
++ adb shell am start -W -n casa.cassidy.boldly/.MediaLinkActivity
++ sleep 4
++ press Server address 1
++ at Server address
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Server address
++ where=360 329
++ [ -n 360 329 ]
++ adb shell input tap 360 329
++ sleep 1
++ adb shell input text demo.jellyfin.org/stable
++ adb shell input keyevent 111
++ sleep 1
++ press Find it 10
++ at Find it
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Find it
++ where=166 437
++ [ -n 166 437 ]
++ adb shell input tap 166 437
++ sleep 10
++ shot 6-link-found
++ adb exec-out screencap -p
++ press Use a name and password instead 3
++ at Use a name and password instead
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Use a name and password instead
++ where=267 569
++ [ -n 267 569 ]
++ adb shell input tap 267 569
++ sleep 3
++ press Name 1
++ at Name
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Name
++ where=360 299
++ [ -n 360 299 ]
++ adb shell input tap 360 299
++ sleep 1
++ adb shell input text demo
++ adb shell input keyevent 111
++ press Sign in 10
++ at Sign in
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell+  cat /sdcard/ui.xml
+python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Sign in
++ where=360 184
++ [ -n 360 184 ]
++ adb shell input tap 360 184
++ sleep 10
++ shot 6-linked
++ adb exec-out screencap -p
++ press Done 3
++ at Done
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Done
++ where=
++ [ -n  ]
++ echo nothing says Done
+nothing says Done
++ return 0
++ adb shell am start -W -n casa.cassidy.boldly/.kit.AppActivity --es view videos
++ sleep 5
++ press Just this once 3
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=552 1488
++ [ -n 552 1488 ]
++ adb shell input tap 552 1488
++ sleep 3
++ press Allow 3
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ where=
++ [ -n  ]
++ echo nothing says Allow
+nothing says Allow
++ return 0
++ sleep 10
++ rec 6-videos
++ recname=6-videos
++ cd demos-out
++ pwd
++ adb emu screenrecord start --fps 30 --bit-rate 6000000 /home/runner/work/boldly-launcher/boldly-launcher/demos-out/6-videos.webm
+OK
++ sleep 2
++ sleep 4
++ adb shell input swipe 360 1200 360 500 600
++ sleep 4
++ adb shell input swipe 360 1200 360 500 600
++ sleep 4
++ stop
++ sleep 1
++ adb emu screenrecord stop
+OK
++ sleep 3
++ shot 6-videos-end
 + adb exec-out screencap -p
 + echo done
 done
