@@ -18,13 +18,14 @@
 <p align="center">
   <a href="#get-it"><b>Get it</b></a> ·
   <a href="#what-you-can-do">What you can do</a> ·
+  <a href="docs/cookbook.md"><b>Cookbook</b></a> ·
   <a href="#make-something-pass-it-on">Make and share</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="docs"><b>Docs</b></a>
 </p>
 
 <p align="center">
-  <img src="docs/media/wake.gif" width="300" alt="A recording: the phone unlocks with a burst of coloured lines that settle into Boldly's home, the lines still moving gently">
+  <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines that settle into Boldly's home, the lines still moving gently">
 </p>
 
 - **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
@@ -48,7 +49,9 @@ Then [Start here](docs/start-here.md): pick your agent, and make your first chan
 
 ### Ask your agent, then Try it
 
-<img src="docs/media/agent.gif" width="300" align="right" alt="A recording: an agent's answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home; the coin is tossed and says which side">
+<p align="center">
+  <img src="docs/media/agent.webp" width="300" alt="A recording: an agent's answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home; the coin is tossed and says which side">
+</p>
 
 Hold empty space, tap **Make something with your agent**, and say what you want. Your agent answers with whole files, each under a marker line, and you share the answer back:
 
@@ -63,11 +66,28 @@ flow.give $side.value
 
 Boldly checks each file and lists what would change. Nothing happens until you tap **Try it**, and **Undo** puts it all back. Nothing an agent sends runs by itself. [Try and Undo](docs/changes.md)
 
-<br clear="right">
+
+### Your loyalty cards, in the hold menu
+
+<p align="center">
+  <img src="docs/media/codes.webp" width="300" alt="A recording: an agent's answer adds Codes to the hold menu; holding home and tapping Codes lists the saved cards; tapping one shows its code full screen">
+</p>
+
+Ask for your cards in the hold menu and your agent sends back one file, `menu.cue`, with a live list read from the `code.list` capability. Hold home, tap **Codes**, tap a card, and its code fills the screen for the till. Scanning and drawing the codes are native capabilities that ship with Boldly; where the list goes, what it shows and what a tap does are all in the file. [Cookbook: loyalty cards](docs/cookbook.md#your-loyalty-cards-in-the-hold-menu)
+
+### Your films and series
+
+<p align="center">
+  <img src="docs/media/videos.webp" width="300" alt="A recording: the Videos app with shelves of film posters from a Jellyfin server">
+</p>
+
+**Videos** is a whole app made of files: shelves for carry on watching, what's new, every film and series, and a player that carries on where you left off. Boldly brings the Jellyfin connection and the player as `media.*` capabilities; the screens, shelves and player extras are CUE files you or your agent can rearrange. [Cookbook: films and series](docs/cookbook.md#your-films-and-series)
 
 ### Save a file, home changes
 
-<img src="docs/media/files.gif" width="300" align="right" alt="A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark, with faster lines in new colours">
+<p align="center">
+  <img src="docs/media/files.webp" width="300" alt="A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark, with faster lines in new colours">
+</p>
 
 The folder is `Android/data/casa.cassidy.boldly/files/boldly/`, and it's in Android's Files app too. Edit a file in place, from Terminal, or from a computer, and home redraws within a second:
 
@@ -83,11 +103,12 @@ items: [
 
 If a file has a typo, Boldly keeps the last copy that worked and writes why in `status.json`, so a bad edit never leaves you with a broken phone. [The folder](docs/folder.md)
 
-<br clear="right">
 
 ### Routines, one step a line
 
-<img src="docs/media/routine.gif" width="300" align="right" alt="A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code, which shows it one step a line">
+<p align="center">
+  <img src="docs/media/routine.webp" width="300" alt="A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code, which shows it one step a line">
+</p>
 
 Anything that acts is a routine in [Subroutine](https://github.com/Casaide/subroutine)'s syntax, the same language the [Boldly engine](https://github.com/Casaide/boldly) runs on a computer. Routines start when you tap them, on a timer, or by themselves when something happens:
 
@@ -102,11 +123,12 @@ flow.if $b.level < 20 once {
 
 You decide what runs: reads ask once, acts ask every time unless you choose Always, and sending, paying, deleting and installing always ask. [Routines](docs/routines.md)
 
-<br clear="right">
 
 ### Whole apps from a few files
 
-<img src="docs/media/app.gif" width="300" align="right" alt="A recording: Torch by light, a full-screen app whose dial follows the light sensor as the room gets dark and bright again">
+<p align="center">
+  <img src="docs/media/app.webp" width="300" alt="A recording: Torch by light, a full-screen app whose dial follows the light sensor as the room gets dark and bright again">
+</p>
 
 **Torch by light** is a full-screen app in under 100 lines: a live light sensor, a dial with draggable marks, and a routine that turns the torch on when the room has been dark for two seconds.
 
@@ -119,7 +141,6 @@ routines: "by-light": {while: "auto", with: {dark: "/state/dark", bright: "/stat
 
 Copy the folder to a new name and the copy shows up in All apps. Widgets on home are the same idea in a smaller box. [Apps made of files](docs/apps.md)
 
-<br clear="right">
 
 ### And from a shell
 
@@ -170,7 +191,7 @@ view: {
 }
 ```
 
-More in [Routines](docs/routines.md#recipes) and the [examples](launcher/app/src/main/assets/boldly/examples). If you're an agent, read [For agents](docs/agents.md) first. Made one you like? [Share it](https://github.com/Casaide/boldly-launcher/issues/new?template=share.yml) so others can try it.
+Bigger ones, with the files behind them, are in the [Cookbook](docs/cookbook.md). Small ones are in [Routines](docs/routines.md#recipes) and the [examples](launcher/app/src/main/assets/boldly/examples). If you're an agent, read [For agents](docs/agents.md) first. Made one you like? [Share it](https://github.com/Casaide/boldly-launcher/issues/new?template=share.yml) so others can try it.
 
 ## How it works
 

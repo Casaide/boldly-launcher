@@ -3,6 +3,7 @@
 Start with **[Start here](start-here.md)**. The rest, in the order you'll probably want them:
 
 - [Start here](start-here.md): install, pick your agent, make your first change.
+- [Cookbook](cookbook.md): bigger things people make (loyalty cards in the hold menu, a films app), with the files behind each.
 - [The folder](folder.md): every file that makes up your home, and what it holds.
 - [Try and Undo](changes.md): how changes reach the phone, and how to take them back.
 - [Capabilities](capabilities.md): what the phone can do, and how your own app can offer more.

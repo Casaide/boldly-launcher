@@ -68,7 +68,9 @@ at() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
-for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
     if text and text.startswith(sys.argv[1]):
         a, b, c, d = map(int, re.findall(r"\d+", box))
         print((a + c) // 2, (b + d) // 2)
@@ -244,7 +246,9 @@ press 'Try it' 5
 adb shell input swipe 360 600 360 600 900
 sleep 3
 press Codes 3
-press 'Corner' 3
+# The list's rows are drawn by Boldly: the first card sits just under Codes.
+adb shell input tap 180 564
+sleep 3
 press 'Just this once' 3
 press 'Allow' 3
 sleep 4
@@ -268,7 +272,7 @@ press 'Use a name and password instead' 3
 press 'Name' 1
 adb shell input text 'demo'
 adb shell input keyevent 111
-press 'Sign in' 10
+press 'Sign in' 12
 shot 6-linked
 press 'Done' 3
 adb shell am start -W -n $app/.kit.AppActivity --es view videos > /dev/null
@@ -278,10 +282,14 @@ press 'Allow' 3
 sleep 10
 rec 6-videos
 sleep 4
+shot 6-videos-top
 adb shell input swipe 360 1200 360 500 600
 sleep 4
-adb shell input swipe 360 1200 360 500 600
-sleep 4
+adb shell input swipe 360 500 360 1300 600
+sleep 3
+# The first poster on the first shelf: play it.
+adb shell input tap 140 560
+sleep 12
 stop
 shot 6-videos-end
 echo done
