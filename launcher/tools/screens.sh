@@ -14,7 +14,7 @@ term=$3
 app=casa.cassidy.boldly
 mkdir -p "$out"
 
-adb root > /dev/null
+for _ in $(seq 10); do adb root > /dev/null 2>&1 && break; sleep 3; done
 for _ in $(seq 30); do
   [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = 0 ] && break
   sleep 1
