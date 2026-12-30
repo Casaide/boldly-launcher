@@ -781,7 +781,7 @@ class HomeActivity : Activity() {
         if (items.none { it.optString("do") == "your-files" })
             rows.add(rows.indexOfFirst { it is Part.Row && it.item.label == "Add a folder" }.let { if (it < 0) rows.size else it + 1 }, Part.Row(MenuItem("Your files", menu.mark(R.drawable.g_code), "What this home is made of") { yourFiles() }))
         if (items.none { it.optString("do") == "make" }) rows.add(0, Part.Row(MenuItem("Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() }))
-        if (maker.recent && items.none { it.optString("do") == "use-copied" }) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName()}'s answer") { maker.useCopied() }))
+        if (maker.recent && items.none { it.optString("do") == "use-copied" }) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
         // Extras (Link with Claude…) go near the top, where they're seen.
         rows.addAll(0, homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) })
         while (rows.lastOrNull() == Part.Line) rows.removeAt(rows.size - 1)
