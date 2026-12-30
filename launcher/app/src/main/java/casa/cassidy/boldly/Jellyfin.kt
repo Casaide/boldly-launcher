@@ -259,13 +259,22 @@ class Jellyfin private constructor(private val context: Context) {
     private val fields = "Overview,ParentId,DateCreated,MediaStreams,Container"
 
     // One item as the screens and routines see it. Pictures are named, not linked.
+    // An episode's own name, without a file name's "Series - s02e01 - " in front.
+    fun episodeName(o: JSONObject): String {
+        var n = o.optString("Name").trim()
+        val series = o.optString("SeriesName").trim()
+        if (series.isNotEmpty() && n.startsWith(series, ignoreCase = true)) n = n.substring(series.length).trimStart(' ', '-', '.', '_', '·', ':')
+        n = n.replace(Regex("^[sS]\\d{1,2}\\s*[eExX]\\d{1,3}(-?[eE]\\d{1,3})?\\s*[-.:_·]*\\s*"), "")
+        return n.ifEmpty { o.optString("Name") }
+    }
+
     fun item(o: JSONObject): JSONObject {
         val id = o.getString("Id"); val type = o.optString("Type")
         val ticks = o.optLong("RunTimeTicks"); val ud = o.optJSONObject("UserData")
         val played = ud?.optBoolean("Played") == true
         val at = if (played) 0 else (ud?.optLong("PlaybackPositionTicks") ?: 0) / TICKS
         val secs = ticks / TICKS
-        val out = JSONObject().put("id", id).put("title", o.optString("Name")).put("type", kinds[type] ?: "other")
+        val out = JSONObject().put("id", id).put("title", if (type == "Episode") episodeName(o) else o.optString("Name")).put("type", kinds[type] ?: "other")
             .put("played", played).put("favourite", ud?.optBoolean("IsFavorite") == true)
             .put("resume", at).put("seconds", secs).put("minutes", secs / 60)
             .put("progress", if (secs > 0 && at > 0) Math.round(at * 100.0 / secs) / 100.0 else 0.0)
@@ -284,7 +293,7 @@ class Jellyfin private constructor(private val context: Context) {
         }
         // One line under its picture: the episode, then how long is left, else the year or length.
         out.put("line", listOfNotNull(
-            if (type == "Episode") "${out.optString("label")} · ${o.optString("Name")}" else null,
+            if (type == "Episode") "${out.optString("label")} · ${episodeName(o)}" else null,
             out.optString("left").ifEmpty { null } ?: if (type == "Episode") null else out.optString("label").ifEmpty { null },
         ).joinToString(" · "))
         if (o.optString("ParentId").isNotEmpty()) out.put("parent", o.optString("ParentId"))
@@ -458,6 +467,11 @@ class Jellyfin private constructor(private val context: Context) {
         }.let(::wrap),
         Verb("media.get", "About a film", "read", "video", "One film or episode: what it's about, its length, its sound and subtitle tracks",
             mapOf("id" to "string & !=\"\""), noun = "the film") { p -> JSONObject().put("item", details(p.getString("id"))) }.let(::wrap),
+        Verb("media.next", "What's next", "read", "video", "The episode after this one, when there is one",
+            mapOf("id" to "string"), noun = "what's next", fields = mapOf("media" to field("list", name = "next episode"))) { p ->
+            val o = raw(p.getString("id"))
+            JSONObject().put("media", JSONArray().apply { after(o)?.let { put(item(it)) } })
+        }.let(::wrap),
         Verb("media.play", "Play", "act", "play", "Plays a film or episode full screen on this phone, from where you left off",
             mapOf("id?" to "string", "search?" to "string", "from?" to "\"left\" | \"start\""), noun = "the film",
             would = { p -> "Play " + p.optString("search").ifEmpty { p.optString("title").ifEmpty { "it" } } }) { p ->

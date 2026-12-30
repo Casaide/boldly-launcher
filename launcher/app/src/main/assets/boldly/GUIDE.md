@@ -451,4 +451,12 @@ capability's answer drawn as a list, table, number or place). In a live
 source's `with`, `"/state/<key>"` is that key's value when the screen opens
 (the series picked on the screen before). Actions:
 `go {screen, tab}`, `back`, `toggle {key, on?, off?}` (`on`/`off`: `{name, with}` run when it turns on or off), `set {key, to, then}`,
-`run {name, with}` (asks like any capability).
+`run {name, with}` (asks like any capability). Opening an app asks once for
+every capability its files name (sources, `run` actions, its player).
+
+An app that plays videos can have `player.cue`: parts the player shows around
+the picture, each `{read, with, show, label}` with `"{field}"` in `with` filled
+from the playing item (`{id}`, `{seriesId}`). `show: "list"` is a button that
+opens a row to pick from (episodes); `show: "end"` is a button by the times, offered again when the video
+ends, and plays by itself after `countdown` seconds (0 waits). Delete a part
+to turn it off; a part with nothing to show stays hidden.

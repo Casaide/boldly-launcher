@@ -32,6 +32,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.VideoView
+import casa.cassidy.boldly.kit.AppView
 import org.json.JSONObject
 import kotlin.math.abs
 
@@ -55,6 +56,12 @@ class PlayerActivity : Activity() {
     private lateinit var view: VideoView
     private lateinit var controls: FrameLayout
     private lateinit var title: TextView
+    // The app's player.cue: extra parts around the picture (episodes, next).
+    private var parts = JSONObject()
+    private lateinit var tools: LinearLayout
+    private lateinit var tray: android.widget.HorizontalScrollView
+    private lateinit var trayRow: LinearLayout
+    private var counting: Runnable? = null
     private lateinit var playPause: ImageView
     private lateinit var line: Scrub
     private lateinit var now: TextView
@@ -73,6 +80,7 @@ class PlayerActivity : Activity() {
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         strands = Wash.colours(Folder(this).read(night))
         val id = intent.getStringExtra("id") ?: run { finish(); return }
+        parts = runCatching { AppView.part(AppView.dir(this, intent.getStringExtra("app") ?: "videos"), "player")?.let(AppView::read) }.getOrNull() ?: JSONObject()
         volumeControlStream = AudioManager.STREAM_MUSIC
         window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
@@ -102,11 +110,12 @@ class PlayerActivity : Activity() {
 
     private fun load(o: JSONObject, fromStart: Boolean) {
         stop()
+        cancelCount()
         item = o; ready = false
         session = java.util.UUID.randomUUID().toString().replace("-", "")
         direct = jf.plays(o)
         length = o.optLong("RunTimeTicks") / (Jellyfin.TICKS / 1000)
-        title.text = if (o.optString("Type") == "Episode") "${o.optString("SeriesName")} · S${o.optInt("ParentIndexNumber")} E${o.optInt("IndexNumber")} · ${o.optString("Name")}" else o.optString("Name")
+        title.text = if (o.optString("Type") == "Episode") "${jf.episodeName(o)} · ${o.optString("SeriesName")} · Season ${o.optInt("ParentIndexNumber")}, episode ${o.optInt("IndexNumber")}" else o.optString("Name")
         end.visibility = View.GONE
         note.visibility = View.GONE
         big.visibility = View.GONE
@@ -141,7 +150,91 @@ class PlayerActivity : Activity() {
         view.setOnCompletionListener { finished() }
         view.setOnErrorListener { _, _, _ -> fail(if (direct) "This film can't play on this phone" else "Jellyfin couldn't convert this one"); true }
         runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session)), jf.headers()) }.onFailure { fail(it.message ?: "This can't play right now") }
+        lists(o)
     }
+
+    // ---- Parts from player.cue -------------------------------------------------------
+
+    // A part's answer for the item playing: its read, with "{field}" filled
+    // from the item. Null when a field it needs is empty (a film has no series).
+    private fun ask(spec: JSONObject, it: JSONObject): org.json.JSONArray? {
+        val w = spec.optJSONObject("with") ?: JSONObject()
+        val with = JSONObject()
+        for (k in w.keys()) {
+            val v = w.get(k)
+            if (v is String && v.contains("{")) {
+                val f = Regex("\\{(\\w+)\\}").replace(v) { m -> it.opt(m.groupValues[1])?.toString().orEmpty() }
+                if (f.isEmpty()) return null
+                with.put(k, f)
+            } else with.put(k, v)
+        }
+        val r = Engine.of(this).run(spec.optString("read"), with, "player")
+        val list = (r.value as? JSONObject)?.optJSONArray(spec.optString("path", "media")) ?: return null
+        return list.takeIf { list.length() > 0 }
+    }
+
+    private fun named(show: String) = parts.keys().asSequence().mapNotNull { k -> parts.optJSONObject(k)?.takeIf { it.optString("show") == show } }.toList()
+
+    // show: "list" parts: a button at the top that opens a row to pick from.
+    private fun lists(o: JSONObject) {
+        tools.removeAllViews(); tray.visibility = View.GONE
+        val specs = named("list") + named("end"); if (specs.isEmpty()) return
+        val it = runCatching { jf.item(o) }.getOrNull() ?: return
+        Thread {
+            specs.forEach { spec ->
+                val got = runCatching { ask(spec, it) }.getOrNull() ?: return@forEach
+                main.post {
+                    if (item !== o) return@post
+                    val b = if (spec.optString("show") == "end") word(spec.optString("label", "Next") + "  ›") { got.optJSONObject(0)?.optString("id")?.let { n -> open(n, fromStart = false) } }
+                        else word(spec.optString("label", "More")) { pick(got, it.optString("id")) }
+                    tools.addView(b)
+                }
+            }
+        }.start()
+    }
+
+    private fun pick(list: org.json.JSONArray, now: String) {
+        if (tray.visibility == View.VISIBLE) { tray.visibility = View.GONE; hideSoon(); return }
+        trayRow.removeAllViews()
+        var here: View? = null
+        val w = dp(168f).toInt()
+        for (i in 0 until list.length()) {
+            val e = list.optJSONObject(i) ?: continue
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                val pic = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                    background = GradientDrawable().apply { cornerRadius = dp(12f); setColor(0x33FFFFFF) }
+                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                }
+                addView(pic, LinearLayout.LayoutParams(w, w * 9 / 16))
+                val ref = e.optString("still").ifEmpty { e.optString("poster") }
+                if (ref.isNotEmpty()) Pictures.load(context, ref, w) { b -> if (b != null) pic.setImageBitmap(b) }
+                addView(TextView(context).apply {
+                    text = listOf(e.optString("label").takeIf { e.has("episode") }, e.optString("title")).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
+                    textSize = 13f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                    setPadding(dp(2f).toInt(), dp(6f).toInt(), 0, 0)
+                }, LinearLayout.LayoutParams(w, -2))
+                alpha = if (e.optBoolean("played")) 0.6f else 1f
+                if (e.optString("id") == now) { alpha = 1f; (getChildAt(0).background as GradientDrawable).setStroke(dp(2f).toInt(), Color.WHITE); here = this }
+                setOnClickListener { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tray.visibility = View.GONE; if (e.optString("id") != now) open(e.optString("id"), fromStart = false) }
+            }
+            trayRow.addView(card, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12f).toInt() })
+        }
+        tray.visibility = View.VISIBLE
+        show(stay = true)
+        here?.let { h -> tray.post { tray.scrollTo((h.left - dp(24f).toInt()).coerceAtLeast(0), 0) } }
+    }
+
+    // A plain word button for the bottom row.
+    private fun word(label: String, tap: () -> Unit) = TextView(this).apply {
+        text = label; textSize = 14f; setTextColor(Color.WHITE); maxLines = 1; isAllCaps = true; letterSpacing = 0.06f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val h = dp(12f).toInt(); setPadding(h, dp(10f).toInt(), h, dp(10f).toInt())
+        setOnClickListener { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tap() }
+    }
+
+    private fun cancelCount() { counting?.let(main::removeCallbacks); counting = null }
 
     private fun play() { view.start(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); end.visibility = View.GONE; sync(); tick(); progress() }
 
@@ -164,18 +257,33 @@ class PlayerActivity : Activity() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         sync()
         end.removeAllViews()
-        end.addView(pill("Play again", light = false) { load(o, fromStart = true) })
+        end.addView(pill("Play again", light = false) { cancelCount(); load(o, fromStart = true) })
         end.visibility = View.VISIBLE
         show(stay = true)
-        // The next episode, when there is one.
-        Thread {
-            val n = runCatching { jf.after(o) }.getOrNull()
-            if (n != null) main.post {
-                if (item !== o) return@post
-                end.addView(pill("Next  ·  E${n.optInt("IndexNumber")} ${n.optString("Name")}", light = true) { open(n.getString("Id"), fromStart = false) },
-                    LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12f).toInt() })
-            }
-        }.start()
+        // show: "end" parts (the next episode): offered now, played on their
+        // own after the countdown unless something else is tapped.
+        val it = runCatching { jf.item(o) }.getOrNull() ?: return
+        named("end").forEach { spec ->
+            Thread {
+                val n = runCatching { ask(spec, it) }.getOrNull()?.optJSONObject(0) ?: return@Thread
+                main.post {
+                    if (item !== o || counting != null) return@post
+                    val what = listOf(n.optString("label").takeIf { n.has("episode") }, n.optString("title")).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
+                    val label = spec.optString("label", "Next")
+                    val go = { cancelCount(); open(n.getString("id"), fromStart = false) }
+                    val b = pill("$label  ·  $what", light = true) { go() }
+                    end.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12f).toInt() })
+                    var left = spec.optInt("countdown", 0)
+                    if (left > 0) {
+                        val r = object : Runnable { override fun run() {
+                            if (left <= 0) { go(); return }
+                            b.text = "$label in $left  ·  $what"; left--; main.postDelayed(this, 1000)
+                        } }
+                        counting = r; r.run()
+                    }
+                }
+            }.start()
+        }
     }
 
     // ---- Telling Jellyfin where you are ------------------------------------------------
@@ -253,7 +361,8 @@ class PlayerActivity : Activity() {
     private fun stage(): View {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         view = VideoView(this)
-        root.addView(view, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        // Fills the screen, keeping its shape (VideoView fits within both sides).
+        root.addView(view, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
 
         big = TextView(this).apply {
             textSize = 40f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; visibility = View.GONE
@@ -291,11 +400,17 @@ class PlayerActivity : Activity() {
         val foot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         end = LinearLayout(this).apply { gravity = Gravity.CENTER; visibility = View.GONE; setPadding(0, 0, 0, dp(14f).toInt()) }
         foot.addView(end, LinearLayout.LayoutParams(-1, -2))
+        trayRow = LinearLayout(this)
+        tray = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; addView(trayRow); setPadding(0, 0, 0, dp(12f).toInt()); clipToPadding = false }
+        foot.addView(tray, LinearLayout.LayoutParams(-1, -2))
         line = Scrub()
         foot.addView(line, LinearLayout.LayoutParams(-1, dp(36f).toInt()))
         foot.addView(LinearLayout(this).apply {
-            now = small(); rest = small().apply { gravity = Gravity.END }
-            addView(now, LinearLayout.LayoutParams(0, -2, 1f)); addView(rest, LinearLayout.LayoutParams(0, -2, 1f))
+            gravity = Gravity.CENTER_VERTICAL
+            now = small(); rest = small().apply { gravity = Gravity.END; setPadding(dp(12f).toInt(), 0, 0, 0) }
+            // player.cue's buttons (Episodes, Next episode) sit by the times.
+            tools = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+            addView(now, LinearLayout.LayoutParams(-2, -2)); addView(tools, LinearLayout.LayoutParams(0, -2, 1f)); addView(rest, LinearLayout.LayoutParams(-2, -2))
         })
         controls.addView(foot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         root.addView(controls, FrameLayout.LayoutParams(-1, -1))
@@ -438,6 +553,7 @@ class PlayerActivity : Activity() {
         super.onPause()
         if (ready) startAt = view.currentPosition.toLong()
         autoplay = false
+        cancelCount()
         pause(); show(stay = true)
     }
 
