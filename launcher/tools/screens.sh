@@ -11,6 +11,7 @@ set -e
 out=$1
 apk=$2
 term=$3
+extra=$4
 app=casa.cassidy.boldly
 mkdir -p "$out"
 
@@ -22,13 +23,17 @@ done
 adb install -r "$apk"
 # Boldly Terminal (arm64, translated on the emulator) puts Terminal in the hold menu.
 [ -z "$term" ] || adb install -r "$term" || true
+# Apps whose logos are solid shapes, for the dock (Firefox, ekho).
+if [ -n "$extra" ]; then
+  find "$extra" -name '*.apk' | while read -r f; do adb install -r "$f" || true; done
+fi
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
 # A modern tall phone: the emulator starts at 1080 x 2400 (screens.yml).
 adb shell wm density 420
 # Only the apps a fresh phone shows; the emulator's extras are switched off.
-keep='casa.cassidy.boldly casa.cassidy.boldly.term com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.android.chrome com.google.android.apps.maps com.google.android.gm com.google.android.apps.photos com.google.android.calendar com.google.android.deskclock com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui'
+keep="casa.cassidy.boldly casa.cassidy.boldly.term org.mozilla.firefox $(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | tr '\n' ' ') com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.apps.maps com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui"
 for pkg in $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep / | cut -d/ -f1 | sort -u); do
   case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
 done
@@ -105,19 +110,20 @@ adb shell mkdir -p /data/data/$app/shared_prefs
 adb shell "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"asked\" value=\"true\" /></map>' > /data/data/$app/shared_prefs/boldly-agents.xml"
 adb shell chown -R "$uid:$uid" /data/data/$app/shared_prefs
 adb shell restorecon -R /data/data/$app/shared_prefs 2> /dev/null || true
-adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"/' $folder/theme.cue"
+adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"\nicons: \"ring\"/' $folder/theme.cue"
 adb shell "cat > $folder/home.cue" <<'CUE'
 clock: {show: true, hours: 24}
 date: true
 catchup: false
 items: [
-	"com.google.android.gm",
-	"com.google.android.apps.maps",
-	"com.google.android.apps.photos",
-	"com.google.android.calendar",
-	{view: "torch"},
 	{files: "Documents"},
 ]
+CUE
+# The dock like Dominic's phone: four apps with solid logos.
+ekho=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | head -1)
+adb shell "cat > $folder/dock.cue" <<CUE
+apps: ["@camera", "org.mozilla.firefox", "${ekho:-@messages}", "casa.cassidy.boldly.term"]
+labels: true
 CUE
 # No Scanner anywhere in the pictures, All apps included.
 adb shell rm -rf $folder/apps/scanner
@@ -135,7 +141,7 @@ hold() {
 apps() {
   where=$(at 'All apps')
   if [ -z "$where" ]; then
-    where=$(at Phone)
+    where=$(at Camera)
     [ -n "$where" ] || where='540 2250'
     where="${where% *} $((${where#* } - 160))"
   fi

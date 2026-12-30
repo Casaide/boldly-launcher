@@ -32,6 +32,15 @@ jobs:
         run: |
           tag=$(gh release list -R "$GITHUB_REPOSITORY" -L 50 --json tagName -q '[.[].tagName|select(startswith("terminal-"))][0]')
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p 'boldly-terminal-*-arm64.apk' -O terminal.apk
+      - name: Apps with solid logos for home (Firefox, ekho)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p extra
+          v=$(curl -fsSL https://archive.mozilla.org/pub/fenix/releases/ | grep -oE 'releases/[0-9]+\.[0-9.]+/' | grep -oE '[0-9]+\.[0-9.]+[0-9]' | sort -V | tail -1)
+          curl -fsSL -o extra/firefox.apk "https://archive.mozilla.org/pub/fenix/releases/$v/android/fenix-$v-android-x86_64/fenix-$v.multi.android-x86_64.apk" || true
+          gh release download -R Casaide/ekho -p '*.apk' -D extra/ekho || true
+          ls -la extra extra/ekho || true
       - name: Hardware acceleration for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -44,7 +53,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1080x2400
-          script: sh launcher/tools/screens.sh screens/out boldly.apk terminal.apk
+          script: sh launcher/tools/screens.sh screens/out boldly.apk terminal.apk extra
       - name: Fit them into Play's 9:16
         run: |
           python3 -m pip install --break-system-packages pillow==13.0.0 > /dev/null
