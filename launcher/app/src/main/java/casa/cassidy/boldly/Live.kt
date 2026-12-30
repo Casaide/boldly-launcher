@@ -112,8 +112,9 @@ class Live(private val context: Context, private val store: AppStore) {
             }
         }
         val soon = JSONArray().apply { for (i in 0 until minOf(2, events.length())) put(events.get(i)) }
+        // Without access it isn't "nothing on": empty stays false and the widget offers access.
         return JSONObject().put("events", events).put("soon", soon).put("next", if (events.length() > 0) events.get(0) else JSONObject())
-            .put("empty", events.length() == 0)
+            .put("empty", events.length() == 0 && canSeeCalendar()).put("access", canSeeCalendar())
     }
 
     // What's playing; when nothing is, what played last, so the widget can

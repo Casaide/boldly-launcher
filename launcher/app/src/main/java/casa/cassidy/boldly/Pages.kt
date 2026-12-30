@@ -57,7 +57,7 @@ class Pages(
     private var bottom = 0
     private val ease = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-    private class Page(val name: String, val key: String, val root: FrameLayout, val column: LinearLayout, val made: List<View>)
+    private class Page(val name: String, val key: String, val root: FrameLayout, val column: LinearLayout, val made: List<View>, val header: (() -> Unit)?)
 
     val showing get() = at != 0f
     // Whether there's a page that way: -1 left, 1 right.
@@ -105,7 +105,7 @@ class Pages(
     private fun pad(c: LinearLayout) = c.setPadding(act.dp(16f).toInt(), top + act.dp(28f).toInt(), act.dp(16f).toInt(), bottom + act.dp(32f).toInt())
 
     // Live values changed: Boldly's widgets on pages redraw.
-    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh() } }
+    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh() }; p.header?.invoke() }
 
     // ---- Moving between pages ---------------------------------------------
 
@@ -165,7 +165,20 @@ class Pages(
     private fun put(v: View, pos: Float, w: Float) {
         val d = pos - at
         v.translationX = d * w
-        v.visibility = if (abs(d) < 1f) View.VISIBLE else View.INVISIBLE
+        val show = abs(d) < 1f
+        if (show && v.visibility != View.VISIBLE) rise(v)
+        v.visibility = if (show) View.VISIBLE else View.INVISIBLE
+    }
+
+    // As a page comes into view its parts rise into place one after another.
+    private fun rise(root: View) {
+        val column = built.values.firstOrNull { it.root === root }?.column ?: return
+        val lift = act.dp(18f)
+        for (i in 0 until column.childCount) column.getChildAt(i).apply {
+            animate().cancel()
+            translationY = lift; alpha = 0f
+            animate().translationY(0f).alpha(1f).setStartDelay(30L * minOf(i, 8)).setDuration(340).setInterpolator(ease).start()
+        }
     }
 
     private fun hideKeyboard() {
@@ -190,17 +203,16 @@ class Pages(
             background = ColorDrawable(Wash.alpha(look.paper, if (look.dark) 0.80f else 0.74f))
             addView(scroll, FrameLayout.LayoutParams(-1, -1))
         }
-        val gap = act.dp(12f).toInt()
-        fun add(v: View, h: Int = -2) = column.addView(v, LinearLayout.LayoutParams(-1, h).apply { bottomMargin = gap })
+        val gap = act.dp(10f).toInt()
+        // Widgets sit in frames inset by 4dp; everything else lines up with them.
+        val inset = act.dp(4f).toInt()
+        fun add(v: View, h: Int = -2) = column.addView(v, LinearLayout.LayoutParams(-1, h).apply {
+            bottomMargin = gap
+            if (v !is WidgetFrame) { marginStart = inset; marginEnd = inset }
+        })
 
-        spec.optString("title").takeIf { it.isNotBlank() }?.let { t ->
-            add(TextView(act).apply {
-                text = t; textSize = 34f; setTextColor(look.ink)
-                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-                includeFontPadding = false
-                setPadding(act.dp(6f).toInt(), 0, 0, act.dp(8f).toInt())
-            })
-        }
+        val header = if (spec.optBoolean("header", true)) header(spec.optString("title"), look) else null
+        header?.let { (v, _) -> add(v) }
         val made = ArrayList<View>()
         val run = ArrayList<String>()
         fun flush() { if (run.isNotEmpty()) { appsRow(run.toList(), cell, icons, store)?.let { add(it) }; run.clear() } }
@@ -218,8 +230,17 @@ class Pages(
         }
         flush()
         // Always a way to add something, so a page is never a dead end.
-        add(pill(look, "Add a widget") { addWidget(name) }.apply { gravity = Gravity.CENTER }, -2)
-        return Page(name, key, root, column, made)
+        add(TextView(act).apply {
+            text = "+  Add a widget"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(look.accent)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            val p = act.dp(12f).toInt()
+            setPadding(p, p, p, p)
+            setOnClickListener { addWidget(name) }
+        })
+        return Page(name, key, root, column, made, header?.second)
     }
 
     private class Built(val view: View, val height: Int = -2, val made: View? = null)
@@ -231,8 +252,9 @@ class Pages(
             val v = made(name)
             if (v == null) { notes += "pages/$page.cue: widgets/$name.cue is missing or can't be read."; null }
             else {
-                val rows = rows(o, widgets.spec(name)?.optJSONArray("size")?.optInt(1, 1) ?: 1)
-                Built(frame(page, i, o, v, rows, widgets.spec(name)?.optString("title")), rows * cell.height(true), v)
+                // As tall as it needs, unless `rows` says otherwise: no empty space inside.
+                val rows = if (o.has("rows")) rows(o, 1) else 0
+                Built(frame(page, i, o, v, rows.coerceAtLeast(1), widgets.spec(name)?.optString("title"), wrap = rows == 0), if (rows == 0) -2 else rows * cell.height(true), v)
             }
         }
         o.has("android") -> android(page, i, o, look, cell, icons, store)
@@ -266,12 +288,13 @@ class Pages(
     }
 
     // A widget on a page: hold it for its size and Remove.
-    private fun frame(page: String, i: Int, o: JSONObject, content: View, rows: Int, title: String?): WidgetFrame =
+    private fun frame(page: String, i: Int, o: JSONObject, content: View, rows: Int, title: String?, wrap: Boolean = false): WidgetFrame =
         WidgetFrame(act, Tile.WidgetTile(o, i, 4, rows, "page:$page:$i"), content).also { f ->
+            if (wrap) (content.layoutParams as? FrameLayout.LayoutParams)?.height = FrameLayout.LayoutParams.WRAP_CONTENT
             f.onHold = { r ->
                 val items = buildList {
-                    if (rows < 6) add(MenuItem("Taller") { edit(page) { it[i] = o.put("rows", rows + 1).apply { remove("size") } } })
-                    if (rows > 1) add(MenuItem("Shorter") { edit(page) { it[i] = o.put("rows", rows - 1).apply { remove("size") } } })
+                    if (!wrap && rows < 6) add(MenuItem("Taller") { edit(page) { it[i] = o.put("rows", rows + 1).apply { remove("size") } } })
+                    if (!wrap && rows > 1) add(MenuItem("Shorter") { edit(page) { it[i] = o.put("rows", rows - 1).apply { remove("size") } } })
                     add(MenuItem("Remove from this page") {
                         if (o.has("android")) o.optInt("id", -1).takeIf { it >= 0 }?.let { widgets.delete(it) }
                         edit(page) { it.removeAt(i) }
@@ -296,6 +319,13 @@ class Pages(
             f.onSized = { w, h -> widgets.sized(v, w, h) }
             return Built(f, rows * cell.height(true))
         }
+        // A kind of widget rather than an app: the weather or news app on this phone.
+        if (ref.startsWith("@")) {
+            val kind = ref.removePrefix("@")
+            val p = ofKind(kind)
+            if (p == null) { notes += "pages/$page.cue: no app on the phone offers a $kind widget, so that space is left out."; return null }
+            return Built(offer(look, icons, store, kind.replaceFirstChar { it.uppercase() }, p, listOf(p)) { bind(page, i, o, it) })
+        }
         val pkg = ref.substringBefore('/')
         val providers = providers(ref)
         if (providers.isEmpty()) {
@@ -304,24 +334,62 @@ class Pages(
             if (row == null) notes += "pages/$page.cue: $pkg isn't on the phone." else notes += "pages/$page.cue: $pkg has no widget, so the app is shown instead."
             return row?.let { Built(it) }
         }
-        val label = runCatching { act.packageManager.getApplicationLabel(act.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
-        val card = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL
-            val p = act.dp(16f).toInt()
-            setPadding(p, p, p, p)
-            background = GradientDrawable().apply { cornerRadius = act.dp(22f); setColor(look.glass) }
-            addView(TextView(act).apply { text = label; textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-            addView(TextView(act).apply {
-                text = if (providers.size == 1) "Add its widget here. Android asks you once." else "Pick one of its widgets for this page. Android asks you once."
-                textSize = 14f; setTextColor(look.soft); setPadding(0, act.dp(4f).toInt(), 0, act.dp(10f).toInt())
-            })
-            providers.take(3).forEach { p ->
-                addView(pill(look, if (providers.size == 1) "Add widget" else p.loadLabel(act.packageManager)) { bind(page, i, o, p) },
-                    LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = act.dp(6f).toInt() })
-            }
-        }
-        return Built(card)
+        return Built(offer(look, icons, store, null, best(providers, null), providers) { bind(page, i, o, it) })
     }
+
+    // One line offering an app's widget: its icon, what it is, and Add. With
+    // several widgets to choose from, Add asks which.
+    private fun offer(look: Look, icons: IconStore, store: AppStore, kind: String?, first: AppWidgetProviderInfo, all: List<AppWidgetProviderInfo>, add: (AppWidgetProviderInfo) -> Unit): View {
+        val pm = act.packageManager
+        val pkg = first.provider.packageName
+        val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        return LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val p = act.dp(14f).toInt()
+            setPadding(p, p, act.dp(10f).toInt(), p)
+            background = GradientDrawable().apply {
+                cornerRadius = act.dp(22f); setColor(look.glass)
+                if (look.dark) setStroke(act.dp(1f).toInt(), Wash.alpha(look.ink, 0.10f))
+            }
+            elevation = act.dp(1f)
+            val icon = store.find(pkg)?.let { icons[it] }
+            if (icon != null) addView(ImageView(act).apply { setImageBitmap(icon) }, LinearLayout.LayoutParams(act.dp(40f).toInt(), act.dp(40f).toInt()).apply { marginEnd = act.dp(12f).toInt() })
+            addView(LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL
+                if (kind != null) addView(TextView(act).apply {
+                    text = kind; isAllCaps = true; textSize = 12f; letterSpacing = 0.12f; setTextColor(look.accent)
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                })
+                addView(TextView(act).apply {
+                    text = "$label's widget"; textSize = 16f; setTextColor(look.ink); maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                })
+                addView(TextView(act).apply { text = "Shows here once you add it"; textSize = 13f; setTextColor(look.soft); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill(look, "Add") {
+                if (all.size == 1) add(all[0]) else act.ask.pick("$label's widgets", all.map { it.loadLabel(pm) }) { add(all[it]) }
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = act.dp(8f).toInt() })
+        }
+    }
+
+    // The app widget for a kind ("weather", "news"): the first whose app or
+    // widget name says so, from the apps people use for it most.
+    private fun ofKind(kind: String): AppWidgetProviderInfo? {
+        val words = KINDS[kind] ?: Regex(Regex.escape(kind), RegexOption.IGNORE_CASE)
+        val pm = act.packageManager
+        val all = runCatching { widgets.manager.installedProviders }.getOrNull().orEmpty().filter { it.provider.packageName != act.packageName }
+        val label = { p: AppWidgetProviderInfo -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p.provider.packageName, 0)).toString() }.getOrDefault("") }
+        val known = KNOWN[kind].orEmpty()
+        val fits = all.filter { p -> p.provider.packageName in known || words.containsMatchIn(label(p)) || words.containsMatchIn(p.loadLabel(pm)) }
+        val app = fits.minByOrNull { p -> known.indexOf(p.provider.packageName).let { if (it < 0) known.size else it } }?.provider?.packageName ?: return null
+        return best(fits.filter { it.provider.packageName == app }, words)
+    }
+
+    // Of an app's widgets, the one that fits a page best: named for the kind, then the widest.
+    private fun best(list: List<AppWidgetProviderInfo>, words: Regex?): AppWidgetProviderInfo =
+        list.maxByOrNull { p -> (if (words != null && words.containsMatchIn(p.loadLabel(act.packageManager))) 100_000 else 0) + p.minWidth } ?: list.first()
 
     // An app's widgets, by "package" or "package/class" (class may start with ".").
     private fun providers(ref: String): List<AppWidgetProviderInfo> {
@@ -365,6 +433,41 @@ class Pages(
         spec.put("items", JSONArray(list))
         folder.write("pages/$page", spec)
         act.reload()
+    }
+
+    // The top of a page: the day and date, and a line with the next alarm and
+    // the battery. Calm, not a big heading. A `title` replaces the date.
+    private fun header(title: String, look: Look): Pair<View, () -> Unit> {
+        val big = TextView(act).apply {
+            textSize = 24f; setTextColor(look.ink); includeFontPadding = false
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val line = TextView(act).apply { textSize = 14f; setTextColor(look.soft); setPadding(0, act.dp(6f).toInt(), 0, 0) }
+        val box = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(act.dp(4f).toInt(), act.dp(4f).toInt(), 0, act.dp(10f).toInt())
+            addView(big); addView(line)
+        }
+        val fill = {
+            val now = java.util.Date()
+            big.text = title.ifBlank { java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(now) }
+            line.text = facts(now).joinToString("  ·  ")
+            line.visibility = if (line.text.isEmpty()) View.GONE else View.VISIBLE
+        }
+        fill()
+        return box to fill
+    }
+
+    private fun facts(now: java.util.Date): List<String> = buildList {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        add(when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; in 18..22 -> "Good evening"; else -> "Good night" })
+        runCatching { act.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock }.getOrNull()?.let { a ->
+            if (a.triggerTime - now.time in 0..24 * 3600_000L) add("Alarm " + android.text.format.DateFormat.getTimeFormat(act).format(java.util.Date(a.triggerTime)))
+        }
+        act.getSystemService(android.os.BatteryManager::class.java)?.let { b ->
+            val pc = b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            if (pc in 0..100) add(if (b.isCharging) "$pc%, charging" else "$pc%")
+        }
     }
 
     // ---- Web search -----------------------------------------------------------
@@ -454,6 +557,15 @@ class Pages(
             "ecosia" to "https://www.ecosia.org/search?q=%s",
             "kagi" to "https://kagi.com/search?q=%s",
             "bing" to "https://www.bing.com/search?q=%s",
+        )
+        // What a widget kind means, in app and widget names, and the apps known for it.
+        private val KINDS = mapOf(
+            "weather" to Regex("weather|forecast|météo|meteo|wetter|tiempo|погода|времето|прогноза", RegexOption.IGNORE_CASE),
+            "news" to Regex("news|headlines|nachrichten|noticias|новини|новости", RegexOption.IGNORE_CASE),
+        )
+        private val KNOWN = mapOf(
+            "weather" to listOf("org.breezyweather", "com.google.android.apps.weather", "com.accuweather.android", "com.weather.Weather", "com.handmark.expressweather", "com.yahoo.mobile.client.android.weather", "com.samsung.android.weather"),
+            "news" to listOf("com.checkitt", "com.google.android.apps.magazines", "flipboard.app", "bbc.mobile.news.ww", "bbc.mobile.news.uk", "com.guardian", "com.nytimes.android", "mnn.Android", "com.reuters.news"),
         )
         private val ADDRESS = Regex("^(https?://)?[\\w-]+(\\.[\\w-]+)+(:\\d+)?(/\\S*)?$", RegexOption.IGNORE_CASE)
 

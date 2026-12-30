@@ -83,6 +83,19 @@ val FILES = STEMS.map { "$it.cue" }
 val MACHINE = setOf("status", "apps", "capabilities")
 fun stem(name: String) = name.removeSuffix(".json").removeSuffix(".cue")
 private val WIDGET_FILE = Regex("^widgets/[\\w-]+\\.(json|cue)$")
+// The first glance page, from builds that left an empty seed mark.
+private val FIRST_PAGES = mapOf("glance.cue" to """// The page to the left of home: swipe right on home to see it.
+// GUIDE.md ("Pages") explains every field. Add your weather or news
+// app's widget with "Add a widget" at the bottom of the page, or here:
+// {android: "<package>"} (take it from apps.json) and tap Add widget.
+title: "Glance"
+items: [
+	{search: "web"},
+	{widget: "today", rows: 2},
+	{widget: "music"},
+]
+""")
+
 // Pages beside home: pages/<name>.cue, listed in home.cue "pages".
 val PAGE_FILE = Regex("^pages/[\\w-]+\\.(json|cue)$")
 
@@ -149,14 +162,17 @@ class Folder(private val context: Context) {
                 mark.writeText(seed)
             }
         }
-        // Example pages: copied once, never over a page someone has, and
-        // not again after it's deleted.
+        // Example pages: copied once and not again after they're deleted;
+        // updated later only while nobody has changed them.
         assets.list("boldly/pages")?.forEach { name ->
             val f = File(dir, "pages/$name")
             val mark = File(good, "seeded-page-$name")
-            if (!f.exists() && !File(dir, "pages/${stem(name)}.json").exists() && !mark.exists()) {
-                f.writeText(assets.open("boldly/pages/$name").use { it.readBytes().decodeToString() })
-                mark.writeText("")
+            val seed = assets.open("boldly/pages/$name").use { it.readBytes().decodeToString() }
+            val was = if (mark.exists()) mark.readText().ifEmpty { FIRST_PAGES[name].orEmpty() } else null
+            val untouched = f.exists() && was != null && f.readText() == was
+            if ((!f.exists() && !File(dir, "pages/${stem(name)}.json").exists() && !mark.exists()) || (untouched && f.readText() != seed)) {
+                f.writeText(seed)
+                mark.writeText(seed)
             }
         }
         assets.open("boldly/GUIDE.md").use { inp -> File(dir, "GUIDE.md").outputStream().use { inp.copyTo(it) } }

@@ -168,8 +168,12 @@ class WidgetRender(
         }
         p.optString("child").takeIf { it.isNotEmpty() }?.let { m.child(it)?.let(kids::add) }
         val between = p.optString("align") == "between" && row
+        // Two things set apart (words and buttons): the first takes the room
+        // that's left, so long words shorten instead of pushing the rest off.
+        val split = between && kids.size == 2
         kids.forEachIndexed { i, v ->
-            if (between && i > 0) l.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+            if (between && i > 0 && !split) l.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+            if (split && i == 0) { l.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = gap }); return@forEachIndexed }
             val lp = (v.layoutParams as? LinearLayout.LayoutParams) ?: LinearLayout.LayoutParams(if (row) -2 else -1, -2)
             if (v is Bar) { lp.width = -1; lp.height = context.dp(8f).toInt(); lp.topMargin = context.dp(6f).toInt() }
             if (i > 0 && !between) { if (row) lp.marginStart = gap else lp.topMargin = maxOf(lp.topMargin, gap) }
