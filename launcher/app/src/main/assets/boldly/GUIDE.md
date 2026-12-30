@@ -242,6 +242,10 @@ dev: false
 - `items`: up to 8, in order. Each is one of:
   - `{"app": ...}`: an app or role. Shown as a big round tile at the top (up
     to 4 tiles). Apps that aren't on the phone are left out.
+  - `{"view": "codes"}`: an app made of files (`apps/<name>/`, such as
+    Codes or Videos), the same way home.cue names one. A tile like an app
+    (a row once there are 4 tiles). A name with no folder in `apps/` is left
+    out, with a note in status.json.
   - `{"do": ...}`: `open-file` (a tile: open any file in the app that opens
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
     `look` (Auto, Light, Dark), `add-widget`, `undo` (only shown when there's
