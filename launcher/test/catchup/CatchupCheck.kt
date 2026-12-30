@@ -68,6 +68,12 @@ fun main() {
     check("the app saying it replied to you counts", Catchup.digest(listOf(group("g3", "Ana replied to you: yes")), now = now).getJSONArray("people").length() == 1)
     check("no names, groups wait", Catchup.digest(listOf(group("g4", "Alex?")), now = now).getJSONObject("wait").getJSONArray("groups").length() == 1)
 
+    val status = Catchup.digest(listOf(Note("s1", "com.example.chat", "Chat", "msg", "Some project: Chat", "Couldn't send. Tap to open.", canReply = true, postedAt = now - min)), now = now)
+    val notice = status.getJSONArray("people").getJSONObject(0)
+    check("an app's own status is its notice: ${status.optString("says")}", notice.optString("kind") == "notice" && notice.optString("who") == "Chat" && status.optString("says") == "Chat needs a look.")
+    check("a notice gets no quick replies", notice.isNull("reply") && notice.getJSONArray("suggest").length() == 0)
+    check("a person saying they couldn't come is still a person", Catchup.digest(listOf(Note("s2", "com.whatsapp", "WhatsApp", "msg", "Ana", "Sorry, couldn't make it", canReply = true, postedAt = now - min)), now = now).getJSONArray("people").getJSONObject(0).optString("kind") == "person")
+
     if (failed > 0) { println("$failed failed"); kotlin.system.exitProcess(1) }
     println("all passed")
 }

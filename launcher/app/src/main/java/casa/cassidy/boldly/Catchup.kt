@@ -47,6 +47,10 @@ object Catchup {
     private val COUNT = Regex("^\\d+ (unread|new) (messages?|chats?)$", RegexOption.IGNORE_CASE)
 
     fun isMail(n: Note) = n.pkg in MAIL_APPS
+    // An app saying how something went ("Couldn't send", "Tap to retry"),
+    // not a person writing: it reads as the app's notice, with no replies.
+    private val STATUS = Regex("^\\s*(couldn.t send|could not send|failed to send|not sent|message not sent|sending( failed)?|upload failed|tap to (open|retry|try again))\\b", RegexOption.IGNORE_CASE)
+    fun isStatus(n: Note) = STATUS.containsMatchIn(lastText(n))
     // Media, progress bars, system: never catch-up.
     fun noise(n: Note) = n.category in QUIET
     // A one-time code: shown while fresh, never kept.
@@ -94,6 +98,7 @@ object Catchup {
             val mentioned = list.any { n -> n.group && (namesYou(n.title + " " + n.body, mine) || n.messages.any { m -> namesYou(m.text, mine) }) }
             val o = thread(who, latest, list, count)
             when {
+                isStatus(latest) -> people.add(o.put("kind", "notice").put("who", latest.app).put("reply", JSONObject.NULL).put("suggest", JSONArray()))
                 list.none(::talk) -> apps.put(o)
                 latest.group && !mentioned -> groups.put(o)
                 latest.group -> people.add(o.put("kind", "person").put("mention", true))
@@ -138,6 +143,7 @@ object Catchup {
     fun sentence(people: List<JSONObject>, wait: JSONObject): String {
         val wrote = people.filter { it.optString("kind") == "person" && !it.optBoolean("mention") }.map { first(it.optString("who")) }
         val named = people.filter { it.optBoolean("mention") }.map { it.optString("who") }
+        val notices = people.filter { it.optString("kind") == "notice" }.map { it.optString("who") }.distinct()
         val called = people.filter { it.has("calls") }
         val parts = ArrayList<String>()
         when (wrote.size) {
@@ -151,6 +157,11 @@ object Catchup {
             0 -> {}
             1 -> parts.add("You're named in ${named[0]}.")
             else -> parts.add("You're named in ${named.size} groups.")
+        }
+        when (notices.size) {
+            0 -> {}
+            1 -> parts.add("${notices[0]} needs a look.")
+            else -> parts.add("${notices.size} apps need a look.")
         }
         if (called.size == 1) {
             val c = called[0]; val n = c.getJSONObject("calls").optInt("count", 1)
