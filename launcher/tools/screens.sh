@@ -22,8 +22,7 @@ adb install -r "$apk"
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-# A modern tall phone.
-adb shell wm size 1080x2400
+# A modern tall phone: the emulator starts at 1080 x 2400 (screens.yml).
 adb shell wm density 420
 # Only the apps a fresh phone shows; the emulator's extras are switched off.
 keep='casa.cassidy.boldly com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.android.chrome com.google.android.apps.maps com.google.android.gm com.google.android.apps.photos com.google.android.calendar com.google.android.deskclock com.google.android.contacts com.android.settings com.google.android.apps.nbu.files com.google.android.documentsui'
@@ -127,11 +126,11 @@ hold() {
   sleep 4
 }
 
-# All apps: swipe up from just above the dock.
+# All apps: swipe up through the empty space under the date.
 apps() {
-  where=$(at Phone)
-  [ -n "$where" ] || where='540 2250'
-  adb shell input swipe ${where% *} $((${where#* } - 160)) ${where% *} 400 300 || true
+  where=$(below Wednesday)
+  [ -n "$where" ] || where='540 700'
+  adb shell input swipe ${where% *} $((${where#* } + 500)) ${where% *} $((${where#* } - 200)) 300 || true
   sleep 6
 }
 

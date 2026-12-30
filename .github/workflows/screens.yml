@@ -37,7 +37,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1080x2400
           script: sh launcher/tools/screens.sh screens/out boldly.apk
       - name: Fit them into Play's 9:16
         run: |
