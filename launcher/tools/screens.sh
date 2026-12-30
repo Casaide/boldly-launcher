@@ -105,7 +105,8 @@ shot 2-hold-menu
 back
 
 # All apps, from the strip above the dock.
-press 'All apps' 
+adb shell input swipe 160 535 160 120 300
+sleep 5
 sleep 5
 shot 3-all-apps
 back
@@ -113,6 +114,8 @@ back
 # Make something, from the hold menu.
 hold
 press 'Make something'
+adb shell input keyevent 111
+sleep 2
 shot 4-make-something
 back
 back
