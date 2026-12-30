@@ -150,11 +150,13 @@ shot 0-start
 # 0. Waking the phone: the burst, home, then a swipe up to All apps.
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"burst\"}/' $folder/theme.cue"
 home 6
+# screenrecord needs the screen on, so it starts at the lock screen; the
+# burst plays when the phone unlocks.
 adb shell input keyevent 26
 sleep 3
-rec 0-wake
 adb shell input keyevent 224
-sleep 0.5
+sleep 2
+rec 0-wake
 adb shell wm dismiss-keyguard
 sleep 7
 adb shell input swipe 540 2000 540 600 350
@@ -205,6 +207,7 @@ shot 3-routine-ran
 hold_tile 3
 shot 3-routine-hold
 press 'See the code' 6
+sleep 5
 stop
 shot 3-routine-end
 adb shell input keyevent 4

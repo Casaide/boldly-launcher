@@ -1,11 +1,13 @@
 name: Demos
 # Screen recordings of Boldly for the README (docs/media/demos.sh).
-# Push a branch named demos/<anything>: the run builds the launcher, records
+# Push a branch named demos/<anything> that changes the script or its
+# scenes: the run builds the launcher, records
 # each scene on an emulator and commits the MP4s and pictures to that branch
 # under demos-out/. docs/media/gif.sh makes the GIFs from them.
 on:
   push:
     branches: ['demos/**']
+    paths: ['docs/media/demos.sh', 'docs/media/scenes/**', '.github/workflows/demos.yml']
 permissions: {}
 jobs:
   demos:
