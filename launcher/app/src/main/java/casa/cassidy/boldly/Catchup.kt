@@ -54,7 +54,15 @@ object Catchup {
     fun who(n: Note) = if (isMissedCall(n)) caller(n) else name(n).ifEmpty { n.app }
 
     // Everything, sorted: people (with their missed calls), then what can wait.
-    fun digest(notes: List<Note>, me: String = "", now: Long = System.currentTimeMillis()): JSONObject {
+    // Whether a group message is for you: it names you (whole word, with or
+    // without @) or the app says it mentions or replies to you.
+    private val FOR_ME = Regex("\\b(mentioned you|replied to you|replied to your|tagged you)\\b", RegexOption.IGNORE_CASE)
+    fun namesYou(text: String, names: List<String>): Boolean =
+        FOR_ME.containsMatchIn(text) || names.any { n -> n.isNotBlank() && Regex("(?<![\\p{L}\\d])@?" + Regex.escape(n.trim()) + "(?![\\p{L}\\d])", RegexOption.IGNORE_CASE).containsMatchIn(text) }
+
+    // names: the names you go by (catchup.cue `names`).
+    fun digest(notes: List<Note>, me: String = "", now: Long = System.currentTimeMillis(), names: List<String> = emptyList()): JSONObject {
+        val mine = (names + me).filter { it.isNotBlank() }
         val threads = LinkedHashMap<String, MutableList<Note>>()
         val calls = LinkedHashMap<String, MutableList<Note>>()
         val mail = ArrayList<Note>()
@@ -81,11 +89,12 @@ object Catchup {
             val latest = list[0]
             val who = k.substringAfter('\u0000')
             val count = list.sumOf { maxOf(1, it.messages.size) }
-            val mentioned = me.isNotBlank() && list.any { it.body.contains(me, ignoreCase = true) || it.messages.any { m -> m.text.contains(me, ignoreCase = true) } }
+            val mentioned = list.any { n -> n.group && (namesYou(n.title + " " + n.body, mine) || n.messages.any { m -> namesYou(m.text, mine) }) }
             val o = thread(who, latest, list, count)
             when {
                 list.none(::talk) -> apps.put(o)
                 latest.group && !mentioned -> groups.put(o)
+                latest.group -> people.add(o.put("kind", "person").put("mention", true))
                 else -> people.add(o.put("kind", "person"))
             }
         }
@@ -125,7 +134,8 @@ object Catchup {
 
     // "Maria and Teo wrote. Mum called twice."
     fun sentence(people: List<JSONObject>, wait: JSONObject): String {
-        val wrote = people.filter { it.optString("kind") == "person" }.map { first(it.optString("who")) }
+        val wrote = people.filter { it.optString("kind") == "person" && !it.optBoolean("mention") }.map { first(it.optString("who")) }
+        val named = people.filter { it.optBoolean("mention") }.map { it.optString("who") }
         val called = people.filter { it.has("calls") }
         val parts = ArrayList<String>()
         when (wrote.size) {
@@ -134,6 +144,11 @@ object Catchup {
             2 -> parts.add("${wrote[0]} and ${wrote[1]} wrote.")
             3 -> parts.add("${wrote[0]}, ${wrote[1]} and ${wrote[2]} wrote.")
             else -> parts.add("${wrote.size} people wrote.")
+        }
+        when (named.size) {
+            0 -> {}
+            1 -> parts.add("You're named in ${named[0]}.")
+            else -> parts.add("You're named in ${named.size} groups.")
         }
         if (called.size == 1) {
             val c = called[0]; val n = c.getJSONObject("calls").optInt("count", 1)

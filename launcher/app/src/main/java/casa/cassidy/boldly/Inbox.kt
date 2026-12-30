@@ -64,18 +64,21 @@ object Inbox {
         }
     }
 
-    // Apps hidden from catch-up: catchup.cue `hide`, read again when it changes.
-    @Volatile private var hideAt = -1L
+    // catchup.cue, read again when it changes: `hide` (apps catch-up leaves
+    // out) and `names` (the names you go by, so groups that name you come up).
+    @Volatile private var cueAt = -1L
     @Volatile private var hide: Set<String> = emptySet()
-    fun hidden(context: Context): Set<String> {
+    @Volatile private var names: List<String> = emptyList()
+    private fun cue(context: Context) {
         val folder = Folder(context)
         val at = folder.file("catchup").lastModified()
-        if (at != hideAt) {
-            hide = runCatching { folder.catchup().optJSONArray("hide")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } }.getOrNull() ?: emptySet()
-            hideAt = at
-        }
-        return hide
+        if (at == cueAt) return
+        val j = runCatching { folder.catchup() }.getOrNull()
+        fun list(k: String) = j?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it).trim() }.filter { it.isNotEmpty() } }.orEmpty()
+        hide = list("hide").toSet(); names = list("names"); cueAt = at
     }
+    fun hidden(context: Context): Set<String> { cue(context); return hide }
+    fun names(context: Context): List<String> { cue(context); return names }
 
     // A notification as catch-up reads it, with no side effects.
     fun note(context: Context, sbn: StatusBarNotification): Note? {
@@ -164,7 +167,7 @@ object Inbox {
     fun seen(context: Context) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).getLong("seen", 0L)
     fun saw(context: Context, at: Long = System.currentTimeMillis()) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).edit().putLong("seen", at).apply()
 
-    fun digest(context: Context) = Catchup.digest(notes(context), me = "", now = System.currentTimeMillis())
+    fun digest(context: Context) = Catchup.digest(notes(context).filter { it.pkg !in hidden(context) }, now = System.currentTimeMillis(), names = names(context))
 
     // ---- the morning brief and the evening wrap (Brief.kt) ----
 

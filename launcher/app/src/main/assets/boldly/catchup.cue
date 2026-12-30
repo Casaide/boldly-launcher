@@ -4,3 +4,7 @@
 // Apps catch-up leaves out, by package name ("com.example.app"). Nothing
 // from them is shown or kept in the last three days.
 hide: []
+
+// The names you go by. A group message with one of them (or that the app
+// says mentions or replies to you) comes up with the people.
+names: []

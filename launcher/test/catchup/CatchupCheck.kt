@@ -44,7 +44,7 @@ fun main() {
     val mail = wait.getJSONObject("mail")
     check("email: one needs you, one receipt, one skipped", mail.getJSONArray("need").length() == 1 && mail.optInt("receipts") == 1 && mail.optInt("skipped") == 1)
     check("fresh code shown, old one skipped", wait.getJSONObject("codes").getJSONArray("fresh").length() == 1 && wait.getJSONObject("codes").optInt("old") == 1)
-    check("sentence: ${d.optString("says")}", d.optString("says") == "Maria, Book and Teo wrote. Mum called twice. One email needs you.")
+    check("sentence: ${d.optString("says")}", d.optString("says") == "Maria and Teo wrote. You're named in Book club. Mum called twice. One email needs you.")
 
     // A person who also called folds into one item.
     val both = Catchup.digest(listOf(
@@ -59,6 +59,14 @@ fun main() {
 
     val share = Catchup.shareText(d, setOf("Maria Petrova", "Mum"))
     check("share holds only who was picked", share.contains("Maria Petrova (WhatsApp): Morning! / Are we") && share.contains("Mum: 2 missed calls") && !share.contains("Teo"))
+
+    val group = { id: String, text: String -> Note(id, "com.whatsapp", "WhatsApp", "msg", "Climbing", text, conversation = "Climbing", group = true, canReply = true, postedAt = now - min) }
+    val named = Catchup.digest(listOf(group("g1", "Ana: is Alex coming on Sunday?")), now = now, names = listOf("Alex"))
+    check("a group that names you comes up: ${named.optString("says")}", named.getJSONArray("people").length() == 1 && named.optString("says") == "You're named in Climbing.")
+    check("a name inside a word doesn't count", Catchup.digest(listOf(group("g2", "Alexandra is in")), now = now, names = listOf("Alex")).getJSONArray("people").length() == 0)
+    check("@name counts", Catchup.namesYou("@alex look", listOf("Alex")))
+    check("the app saying it replied to you counts", Catchup.digest(listOf(group("g3", "Ana replied to you: yes")), now = now).getJSONArray("people").length() == 1)
+    check("no names, groups wait", Catchup.digest(listOf(group("g4", "Alex?")), now = now).getJSONObject("wait").getJSONArray("groups").length() == 1)
 
     if (failed > 0) { println("$failed failed"); kotlin.system.exitProcess(1) }
     println("all passed")
