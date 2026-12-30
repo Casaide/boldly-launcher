@@ -48,6 +48,8 @@ class Icons(private val pm: PackageManager) {
         val box = weighed(glyph) ?: return bitmap.also { monogram(canvas, label, size, colour, Typeface.DEFAULT_BOLD) }
         val k = minOf(WEIGHT * size / sqrt(box.w * box.h), REACH * size / maxOf(box.w, box.h), INSIDE * size / box.reach)
         canvas.save()
+        // Faint backing or long shadows lifted with the logo never spill past the ring.
+        canvas.clipPath(android.graphics.Path().apply { addCircle(size / 2f, size / 2f, r - ring / 2, android.graphics.Path.Direction.CW) })
         canvas.translate(size / 2f, size / 2f)
         canvas.scale(k, k)
         canvas.drawBitmap(glyph, -box.cx, -box.cy, tint(colour))
@@ -302,9 +304,10 @@ class Icons(private val pm: PackageManager) {
         }
         val (l, r) = span(cols); val (t, bt) = span(rows)
         val cx = (l + r) / 2; val cy = (t + bt) / 2
+        // Only clearly drawn parts set how far the logo reaches; faint ones are clipped at the ring.
         var far = 0f
         for (i in px.indices) {
-            if (Color.alpha(px[i]) < 40) continue
+            if (Color.alpha(px[i]) < SOLID) continue
             val dx = kotlin.math.abs(i % w + 0.5f - cx); val dy = kotlin.math.abs(i / w + 0.5f - cy)
             val d = sqrt(dx * dx + dy * dy)
             if (d > far) far = d
@@ -347,7 +350,7 @@ class Icons(private val pm: PackageManager) {
 
     companion object {
         // Bump when the drawing changes, so cached icons are redrawn.
-        const val STYLE = 8
+        const val STYLE = 9
         // Most edge colours treated as background, for gradients.
         const val BACKGROUNDS = 12
         // Largest share of the tile a glyph may cover. A logo disc inside the
@@ -377,5 +380,6 @@ class Icons(private val pm: PackageManager) {
         // and how far from the middle any part may reach (the ring is at 0.48).
         const val TRIM = 0.03f
         const val INSIDE = 0.43f
+        const val SOLID = 128
     }
 }
