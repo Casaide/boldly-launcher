@@ -524,6 +524,13 @@ class AppActivity : Activity() {
         srcs.forEach { away.remove(it.first) }; state.put("away", away)
         // One question for everything this screen reads, not one card each.
         h.post {
+            // The first time: one question for everything the app uses, on
+            // every screen and in its player, so nothing asks at the last second.
+            if (!askedAll) {
+                askedAll = true
+                val all = everything().filter { Engine.of(this).verb(it) != null }
+                if (all.isNotEmpty() && Engine.of(this).permit(all, spec.optString("title", "This app"), "view")) granted.addAll(all)
+            }
             val reads = srcs.map { (_, s) -> s.optString("watch").takeIf { it.isNotEmpty() }?.let { "$it.watch" } ?: s.optString("read") }
                 .filter { n -> Engine.of(this).verb(n)?.reads == true }
             if (reads.size > 1 && !Engine.of(this).permit(reads, spec.optString("title", "This app"), "view")) {
@@ -587,6 +594,31 @@ class AppActivity : Activity() {
 
     // Last answers of read sources, per app, source and "with": kept in memory
     // and in the app's cache folder, so a screen opens with what it showed before.
+    private var askedAll = false
+
+    // Every capability the app's files name: its sources, the run actions on
+    // its screens, and what its player reads (player.cue).
+    private fun everything(): List<String> {
+        val out = LinkedHashSet<String>()
+        spec.optJSONObject("live")?.let { l -> l.keys().forEach { k -> l.optJSONObject(k)?.let { s ->
+            s.optString("watch").takeIf { it.isNotEmpty() }?.let { out.add("$it.watch") } ?: s.optString("read").takeIf { it.isNotEmpty() }?.let(out::add)
+        } } }
+        fun walk(v: Any?) {
+            when (v) {
+                is JSONObject -> {
+                    if (v.optString("name") == "run") v.optJSONObject("context")?.optString("name")?.takeIf { it.isNotEmpty() }?.let(out::add)
+                    v.keys().forEach { walk(v.get(it)) }
+                }
+                is JSONArray -> for (i in 0 until v.length()) walk(v.get(i))
+            }
+        }
+        walk(spec.optJSONObject("screens")); walk(spec.optJSONObject("view"))
+        runCatching { AppView.part(AppView.dir(this, appName), "player")?.let { AppView.read(it) } }.getOrNull()?.let { p ->
+            p.keys().forEach { k -> p.optJSONObject(k)?.optString("read")?.takeIf { it.isNotEmpty() }?.let(out::add) }
+        }
+        return out.toList()
+    }
+
     private fun answerKey(name: String, src: JSONObject) = "$name ${filled(src.optJSONObject("with"))}"
     private fun answers(): JSONObject = shown.getOrPut(appName) {
         runCatching { JSONObject(answersFile().readText()) }.getOrElse { JSONObject() }
