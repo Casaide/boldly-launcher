@@ -265,6 +265,15 @@ class MadeWidget(
 ) : LinearLayout(context) {
     val names: List<String> = (spec.optJSONArray("live") ?: JSONArray()).list().map { it.toString() }
     private var last = ""
+    // Pushes the permission line to the bottom of a widget with a set height.
+    private var push: View? = null
+
+    // As tall as it needs (on a page) it takes no room to push into: a
+    // weighted gap would otherwise stretch it down the whole page.
+    override fun onMeasure(w: Int, h: Int) {
+        (push?.layoutParams as? LayoutParams)?.weight = if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) 1f else 0f
+        super.onMeasure(w, h)
+    }
 
     init {
         orientation = VERTICAL
@@ -284,11 +293,12 @@ class MadeWidget(
         if (key == last) return
         last = key
         removeAllViews()
+        push = null
         addView(render.build(spec.getJSONObject("view"), data), LayoutParams(-1, -2))
         val needs = data.optJSONArray("needs")
         if (needs != null && needs.length() > 0) {
             val n = needs.getString(0)
-            addView(View(context), LayoutParams(0, 0, 1f))
+            addView(View(context).also { push = it }, LayoutParams(0, 0, 1f))
             addView(TextView(context).apply {
                 text = if (n == "music") "Show what's playing" else "Show my calendar"
                 textSize = 13f

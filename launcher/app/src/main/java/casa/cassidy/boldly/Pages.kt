@@ -30,6 +30,9 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.round
 
+// The title the first builds wrote into pages/glance.cue.
+private const val SEEDED_TITLE = "Glance"
+
 // Pages beside home, the way most launchers have a page to the left: swipe
 // right from home to see it, swipe back, Back or Home to return. Each page
 // is a file, pages/<name>.cue, and home.cue "pages" says which sit on each
@@ -208,10 +211,15 @@ class Pages(
         val inset = act.dp(4f).toInt()
         fun add(v: View, h: Int = -2) = column.addView(v, LinearLayout.LayoutParams(-1, h).apply {
             bottomMargin = gap
-            if (v !is WidgetFrame) { marginStart = inset; marginEnd = inset }
+            // Boldly's widget frames reach the edge (their cards have their own
+            // margin); everything else, other apps' widgets on a card included, insets.
+            if (v !is WidgetFrame || v.background != null) { marginStart = inset; marginEnd = inset }
         })
 
-        val header = if (spec.optBoolean("header", true)) header(spec.optString("title"), look) else null
+        // The first builds seeded the left page with title "Glance"; that one
+        // is Boldly's own, not the person's, so the date shows instead.
+        val title = spec.optString("title").takeUnless { name == "glance" && it == SEEDED_TITLE }.orEmpty()
+        val header = if (spec.optBoolean("header", true)) header(title, look) else null
         header?.let { (v, _) -> add(v) }
         val made = ArrayList<View>()
         val run = ArrayList<String>()
@@ -307,6 +315,21 @@ class Pages(
     // Another app's widget. With an id it's set up and shows; without one
     // (written by hand or by an agent) the page offers to add it, because
     // Android asks the person the first time.
+    // Another app's widget sits on the same rounded card as Boldly's own,
+    // its corners rounded too, so it doesn't stand out square and dull.
+    private fun card(f: View, content: View, look: Look) {
+        f.background = GradientDrawable().apply {
+            cornerRadius = act.dp(22f); setColor(look.glass)
+            if (look.dark) setStroke(act.dp(1f).toInt(), Wash.alpha(look.ink, 0.10f))
+        }
+        f.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        f.clipToOutline = true
+        content.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, act.dp(18f))
+        }
+        content.clipToOutline = true
+    }
+
     private fun android(page: String, i: Int, o: JSONObject, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Built? {
         val id = o.optInt("id", -1)
         val info = if (id >= 0) widgets.manager.getAppWidgetInfo(id) else null
@@ -315,9 +338,15 @@ class Pages(
             val v = widgets.hostView(o) ?: return null
             val cw = (act.resources.displayMetrics.widthPixels - act.dp(32f)) / 4f
             val rows = rows(o, widgets.cells(info, cw, cell.height(true)).second)
-            val f = frame(page, i, o, v, rows, info.loadLabel(act.packageManager))
+            val set = o.has("rows") || o.has("size")
+            // Without a set height: as tall as the widget's content, never under
+            // the height its app asks for (a list of headlines needs that;
+            // Android gives it in pixels already).
+            val content = if (set) v else Fit(act, info.minHeight).apply { addView(v) }
+            val f = frame(page, i, o, content, rows, info.loadLabel(act.packageManager))
             f.onSized = { w, h -> widgets.sized(v, w, h) }
-            return Built(f, rows * cell.height(true))
+            card(f, content, look)
+            return Built(f, if (set) rows * cell.height(true) else -2)
         }
         // A kind of widget rather than an app: the weather or news app on this phone.
         if (ref.startsWith("@")) {
@@ -580,5 +609,20 @@ class Pages(
             return Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q)
         }
 
+    }
+}
+
+// Holds another app's widget at the height its content needs (measured
+// without a limit, so nothing inside can stretch it down the page), and
+// at least min; the widget then fills exactly that.
+@android.annotation.SuppressLint("ViewConstructor")
+private class Fit(context: android.content.Context, private val min: Int) : FrameLayout(context) {
+    override fun onMeasure(w: Int, h: Int) {
+        val c = getChildAt(0) ?: return super.onMeasure(w, h)
+        c.measure(w, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        var tall = maxOf(c.measuredHeight, min)
+        if (View.MeasureSpec.getMode(h) == View.MeasureSpec.EXACTLY) tall = View.MeasureSpec.getSize(h)
+        c.measure(w, View.MeasureSpec.makeMeasureSpec(tall, View.MeasureSpec.EXACTLY))
+        setMeasuredDimension(View.MeasureSpec.getSize(w), tall)
     }
 }
