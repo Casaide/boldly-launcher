@@ -148,7 +148,17 @@ look() {
   adb shell am force-stop $app
   adb shell cmd uimode night $([ "$1" = dark ] && echo yes || echo no)
   adb shell "sed -i 's/^look: .*/look: \"$1\"/' $folder/theme.cue"
-  home 12
+  home 4
+  ready
+}
+
+# Wait until home has drawn its date (the first start after a change can be slow).
+ready() {
+  for _ in $(seq 30); do
+    [ -n "$(at Wednesday)" ] && break
+    sleep 2
+  done
+  sleep 4
 }
 
 look light
