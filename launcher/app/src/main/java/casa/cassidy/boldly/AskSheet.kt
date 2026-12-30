@@ -150,12 +150,12 @@ class AskSheet(private val act: HomeActivity) {
     }
 
     // Any content (a small form) with one main button.
-    fun form(title: String, content: View, button: String, done: () -> Unit) {
-        val card = base(title, "")
+    fun form(title: String, content: View, button: String, note: String = "", cancelled: () -> Unit = {}, done: () -> Unit) {
+        val card = base(title, note)
         card.addView(content, LinearLayout.LayoutParams(-1, -2))
         card.addView(main(button) { close(); done() })
-        card.addView(cancel {})
-        onCancel = {}
+        card.addView(cancel { cancelled() })
+        onCancel = cancelled
         show(card)
     }
 

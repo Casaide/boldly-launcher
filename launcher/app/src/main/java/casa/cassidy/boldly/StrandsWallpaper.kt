@@ -95,12 +95,11 @@ class StrandsWallpaper : WallpaperService() {
             val mode = (drift as? org.json.JSONObject)?.opt("mode") ?: drift
             flowing = mode != false && mode != "off"
             val want = setup?.background ?: "strands/flight"
-            if (want == name && picture != null) return
-            val bmp = runCatching {
-                if (want.startsWith("strands/")) assets.open("$want.jpg").use { BitmapFactory.decodeStream(it) }
-                else BitmapFactory.decodeFile(File(folder.dir, want).path)
-            }.getOrNull() ?: assets.open("strands/flight.jpg").use { BitmapFactory.decodeStream(it) }
-            picture = bmp; name = want
+            val dark = setup?.dark ?: night
+            val key = want + if (dark) " dark" else ""
+            if (key == name && picture != null) return
+            val bmp = Backgrounds.loadOr(this@StrandsWallpaper, want, folder.dir, dark)
+            picture = bmp; name = key
             fit()
             notifyColorsChanged()
         }

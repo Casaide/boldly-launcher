@@ -17,6 +17,21 @@ fun main() {
     // Two on the left: a flick moves one page, not two.
     check("a flick from the first page goes to the second", Paging.target(-1.2f, -2f, -2f, 1f), -2f)
     check("a gentle flick under the threshold settles nearest", Paging.target(-1.4f, -0.5f, -2f, 1f), -1f)
+    // A wide picture (1300×1688) on a 1080×2340 screen.
+    val wide = Paging.frames(1300, 1688, 1080f, 2340f, 0.5f, true, 1, 0)
+    check("a wide picture fills the screen's height", wide.scale, 2340f / 1688f)
+    check("home shows its middle", wide.base, (1080f - 1300 * wide.scale) / 2f)
+    check("one page left slides into all the room on that side", wide.step, -wide.base)
+    val right = Paging.frames(1300, 1688, 1080f, 2340f, 0.5f, true, 1, 2)
+    check("two pages right share that side's room", right.step, -right.base / 2f)
+    val edge = Paging.frames(1300, 1688, 1080f, 2340f, 0f, true, 1, 0)
+    check("home at the left edge: no room for a left page", edge.step, 0f)
+    check("focus never pulls the picture off the screen", edge.base, 0f)
+    // A picture shaped like the screen grows a little to have room.
+    val narrow = Paging.frames(1080, 2340, 1080f, 2340f, 0.5f, true, 1, 0)
+    check("a screen-shaped picture grows 12%", narrow.scale, 1.12f)
+    check("still, with spread off", Paging.frames(1300, 1688, 1080f, 2340f, 0.5f, false, 1, 0).step, 0f)
+    check("still, with no pages", Paging.frames(1300, 1688, 1080f, 2340f, 0.5f, true, 0, 0).step, 0f)
     if (failed > 0) { println("$failed failed"); kotlin.system.exitProcess(1) }
     println("all passed")
 }

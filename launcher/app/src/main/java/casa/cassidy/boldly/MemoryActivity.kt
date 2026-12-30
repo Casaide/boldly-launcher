@@ -47,7 +47,7 @@ class MemoryActivity : Activity() {
         val strands = Wash.colours(setup)
         val stage = FrameLayout(this)
         stage.post {
-            val art = runCatching { assets.open("${setup.background}.jpg").use(BitmapFactory::decodeStream) }.getOrNull()
+            val art = Backgrounds.load(this, setup.background, Folder(this).dir, setup.dark)
             stage.background = BitmapDrawable(resources, Wash.sheet(this, stage.width.coerceAtLeast(1), stage.height.coerceAtLeast(1), look, strands, art))
         }
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.BOTTOM }

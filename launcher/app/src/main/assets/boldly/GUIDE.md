@@ -222,8 +222,18 @@ drift: "gentle"
 motion: {install: "burst", morning: "gentle", unlock: "none"}
 ```
 
-- `background`: `strands/flight`, `strands/calm`, `strands/warp`, or the
-  file name of a .jpg, .png or .webp you put in this folder.
+- `background`: `strands/flight`, `strands/calm`, `strands/warp`, lines
+  Boldly draws itself (`lines/<shape>-<colours>`: shape `rise`, `wave`,
+  `fan` or `horizon`, colours `sky`, `dusk`, `sea`, `ember` or `ink`; light
+  or dark with the look), or the file name of a .jpg, .png or .webp in
+  this folder (photos picked with Background in the hold menu go in
+  `backgrounds/`). The hold menu's Background writes this, `focus` and
+  `dark.background` for you.
+- `focus`: where home sits in a picture wider than the screen, 0 (left
+  edge) to 1 (right edge). Default 0.5.
+- `spread`: the picture slides across the pages beside home as you swipe,
+  each page showing the next part of it (default `true`). A picture as
+  narrow as the screen grows a little to have room. `false` keeps it still.
 - `morning`: the background the first unlock of the morning rises into.
 - `paper`, `ink`, `accent`: colours as `#RRGGBB`. Paper is behind
   everything, ink is text, accent is card titles and buttons.
