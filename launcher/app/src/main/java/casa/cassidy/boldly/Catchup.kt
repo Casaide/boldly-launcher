@@ -26,6 +26,8 @@ class Note(
     val canReply: Boolean = false,
     val choices: List<String> = emptyList(),
     val postedAt: Long = 0,
+    // A conversation Android marks as priority: never held by quiet times.
+    val important: Boolean = false,
 ) {
     val body get() = big.ifEmpty { text }
 }
@@ -187,6 +189,7 @@ object Catchup {
 
     private fun sameName(a: String, b: String) = a.equals(b, ignoreCase = true) || (a.isNotBlank() && b.isNotBlank() && first(a).equals(first(b), ignoreCase = true) && (a.trim().contains(' ') xor b.trim().contains(' ')))
 
+    fun talks(n: Note) = talk(n)
     private fun talk(n: Note) = n.category == "msg" || n.category == "call" || n.messages.isNotEmpty() || n.pkg in MESSENGERS
 
     // ---- quick replies (replies.js) ----

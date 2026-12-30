@@ -69,16 +69,28 @@ object Inbox {
     @Volatile private var cueAt = -1L
     @Volatile private var hide: Set<String> = emptySet()
     @Volatile private var names: List<String> = emptyList()
+    @Volatile private var starred: List<String> = emptyList()
+    @Volatile private var rules: List<Quiet.Rule> = emptyList()
     private fun cue(context: Context) {
         val folder = Folder(context)
         val at = folder.file("catchup").lastModified()
         if (at == cueAt) return
         val j = runCatching { folder.catchup() }.getOrNull()
         fun list(k: String) = j?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it).trim() }.filter { it.isNotEmpty() } }.orEmpty()
-        hide = list("hide").toSet(); names = list("names"); cueAt = at
+        hide = list("hide").toSet(); names = list("names"); starred = list("starred"); rules = Quiet.rules(j); cueAt = at
     }
     fun hidden(context: Context): Set<String> { cue(context); return hide }
     fun names(context: Context): List<String> { cue(context); return names }
+
+    // Quiet times (Quiet.kt): what's shown now, and what's held with when it
+    // comes back. `freed`: held things that end by then show anyway.
+    class Split(val shown: List<Note>, val held: List<Pair<Note, Long>>)
+    fun split(context: Context, list: List<Note>, now: Long = System.currentTimeMillis(), freed: Long = 0L): Split {
+        cue(context)
+        val held = ArrayList<Pair<Note, Long>>()
+        val shown = list.filter { n -> val u = Quiet.until(n, now, rules, starred); if (u != null && u > freed) { held.add(n to u); false } else true }
+        return Split(shown, held)
+    }
 
     // A notification as catch-up reads it, with no side effects.
     fun note(context: Context, sbn: StatusBarNotification): Note? {
@@ -101,6 +113,10 @@ object Inbox {
             canReply = reply != null,
             choices = reply?.remoteInputs?.flatMap { it.choices?.map(CharSequence::toString) ?: emptyList() } ?: emptyList(),
             postedAt = sbn.postTime,
+            important = runCatching {
+                val r = android.service.notification.NotificationListenerService.Ranking()
+                MediaWatch.running?.currentRanking?.getRanking(sbn.key, r) == true && r.channel?.isImportantConversation == true
+            }.getOrDefault(false),
         )
     }
 
@@ -167,7 +183,7 @@ object Inbox {
     fun seen(context: Context) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).getLong("seen", 0L)
     fun saw(context: Context, at: Long = System.currentTimeMillis()) = context.getSharedPreferences("boldly-catchup", Context.MODE_PRIVATE).edit().putLong("seen", at).apply()
 
-    fun digest(context: Context) = Catchup.digest(notes(context).filter { it.pkg !in hidden(context) }, now = System.currentTimeMillis(), names = names(context))
+    fun digest(context: Context) = Catchup.digest(split(context, notes(context).filter { it.pkg !in hidden(context) }).shown, now = System.currentTimeMillis(), names = names(context))
 
     // ---- the morning brief and the evening wrap (Brief.kt) ----
 
@@ -194,7 +210,8 @@ object Inbox {
         val past = runCatching { history(context).read(now, hide) }.getOrDefault(emptyList())
         val people = if (connected) digest(context).optJSONArray("people") else null
         val waiting = people?.let { a -> (0 until a.length()).map { a.getJSONObject(it).optString("who") } }.orEmpty()
-        return Brief.say(kind, now, events, past, waiting)
+        val held = if (connected) split(context, notes(context).filter { it.pkg !in hide }, now).held.size else 0
+        return Brief.say(kind, now, events, past, waiting, held)
     }
 
     // Which brief is due now, if any; put away once looked at.
