@@ -244,6 +244,11 @@ object Glyphs {
         "calendar" -> R.drawable.g_calendar
         "chance" -> R.drawable.g_chance
         "list" -> R.drawable.g_list
+        "plus" -> R.drawable.g_plus
+        "look" -> R.drawable.g_look
+        "home" -> R.drawable.g_home
+        "widget" -> R.drawable.g_widget
+        "code" -> R.drawable.g_code
         "mic" -> R.drawable.g_mic
         "net" -> R.drawable.g_net
         "nfc" -> R.drawable.g_nfc

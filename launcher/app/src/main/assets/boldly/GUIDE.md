@@ -261,9 +261,11 @@ items: [
 	{app: "@agent"},
 	{do: "open-file"},
 	{app: "@terminal"},
-	{do: "recent-files", max: 2},
-	{do: "look"},
-	{do: "add-widget"},
+	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-folder"}, {do: "make"}]},
+	{menu: "Background and look", icon: "look", items: [{do: "look"}]},
+	{menu: "Your home", icon: "home", items: [
+		{do: "your-files"}, {do: "capabilities"}, {do: "link"}, {do: "share-setup"}, {do: "edit-menu"},
+	]},
 	{do: "undo"},
 ]
 apps: {
@@ -273,6 +275,11 @@ dev: false
 ```
 
 - `items`: up to 8, in order. Each is one of:
+  - A group: `{menu: "Add", icon: "plus", items: [...]}`. A row with › that
+    opens its own items in place of the menu, with a way back at the top;
+    nothing moves under the finger. Its items are the same kinds as here
+    (tiles show as rows inside a group). `icon` is a glyph name (plus, look,
+    home, widget, code, list, folder...); `sub` adds a quieter line.
   - `{"app": ...}`: an app or role. Shown as a big round tile at the top (up
     to 4 tiles). Apps that aren't on the phone are left out.
   - `{"view": "codes"}`: an app made of files (`apps/<name>/`, such as
@@ -296,17 +303,24 @@ dev: false
     status.json.
   - `{"do": ...}`: `open-file` (a tile: open any file in the app that opens
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
-    `look` (Auto, Light, Dark), `add-widget`, `undo` (only shown when there's
-    something to undo), `share-setup`, `apply-setup` (review and apply a
-    Boldly setup file), `edit-menu`.
+    `look` (Background, Auto, Light, Dark, moving lines and the phone's wallpaper), `background` (just the picker),
+    `add-widget`, `add-folder`, `make` (make something with your agent),
+    `your-files`, `link` (Link with Claude Code on a computer, while not
+    linked), `undo` (only for a change in the last day), `share-setup`,
+    `apply-setup` (review and apply a Boldly setup file), `edit-menu`.
   - `{"label": ..., "link": ...}`: opens the link.
   - `{"files": "Documents"}`: a folder on the phone.
   - `{"run": "torch.set", "with": {"on": true}, "label": "Torch"}`: an
     capability or routine (see "Capabilities").
   - `{"do": "capabilities"}`: the Capabilities sheet. It is shown after Add
     widget anyway unless menu.cue says `"capabilities": false`.
-  Any item can have a `label`. "Share my setup" and "Edit this menu" are
-  always at the bottom.
+  Any item can have a `label`. Whatever Boldly offers that the menu doesn't
+  place anywhere (Make something, Add a folder, Your files, Capabilities,
+  Link) is added at the top level, so nothing is lost. A menu with no
+  `share-setup` or `edit-menu` keeps "Share my setup" and "Edit this menu" as
+  links at the bottom. A menu someone changed is never replaced; while it has
+  no groups it shows "Try the new menu", which swaps in this default (Undo
+  puts theirs back). An older default nobody changed is replaced on start.
 - `apps`: extra lines in an app's own hold menu, by package name, after its
   shortcuts. Each is `{"label", "link"}` or `{"app"}`.
 - `dev`: `true` adds testing tools (frame times, replays).
