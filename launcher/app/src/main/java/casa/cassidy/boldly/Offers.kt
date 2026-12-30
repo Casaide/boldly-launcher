@@ -101,7 +101,7 @@ class Offers(private val context: Context) {
         var answer: Pair<Int, Bundle>? = null
         main.post {
             val id = next++
-            synchronized(waiting) { waiting[id] = { w, d -> answer = w to d; latch.countDown() } }
+            synchronized(waiting) { waiting[id] = uid(pkg) to { w, d -> answer = w to d; latch.countDown() } }
             send(pkg) { to -> to.send(Message.obtain(null, what).apply { data = Bundle(b).apply { putInt("id", id) }; replyTo = replies }) }
         }
         latch.await(seconds, TimeUnit.SECONDS)
@@ -134,16 +134,26 @@ class Offers(private val context: Context) {
 
     private val main = Handler(Looper.getMainLooper())
     private var next = 1
-    private val waiting = HashMap<Int, (Int, Bundle) -> Unit>()
+    // Each question waits under its id, with the uid of the app it went to:
+    // only that app's answer may end it.
+    private val waiting = HashMap<Int, Pair<Int, (Int, Bundle) -> Unit>>()
+    private fun uid(pkg: String) = runCatching { context.packageManager.getPackageUid(pkg, 0) }.getOrDefault(-1)
     private val links = HashMap<String, Pair<ServiceConnection, Array<Messenger?>>>()
     private val queued = HashMap<String, MutableList<(Messenger) -> Unit>>()
 
-    private val replies = Messenger(Handler(Looper.getMainLooper()) { m ->
-        if (m.what == NEWS) { onChange?.invoke(); return@Handler true }
-        val id = m.data?.getInt("id") ?: 0
-        synchronized(waiting) { waiting.remove(id) }?.invoke(m.what, m.data ?: Bundle())
+    // Answers come back here from apps Boldly bound; any other sender is
+    // dropped unread (see Guard.kt). The apps are other people's, so nothing
+    // they send may throw on Boldly's main thread.
+    private val bound = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    private val replies = guarded(Messenger(Handler(Looper.getMainLooper()) { m ->
+        runCatching {
+            if (m.what == NEWS) { onChange?.invoke(); return@runCatching }
+            val id = m.data?.getInt("id") ?: 0
+            val from = m.sendingUid
+            synchronized(waiting) { waiting[id]?.takeIf { it.first == from }?.let { waiting.remove(id) } }?.second?.invoke(m.what, m.data ?: Bundle())
+        }
         true
-    })
+    })) { it in bound }
 
     // Runs on a worker thread; waits for the app's answer.
     private fun call(o: Offer, verb: String, params: JSONObject): Any? {
@@ -152,7 +162,7 @@ class Offers(private val context: Context) {
         var what = 0; var data = Bundle()
         main.post {
             val id = next++
-            synchronized(waiting) { waiting[id] = { w, b -> what = w; data = b; latch.countDown() } }
+            synchronized(waiting) { waiting[id] = uid(o.pkg) to { w, b -> what = w; data = b; latch.countDown() } }
             send(o.pkg) { to ->
                 to.send(Message.obtain(null, CALL).apply {
                     this.data = Bundle().apply { putInt("id", id); putString("verb", verb); putString("params", params.toString()); if (o.plugin.isNotEmpty()) putString("plugin", o.plugin) }
@@ -189,6 +199,7 @@ class Offers(private val context: Context) {
             override fun onBindingDied(n: ComponentName) = drop(pkg)
         }
         links[pkg] = conn to box
+        uid(pkg).takeIf { it >= 0 }?.let(bound::add)
         val ok = runCatching { context.bindService(Intent(ACTION).setPackage(pkg), conn, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
         if (!ok) { drop(pkg) }
     }
