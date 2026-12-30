@@ -36,6 +36,7 @@ import kotlin.math.abs
 // The capabilities underneath (catchup.list, notification.*) are the same
 // ones routines and agents use.
 class CatchupPanel(private val act: HomeActivity) {
+    private companion object { const val TRANSLATE = 7311 }
     private val look get() = act.setup.look
     private val io = Executors.newSingleThreadExecutor()
     private fun px(v: Float) = act.dp(v).toInt()
@@ -61,6 +62,10 @@ class CatchupPanel(private val act: HomeActivity) {
     // one still there after 20 seconds refused, so it quietly comes back.
     private val hidden = HashMap<String, Long>()
     private var busy = false
+    // Translations a translator app sent back, by the words they translate;
+    // kept only while Boldly runs.
+    private val translated = HashMap<String, String>()
+    private var translating: String? = null
     private var cheer: Runnable? = null
     private var tts: TextToSpeech? = null
 
@@ -576,7 +581,13 @@ class CatchupPanel(private val act: HomeActivity) {
         val last = p.optString("last")
         val body = text(last, 15f, look.ink).apply { setLineSpacing(0f, 1.15f); maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setPadding(0, px(2f), 0, 0) }
         if (last.isNotEmpty()) words.addView(body)
-        if (foreign(last)) words.addView(text("Translate", 13f, look.accent, true).apply { setPadding(0, px(4f), px(10f), px(2f)); setOnClickListener { translate(last) } })
+        val done = translated[last]
+        if (done != null) words.addView(text(done, 15f, look.soft).apply { setTypeface(typeface, Typeface.ITALIC); setLineSpacing(0f, 1.15f); setPadding(0, px(4f), 0, px(2f)) })
+        else if (foreign(last)) words.addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(text("Translate", 13f, look.accent, true).apply { setPadding(0, px(4f), px(14f), px(2f)); setOnClickListener { translate(last) } })
+            addView(text("Ask ${act.agentName()}", 13f, look.soft, true).apply { setPadding(0, px(4f), px(10f), px(2f)); setOnClickListener { translateSheet(last) } })
+        })
         headRow.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         c.addView(headRow)
         // A tap on the words shows the last few messages the phone kept.
@@ -892,15 +903,48 @@ class CatchupPanel(private val act: HomeActivity) {
 
     private fun foreign(s: String) = s.any { Character.UnicodeScript.of(it.code) !in setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED) && it.isLetter() }
 
+    // Hands the words to a translator app on the phone (Android's text
+    // actions). One that sends text back ("Replace") puts its translation
+    // under the message; others show it themselves. With no translator app,
+    // the agent, only on a tap.
     private fun translate(text: String) {
-        val i = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, text).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+        val i = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, text).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
         val apps = act.packageManager.queryIntentActivities(i, 0)
         val best = apps.firstOrNull { it.loadLabel(act.packageManager).toString().contains("translat", ignoreCase = true) }
+        translating = text
+        @Suppress("DEPRECATION")
         when {
-            best != null -> runCatching { act.startActivity(Intent(i).setClassName(best.activityInfo.packageName, best.activityInfo.name)) }
-            apps.isNotEmpty() -> runCatching { act.startActivity(Intent.createChooser(i, "Translate with")) }
-            else -> act.notice("No translator app on this phone", "Ask ${act.agentName()}" to { act.askAgent("Translate this into English:\n$text", "Translate") })
+            best != null -> runCatching { act.startActivityForResult(Intent(i).setClassName(best.activityInfo.packageName, best.activityInfo.name), TRANSLATE) }
+            apps.isNotEmpty() -> runCatching { act.startActivityForResult(Intent.createChooser(i, "Translate with"), TRANSLATE) }
+            else -> { translating = null; act.notice("No translator app on this phone", "Ask ${act.agentName()}" to { translateSheet(text) }) }
         }
+    }
+
+    // Asking the agent instead: shows exactly what goes, sent only on a tap.
+    private fun translateSheet(words: String) {
+        val agent = act.agentName()
+        val ask = "Translate this into English:\n$words"
+        val body = column(px(22f), px(18f))
+        body.addView(text("Translate with $agent", 20f, look.ink, true))
+        body.addView(text("This goes to $agent, once, when you tap Share.", 14f, look.soft).apply { setPadding(0, px(6f), 0, px(8f)) })
+        body.addView(text(ask, 13f, look.ink).apply {
+            typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.2f)
+            setPadding(px(14f), px(12f), px(14f), px(12f))
+            background = GradientDrawable().apply { cornerRadius = act.dp(14f); setColor(Wash.alpha(look.ink, if (look.dark) 0.12f else 0.05f)) }
+        })
+        body.addView(button("Share with $agent", true, agentColour()) { closeSheet(); act.askAgent(ask, "Translate") }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14f) })
+        body.addView(text("Not now", 15f, look.soft, true).apply { gravity = Gravity.CENTER; setPadding(0, px(12f), 0, px(2f)); setOnClickListener { closeSheet() } }, LinearLayout.LayoutParams(-1, -2))
+        showSheet(body)
+    }
+
+    // What the translator app sent back, if anything.
+    fun result(code: Int, ok: Boolean, data: Intent?): Boolean {
+        if (code != TRANSLATE) return false
+        val from = translating ?: return true
+        translating = null
+        val back = data?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim()
+        if (ok && !back.isNullOrEmpty() && back != from) { translated[from] = back; if (root != null) fill() }
+        return true
     }
 
     // ---- read aloud, only when asked ----
