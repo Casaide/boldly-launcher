@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -43,25 +44,53 @@ func main() {
 		os.Exit(bench())
 	case "prepare":
 		os.Exit(prepare())
-	case "add":
+	case "add", "install":
 		os.Exit(add(args[1:]))
-	case "remove":
+	case "remove", "uninstall":
 		os.Exit(remove(args[1:]))
 	case "_step": // one timed step of the bench, in its own process
 		os.Exit(step(args[1:]))
 	case "help", "-h", "--help":
-		fmt.Print(help)
+		usage(os.Stdout)
 		return
 	}
-	fmt.Fprintf(os.Stderr, "pkg: no %q here\n%s", args[0], help)
+	warn("pkg: there's no pkg %s. These are:", args[0])
+	usage(os.Stderr)
 	os.Exit(2)
 }
 
-const help = "pkg          what's installed and what each may touch\n" +
-	"pkg add <name>     download one that doesn't come with Terminal (checked against its pinned hash)\n" +
-	"pkg remove <name>  delete a downloaded one to free space\n" +
-	"pkg prepare  get them all ready to start quickly (Terminal does this after an update)\n" +
-	"pkg bench    time them on this phone, then paste the result back\n"
+// What pkg does: each command on its own line, what it does indented under
+// it, so it reads on a phone's narrow screen.
+var help = [][2]string{
+	{"pkg", "what's here, and what each may touch"},
+	{"pkg add <name>", "download one that doesn't come with Terminal, checked against its pinned hash (install works too)"},
+	{"pkg remove <name>", "delete a downloaded one to free space (uninstall works too)"},
+	{"pkg prepare", "get them all ready to start quickly (Terminal does this after an update)"},
+	{"pkg bench", "time them on this phone, then paste the result back"},
+}
+
+func usage(f *os.File) {
+	for _, h := range help {
+		fmt.Fprintf(f, "%s%s%s\n", green, h[0], reset)
+		for _, l := range wrap("  "+dim+h[1]+reset, columns(int(f.Fd()))) {
+			fmt.Fprintln(f, l)
+		}
+	}
+}
+
+// warn prints a line to stderr, wrapped at words to the terminal's width.
+func warn(format string, a ...any) {
+	for _, l := range wrap(fmt.Sprintf(format, a...), columns(2)) {
+		fmt.Fprintln(os.Stderr, l)
+	}
+}
+
+// offline says what to do when the phone or Terminal can't reach the internet.
+func offline(err error) bool {
+	var dns *net.DNSError
+	var op *net.OpError
+	return errors.As(err, &dns) || errors.As(err, &op) || errors.Is(err, context.DeadlineExceeded)
+}
 
 func first(a []string) string {
 	if len(a) == 0 {
@@ -108,7 +137,7 @@ func command(name string, args []string) int {
 	go func() { <-sig; os.Exit(130) }()
 	code, err := r.Start(context.Background())
 	if errors.Is(err, wasm.ErrNotHere) {
-		fmt.Fprintf(os.Stderr, "%s isn't on this phone yet. Get it (%s) with: pkg add %s\n", name, size(r.Package.Missing()), r.Package.Name)
+		warn("%s isn't on this phone yet. Get it (%s) with: pkg add %s", name, size(r.Package.Missing()), r.Package.Name)
 		return 127
 	}
 	if err != nil {
@@ -222,7 +251,7 @@ func size(n int64) string {
 
 func find(args []string) (*wasm.Package, bool) {
 	if len(args) != 1 {
-		fmt.Fprint(os.Stderr, help)
+		usage(os.Stderr)
 		return nil, false
 	}
 	ps, _ := wasm.All(root())
@@ -234,7 +263,7 @@ func find(args []string) (*wasm.Package, bool) {
 			return p, true
 		}
 	}
-	fmt.Fprintf(os.Stderr, "pkg: no package called %s (pkg lists them)\n", args[0])
+	warn("pkg: there's no package called %s. Run pkg to see them.", args[0])
 	return nil, false
 }
 
@@ -263,8 +292,12 @@ func add(args []string) int {
 	if show {
 		fmt.Println()
 	}
+	if err != nil && offline(err) {
+		warn("pkg add: Terminal can't reach the internet. Turn on Wi-Fi or mobile data, and check that Terminal may use the network (Settings, Apps, Boldly Terminal). Then run pkg add %s again.", p.Name)
+		return 1
+	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "pkg add:", err)
+		warn("pkg add: %v", err)
 		return 1
 	}
 	say("%sChecked against its pinned hash.%s", dim, reset)
@@ -281,7 +314,7 @@ func remove(args []string) int {
 		return 2
 	}
 	if err := p.Remove(); err != nil {
-		fmt.Fprintln(os.Stderr, "pkg remove:", err)
+		warn("pkg remove: %v", err)
 		return 1
 	}
 	say("Removed %s. pkg add %s gets it back.", p.Name, p.Name)
