@@ -49,12 +49,17 @@ class Pages(
     var home: View? = null
     // Called when the pager comes to rest: true while a page is showing.
     var onSettled: (Boolean) -> Unit = {}
+    // Called as the pages move: where they are (0 home, -1 the first page to
+    // the left) and how many there are each side, for the background.
+    var onMove: (Float, Int, Int) -> Unit = { _, _, _ -> }
     val notes = ArrayList<String>()
 
     private val left = ArrayList<Page>()
     private val right = ArrayList<Page>()
     private val built = HashMap<String, Page>()
     private var at = 0f
+    // How many pages there are to the left and to the right of home.
+    val sides get() = left.size to right.size
     private var anim: ValueAnimator? = null
     private var top = 0
     private var bottom = 0
@@ -163,6 +168,7 @@ class Pages(
         home?.translationX = -at * w
         left.forEachIndexed { k, p -> put(p.root, -(k + 1f), w) }
         right.forEachIndexed { k, p -> put(p.root, k + 1f, w) }
+        onMove(at, left.size, right.size)
     }
 
     private fun put(v: View, pos: Float, w: Float) {

@@ -17,4 +17,22 @@ object Paging {
         }
         return t.coerceIn(min, max)
     }
+
+    class Frames(val scale: Float, val base: Float, val top: Float, val step: Float)
+
+    // How a bw×bh picture fills a w×h screen with home around focus (0 left
+    // edge, 1 right edge), and how far it slides per page: the room to each
+    // side shared among that side's pages, at most half a screen. A picture
+    // shaped like the screen grows a little so it has room; spread false
+    // keeps it still.
+    fun frames(bw: Int, bh: Int, w: Float, h: Float, focus: Float, spread: Boolean, left: Int, right: Int): Frames {
+        var k = maxOf(w / bw, h / bh)
+        if (spread && left + right > 0 && bw * k < w * 1.12f) k = w * 1.12f / bw
+        val full = bw * k
+        val spare = full - w
+        val base = (w / 2f - full * focus).coerceIn(-spare, 0f)
+        val room = listOfNotNull((-base / left).takeIf { left > 0 }, ((spare + base) / right).takeIf { right > 0 })
+        val step = if (!spread || room.isEmpty()) 0f else minOf(w * 0.5f, room.min())
+        return Frames(k, base, (h - bh * k) / 2f, step)
+    }
 }

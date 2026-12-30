@@ -24,23 +24,20 @@ class LockScreen(private val context: Context) {
     // Someone else set the lock picture since we did: stop following Look.
     private fun ours() = prefs.getInt("id", -1).let { it < 0 || it == wm.getWallpaperId(WallpaperManager.FLAG_LOCK) }
 
-    fun match(name: String, dir: File) {
+    fun match(name: String, dir: File, dark: Boolean) {
         if (!prefs.getBoolean("on", false)) keep()
         prefs.edit().putBoolean("on", true).putString("key", "").apply()
-        follow(name, dir)
+        follow(name, dir, dark)
     }
 
     // On every apply: sets it again only when the picture or the screen size changed.
-    fun follow(name: String, dir: File) {
+    fun follow(name: String, dir: File, dark: Boolean) {
         if (!prefs.getBoolean("on", false)) return
         if (!ours()) { prefs.edit().putBoolean("on", false).apply(); return }
         val size = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
-        val key = "$name ${size.width()}x${size.height()}"
+        val key = "$name ${if (dark && name.startsWith("lines/")) "dark " else ""}${size.width()}x${size.height()}"
         if (prefs.getString("key", "") == key) return
-        val art = runCatching {
-            if (name.startsWith("strands/")) context.assets.open("$name.jpg").use { BitmapFactory.decodeStream(it) }
-            else BitmapFactory.decodeFile(File(dir, name).path)
-        }.getOrNull() ?: return
+        val art = Backgrounds.load(context, name, dir, dark) ?: return
         val id = wm.setBitmap(crop(art, size.width(), size.height()), null, true, WallpaperManager.FLAG_LOCK)
         prefs.edit().putString("key", key).putInt("id", id).apply()
     }

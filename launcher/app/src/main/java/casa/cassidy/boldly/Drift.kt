@@ -111,9 +111,56 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
         start()
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val bmp = (drawable as? BitmapDrawable)?.bitmap
+    override fun setImageDrawable(d: android.graphics.drawable.Drawable?) {
+        super.setImageDrawable(d)
+        // While a new picture fades in, it's the one that's measured.
+        val last = (d as? android.graphics.drawable.LayerDrawable)?.let { it.getDrawable(it.numberOfLayers - 1) } ?: d
+        val bmp = (last as? BitmapDrawable)?.bitmap
         if (bmp !== picture) { picture = bmp; fit() }
+    }
+
+    // Where home sits in a wide picture, 0 (left edge) to 1 (right edge),
+    // and whether the picture slides with the pages beside home.
+    var focus = 0.5f
+        set(v) { if (field != v) { field = v; fit() } }
+    var spread = true
+        set(v) { if (field != v) { field = v; fit() } }
+    private var at = 0f
+    private var leftPages = 0
+    private var rightPages = 0
+    private var base = 0f
+    private var step = 0f
+    private var top = 0f
+    private var scale = 1f
+    private var input: BitmapShader? = null
+
+    // The pages moved: at is 0 on home, -1 on the first page to the left.
+    fun pan(at: Float, left: Int, right: Int) {
+        if (left != leftPages || right != rightPages) { leftPages = left; rightPages = right; this.at = at; fit(); return }
+        if (at == this.at) return
+        this.at = at
+        place()
+    }
+
+    // How far the picture can slide per page, given where home sits in it:
+    // the room to each side shared among that side's pages, at most half a
+    // screen. A picture no wider than the screen stays still.
+    private fun measure(bmp: Bitmap) {
+        val f = Paging.frames(bmp.width, bmp.height, width.toFloat(), height.toFloat(), focus, spread, leftPages, rightPages)
+        scale = f.scale; base = f.base; top = f.top; step = f.step
+    }
+
+    private fun place() {
+        if (picture == null || width == 0) return
+        matrix0.setScale(scale, scale)
+        matrix0.postTranslate(base - at.coerceIn(-leftPages.toFloat(), rightPages.toFloat()) * step, top)
+        imageMatrix = matrix0
+        if (Build.VERSION.SDK_INT >= 33) input?.let { it.setLocalMatrix(matrix0); shader?.setInputShader("img", it) }
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val bmp = picture
         val s = shader
         if (Build.VERSION.SDK_INT < 33 || s == null || bmp == null || !running) { super.onDraw(canvas); return }
         val now = SystemClock.uptimeMillis()
@@ -161,15 +208,16 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
         fit()
     }
 
-    // Centre-crop, the same as the still picture.
+    // Fills the screen (centre-crop, or around focus), the same for the
+    // still picture and the moving one.
     private fun fit() {
-        val bmp = picture ?: return
-        val s = shader ?: return
-        if (Build.VERSION.SDK_INT < 33 || width == 0 || height == 0) return
-        val k = maxOf(width / bmp.width.toFloat(), height / bmp.height.toFloat())
-        matrix0.setScale(k, k)
-        matrix0.postTranslate((width - bmp.width * k) / 2f, (height - bmp.height * k) / 2f)
-        s.setInputShader("img", BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix0); filterMode = BitmapShader.FILTER_MODE_LINEAR })
+        val bmp = picture
+        if (bmp == null) { scaleType = ScaleType.CENTER_CROP; input = null; return }
+        if (width == 0 || height == 0) return
+        scaleType = ScaleType.MATRIX
+        measure(bmp)
+        input = if (Build.VERSION.SDK_INT < 33) null else shader?.let { BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR } }
+        place()
         post { resume() }
     }
 
