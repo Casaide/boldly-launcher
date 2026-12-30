@@ -48,6 +48,7 @@ class CatchupPanel(private val act: HomeActivity) {
     // The last three days (History.kt) and the apps hidden from catch-up.
     private var earlier: List<Seen> = emptyList()
     private var hideApps: Set<String> = emptySet()
+    private var names: List<String> = emptyList()
     // The morning brief or evening wrap while it's due (Brief.kt): it takes
     // the line's place until catch-up has been opened once.
     private var brief: Brief.Said? = null
@@ -95,12 +96,14 @@ class CatchupPanel(private val act: HomeActivity) {
     fun refresh() = io.execute {
         val n = runCatching { if (Inbox.connected) Inbox.notes(act) else null }.getOrNull()
         val hide = runCatching { Inbox.hidden(act) }.getOrDefault(emptySet())
+        val mine = runCatching { Inbox.names(act) }.getOrDefault(emptyList())
         val past = runCatching { Inbox.history(act).read(hide = hide) }.getOrDefault(emptyList())
         val b = runCatching { Inbox.due(act)?.let { Inbox.brief(act, it) } }.getOrNull()
         act.main.post {
             brief = b
             notes = n
             hideApps = hide
+            names = mine
             earlier = past
             if (n != null) {
                 val now = System.currentTimeMillis()
@@ -114,7 +117,7 @@ class CatchupPanel(private val act: HomeActivity) {
     // Catch-up from what Boldly already holds, minus what was just cleared.
     private fun redo(fillPanel: Boolean = false) {
         val n = notes
-        val d = n?.let { Catchup.digest(it.filter { x -> x.key !in hidden && x.pkg !in hideApps }) }
+        val d = n?.let { Catchup.digest(it.filter { x -> x.key !in hidden && x.pkg !in hideApps }, names = names) }
         data = d ?: JSONObject()
         paintLine(d)
         if (fillPanel && root != null && d != null) fill()
@@ -475,6 +478,40 @@ class CatchupPanel(private val act: HomeActivity) {
         return when (d) { today -> "Today"; yesterday -> "Yesterday"; else -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(at)) }
     }
 
+    // The names you go by (catchup.cue `names`): a group message that names
+    // you comes up with the people. Kept in the file, so an agent can set it too.
+    private fun namesSheet() {
+        val body = column(px(22f), px(18f))
+        body.addView(text("Names you go by", 20f, look.ink, true))
+        body.addView(text("A group message with one of these comes up with the people, not under Can wait. Separate them with commas.", 14f, look.soft).apply { setPadding(0, px(6f), 0, px(12f)) })
+        val field = EditText(act).apply {
+            setText(names.joinToString(", ")); setSelection(text.length); hint = "Sam, Sammy"; textSize = 16f; setTextColor(look.ink); setHintTextColor(look.soft)
+            isSingleLine = true
+            setPadding(px(14f), px(12f), px(14f), px(12f))
+            background = GradientDrawable().apply { cornerRadius = act.dp(16f); setColor(Wash.alpha(look.ink, if (look.dark) 0.10f else 0.04f)); setStroke(px(1.5f), look.accent) }
+        }
+        body.addView(field, LinearLayout.LayoutParams(-1, -2))
+        body.addView(button("Save", true) {
+            val list = field.text.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            closeSheet()
+            saveNames(list)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14f) })
+        showSheet(body)
+        field.requestFocus()
+        field.postDelayed({ act.getSystemService(InputMethodManager::class.java).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT) }, 150)
+    }
+
+    private fun saveNames(list: List<String>) = io.execute {
+        val f = act.folder
+        val j = runCatching { f.catchup() }.getOrDefault(JSONObject())
+        j.put("names", JSONArray(list))
+        val problem = f.apply("catchup.cue", Cue.write(j, Cue.notes(runCatching { f.file("catchup").readText() }.getOrDefault(""))))
+        act.main.post {
+            if (problem != null) act.notice("Couldn't save: $problem", null)
+            else { act.notice(if (list.isEmpty()) "Groups stay under Can wait" else "Groups that name you come up first", "Undo" to { act.undoLast() }); refresh() }
+        }
+    }
+
     // Leaves an app out of catch-up (catchup.cue `hide`) and forgets what was
     // kept from it. Undo puts the file back.
     private fun hideApp(pkg: String, app: String) = io.execute {
@@ -608,6 +645,7 @@ class CatchupPanel(private val act: HomeActivity) {
             if (mailKeys.length() > need.length()) item("Email", "Receipts and the rest", null, (0 until mailKeys.length()).map { mailKeys.optString(it) } - (0 until need.length()).map { need.getJSONObject(it).optString("key") }.toSet())
             for (i in 0 until groups.length()) groups.getJSONObject(i).let { g -> item(g.optString("who"), g.optString("last"), g.optString("open"), keysOf(g)) }
             for (i in 0 until apps.length()) apps.getJSONObject(i).let { g -> item(g.optString("app"), g.optString("last"), g.optString("open"), keysOf(g), g.optString("pkg")) }
+            if (groups.length() > 0) rows.addView(action(if (names.isEmpty()) "Bring up groups that name you" else "Names you go by: ${names.joinToString(", ")}", look.accent) { namesSheet() }.apply { setPadding(0, px(10f), 0, px(4f)) })
             for (i in 0 until fresh.length()) fresh.getJSONObject(i).let { f -> item("Code", f.optString("app"), f.optString("key"), listOf(f.optString("key"))) }
         }
         return c

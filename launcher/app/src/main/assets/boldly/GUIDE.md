@@ -129,6 +129,10 @@ hide: ["com.strava", "com.android.vending"]
 
 - `hide`: apps catch-up leaves out, by package name. Nothing from them is
   shown or kept, and what was kept is forgotten when an app is added.
+- `names`: the names you go by, such as `["Sam", "Sammy"]`. A group
+  message that names one of them (whole word, `@` or not), or that its app
+  says mentions or replies to you, comes up with the people instead of
+  under Can wait. Empty: groups wait.
 
 Mornings (5:00 to 10:59) and evenings (18:00 to 23:59), the line under the
 clock is a short brief once a day: the first event and who wrote or called
