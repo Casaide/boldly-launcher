@@ -17,8 +17,8 @@
 Performing Streamed Install
 Success
 + [ -n extra ]
-+ read -r f
 + find extra -name *.apk
++ read -r f
 + adb install -r extra/firefox.apk
 Performing Streamed Install
 Success
@@ -36,17 +36,17 @@ Night mode: no
 + adb shell settings put global window_animation_scale 1
 + adb shell settings put global transition_animation_scale 1
 + adb shell settings put global animator_duration_scale 1
-+ adb shell pm list packages
 + tr -d \r
-+ tr \n  
-+ sed -n s/^package://p
++ adb shell pm list packages
 + grep -i ekho
++ sed -n s/^package://p
++ tr \n  
 + keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
 + adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
-+ grep /
 + tr -d \r
-+ cut -d/ -f1
-+ sort -u
++ grep /
++ + cut -d/ -f1
+sort -u
 + adb shell pm disable-user --user 0 com.android.chrome
 + adb shell pm disable-user --user 0 com.android.stk
 + adb shell pm disable-user --user 0 com.google.android.apps.docs
@@ -105,7 +105,6 @@ docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 1.8 MB/s (189 byt
 + seq 30
 + at Wednesday
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
@@ -114,6 +113,7 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
         print((a + c) // 2, (b + d) // 2)
         break
  Wednesday
++ adb shell cat /sdcard/ui.xml
 + [ -n 323 426 ]
 + break
 + sleep 20
@@ -125,15 +125,14 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
 + sleep 6
 + adb shell input keyevent 26
 + sleep 3
++ adb shell input keyevent 224
++ sleep 2
 + rec 0-wake
 + adb shell rm -f /sdcard/rec.mp4
-+ recpid=4246
++ recpid=4254
 + recname=0-wake
 + sleep 2
 + adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
-ERROR: INVALID_LAYER_STACK, please check your display state.
-+ adb shell input keyevent 224
-+ sleep 0.5
 + adb shell wm dismiss-keyguard
 + sleep 7
 + adb shell input swipe 540 2000 540 600 350
@@ -143,12 +142,10 @@ ERROR: INVALID_LAYER_STACK, please check your display state.
 + stop
 + sleep 1
 + adb shell pkill -INT screenrecord
-+ true
-+ wait 4246
-+ true
++ wait 4254
 + sleep 3
 + adb pull /sdcard/rec.mp4 demos-out/0-wake.mp4
-/sdcard/rec.mp4: 1 file pulled, 0 skipped.
+/sdcard/rec.mp4: 1 file pulled, 0 skipped. 50.2 MB/s (1425605 bytes in 0.027s)
 + adb shell sed -i 's/^motion: .*/motion: {install: "burst", morning: "gentle", unlock: "none"}/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
 + adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
 + home 4
@@ -156,44 +153,44 @@ ERROR: INVALID_LAYER_STACK, please check your display state.
 + sleep 4
 + rec 1-files
 + adb shell rm -f /sdcard/rec.mp4
-+ recpid=4282
++ recpid=4293
 + recname=1-files
 + sleep 2
 + adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
 + sleep 3
 + put home-edited.cue home.cue
 + adb push docs/media/scenes/home-edited.cue /data/local/tmp/put
-docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 1.9 MB/s (262 bytes in 0.000s)
+docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.0 MB/s (262 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + sleep 6
 + put theme-night.cue theme.cue
 + adb push docs/media/scenes/theme-night.cue /data/local/tmp/put
-docs/media/scenes/theme-night.cue: 1 file pushed, 0 skipped. 1.9 MB/s (206 bytes in 0.000s)
+docs/media/scenes/theme-night.cue: 1 file pushed, 0 skipped. 2.2 MB/s (206 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
 + sleep 30
 + stop
 + sleep 1
 + adb shell pkill -INT screenrecord
-+ wait 4282
++ wait 4293
 + sleep 3
 + adb pull /sdcard/rec.mp4 demos-out/1-files.mp4
-/sdcard/rec.mp4: 1 file pulled, 0 skipped. 18.9 MB/s (4163321 bytes in 0.210s)
+/sdcard/rec.mp4: 1 file pulled, 0 skipped. 20.8 MB/s (3990613 bytes in 0.183s)
 + shot 1-files-end
 + adb exec-out screencap -p
 + adb shell cat /data/local/tmp/theme-day.cue > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
 + put home-start.cue home.cue
 + adb push docs/media/scenes/home-start.cue /data/local/tmp/put
-docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.2 MB/s (91 bytes in 0.000s)
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.0 MB/s (91 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + adb shell rm -f /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/glance.cue /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/coin.cue
 + home 6
 + adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
 + sleep 6
 + adb push docs/media/scenes/answer.md /data/local/tmp/answer.md
-docs/media/scenes/answer.md: 1 file pushed, 0 skipped. 0.5 MB/s (748 bytes in 0.001s)
+docs/media/scenes/answer.md: 1 file pushed, 0 skipped. 0.3 MB/s (748 bytes in 0.002s)
 + rec 2-agent
 + adb shell rm -f /sdcard/rec.mp4
-+ recpid=4329
++ recpid=4338
 + recname=2-agent
 + sleep 2
 + adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
@@ -241,25 +238,25 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
 + stop
 + sleep 1
 + adb shell pkill -INT screenrecord
-+ wait 4329
++ wait 4338
 + sleep 3
 + adb pull /sdcard/rec.mp4 demos-out/2-agent.mp4
-/sdcard/rec.mp4: 1 file pulled, 0 skipped. 16.5 MB/s (8008878 bytes in 0.462s)
+/sdcard/rec.mp4: 1 file pulled, 0 skipped. 45.5 MB/s (7657183 bytes in 0.161s)
 + shot 2-agent-end
 + adb exec-out screencap -p
 + put home-edited.cue home.cue
 + adb push docs/media/scenes/home-edited.cue /data/local/tmp/put
-docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.4 MB/s (262 bytes in 0.000s)
+docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.2 MB/s (262 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + home 6
 + adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
 + sleep 6
 + rec 3-routine
 + adb shell rm -f /sdcard/rec.mp4
-+ recpid=4465
-+ recname=3-routine
++ recpid=4399
++ recname=3-routine+ 
 + sleep 2
-+ adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
+adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
 + sleep 2
 + tile 3 3
 + adb shell input tap 652 1832
@@ -304,13 +301,14 @@ for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([
 + [ -n 597 1248 ]
 + adb shell input tap 597 1248
 + sleep 6
++ sleep 5
 + stop
 + sleep 1
 + adb shell pkill -INT screenrecord
-+ wait 4465
++ wait 4399
 + sleep 3
 + adb pull /sdcard/rec.mp4 demos-out/3-routine.mp4
-/sdcard/rec.mp4: 1 file pulled, 0 skipped. 31.3 MB/s (4746153 bytes in 0.145s)
+/sdcard/rec.mp4: 1 file pulled, 0 skipped. 107.3 MB/s (4793186 bytes in 0.043s)
 + shot 3-routine-end
 + adb exec-out screencap -p
 + adb shell input keyevent 4
@@ -354,10 +352,10 @@ nothing says Allow
 + return 0
 + rec 4-app
 + adb shell rm -f /sdcard/rec.mp4
-+ recpid=4544
++ recpid=4487
 + recname=4-app
-+ sleep 2
-+ adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
++ sleep+  2
+adb shell screenrecord --bit-rate 8000000 /sdcard/rec.mp4
 + sleep 2
 + adb emu sensor set light 110
 OK
@@ -449,10 +447,10 @@ OK
 + stop
 + sleep 1
 + adb shell pkill -INT screenrecord
-+ wait 4544
++ wait 4487
 + sleep 3
 + adb pull /sdcard/rec.mp4 demos-out/4-app.mp4
-/sdcard/rec.mp4: 1 file pulled, 0 skipped. 142.0 MB/s (2281473 bytes in 0.015s)
+/sdcard/rec.mp4: 1 file pulled, 0 skipped. 36.0 MB/s (2151151 bytes in 0.057s)
 + shot 4-app-end
 + adb exec-out screencap -p
 + echo done
