@@ -455,6 +455,7 @@ class HomeActivity : Activity() {
             add(Part.Row(MenuItem("See the code", menu.mark(R.drawable.g_code), "The files it's made of") { code.open(app.label, "app", app.cls) }))
             add(Part.Row(MenuItem("Make a copy", menu.mark(R.drawable.g_edit), "Yours to change") { copyMade(app) }))
             add(Part.Row(MenuItem("Give to ${agentName()}", menu.mark(R.drawable.g_spark), "To change it with you") { giveMade(app) }))
+            add(Part.Row(MenuItem("Delete", menu.mark(R.drawable.g_remove), "From All apps, home and the dock") { deleteMade(app) }))
             add(Part.Line)
             add(Part.Buttons(buildList {
                 if (from is Source.All && !arrange.has(app, false)) add(MenuItem("To home", context().getDrawable(R.drawable.g_home)) { arrange.toggle(app, false) })
@@ -517,6 +518,35 @@ class HomeActivity : Activity() {
         val name = runCatching { made.copy(app.cls, "${app.cls}-mine", null, "hold menu") }.getOrNull()
         store.refreshMade()
         main.post { if (name != null) { reload(); notice("“${app.label} (mine)” is in All apps", "Put on home" to { arrange.insert(org.json.JSONObject().put("view", name), arrange.homeSize()) }) } else notice("Couldn't copy it", null) }
+    }
+
+    // Gone from All apps, home and the dock at once; Undo brings it back
+    // (to the end of home or the dock if it was there).
+    private fun deleteMade(app: App) {
+        ask.confirm("Delete ${app.label}?", "Its files go too. You can undo this right after.", "Delete") {
+            val onHome = arrange.has(app, false); val onDock = arrange.has(app, true)
+            if (onHome) arrange.toggle(app, false)
+            if (onDock) arrange.toggle(app, true)
+            io.execute {
+                val ok = runCatching { made.delete(app.cls, "hold menu") }
+                store.refreshMade()
+                main.post {
+                    reload()
+                    ok.onSuccess {
+                        notice("${app.label} deleted", "Undo" to {
+                            io.execute {
+                                val back = runCatching { made.undelete(app.cls, "undo") }
+                                store.refreshMade()
+                                main.post {
+                                    back.onSuccess { store.made(app.cls)?.let { a -> if (onHome) arrange.toggle(a, false); if (onDock) arrange.toggle(a, true) }; reload() }
+                                        .onFailure { notice("Couldn't bring it back: ${it.message}", null) }
+                                }
+                            }
+                        })
+                    }.onFailure { notice("Couldn't delete it: ${it.message}", null) }
+                }
+            }
+        }
     }
 
     private fun giveMade(app: App) = io.execute {
