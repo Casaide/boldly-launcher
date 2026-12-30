@@ -654,6 +654,7 @@ class HomeActivity : Activity() {
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
+        if (catchup.result(code, result == RESULT_OK, data)) return
         if (!widgets.result(code, result == RESULT_OK)) super.onActivityResult(code, result, data)
     }
 

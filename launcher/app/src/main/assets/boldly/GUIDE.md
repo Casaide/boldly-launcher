@@ -129,6 +129,11 @@ hide: ["com.strava", "com.android.vending"]
 
 - `hide`: apps catch-up leaves out, by package name. Nothing from them is
   shown or kept, and what was kept is forgotten when an app is added.
+
+A message in another language gets Translate, which hands just that
+message to a translator app on the phone; where the app sends text back,
+the translation shows under the message. Ask (your agent) shows exactly
+what goes before it's shared.
 - `names`: the names you go by, such as `["Sam", "Sammy"]`. A group
   message that names one of them (whole word, `@` or not), or that its app
   says mentions or replies to you, comes up with the people instead of
