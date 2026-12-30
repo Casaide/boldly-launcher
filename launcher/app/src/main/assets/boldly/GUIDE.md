@@ -382,9 +382,9 @@ search, the weather and news; Boldly's is a file you shape. Each page is
 `pages/<name>.cue`, and home.cue `pages` says where it sits.
 
 ```cue
-title: "Glance"
 items: [
 	{search: "web"},
+	{android: "@weather"},
 	{android: "com.checkitt"},
 	{widget: "today", rows: 2},
 	"@maps",
@@ -393,7 +393,9 @@ items: [
 ]
 ```
 
-- `title`: a heading at the top. Optional.
+- The top shows the day and date, and a line with a greeting, the next
+  alarm (within a day) and the battery. `title` puts words in place of
+  the date; `header: false` leaves the top out.
 - `items`: up to 24, top to bottom, each the full width of the page:
   - `{search: "web"}`: a search bar. A search goes to the phone's search
     app (Google's when it's installed), or with `engine` to a named one
@@ -408,9 +410,14 @@ items: [
     the app's widgets to pick from), because Android asks the person once;
     then Boldly writes the `id` here. An app without widgets shows as its
     icon instead. Don't invent an `id`.
+  - `{android: "@weather"}`, `{android: "@news"}`: whichever weather or
+    news app is on the phone (by its name, or a list of well-known ones),
+    offered the same way. Left out when there's none.
   - `{widget: "<name>"}`: one of yours from `widgets/`.
   - `rows`: how tall a widget is, 1 to 6 (each about an app's height).
-    The person can make it taller or shorter by holding it.
+    Your widgets are as tall as they need without it; another app's
+    widget takes the height it asks for. Holding one with `rows` gives
+    Taller and Shorter.
   - An app (package or role) shows as an icon; apps in a row of items
     share rows of four. `{apps: [...]}` is a row too.
   - `{title, text}`: a card (text up to 280 characters).
