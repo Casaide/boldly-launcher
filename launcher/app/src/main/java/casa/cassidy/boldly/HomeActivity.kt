@@ -827,7 +827,9 @@ class HomeActivity : Activity() {
                     "look" -> {
                         rows += Part.Row(MenuItem(label ?: "Look", menu.mark(R.drawable.g_look)) {}, Segments(listOf("Auto", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(setup.mode), ::setLook))
                         rows += Part.Row(MenuItem("Moving lines", menu.mark(R.drawable.g_flow)) {}, Segments(listOf("Off", "Gentle", "Lively"), listOf("off", "gentle", "lively").indexOf(background.mode), ::setDrift))
-                        rows += if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
+                        rows += if (StrandsWallpaper.isSet(this)) Part.Row(MenuItem("Phone wallpaper matches", menu.mark(R.drawable.g_flow), "Change it in Android's wallpaper settings") { changeWallpaper() })
+                        else Part.Row(MenuItem("Use as phone wallpaper", menu.mark(R.drawable.g_flow), "Same lines behind apps and on the lock screen") { useWallpaper() })
+                        if (!StrandsWallpaper.isSet(this)) rows += if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
                         else Part.Row(MenuItem("Match lock screen", menu.mark(R.drawable.g_lock), "Same picture as home") { matchLock() })
                     }
                     "make" -> rows += Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
@@ -973,6 +975,21 @@ class HomeActivity : Activity() {
         ask.confirm("Match your lock screen?", "Your lock screen gets the same moving-lines picture as home, light or dark with Look.\n\n$back", "Match") {
             io.execute { runCatching { lock.match(setup.background, folder.dir) }.onSuccess { main.post { notice("Lock screen matches home", "Undo" to { unmatchLock() }) } }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } } }
         }
+    }
+
+    // Android's own preview sets it, home and lock screen or just one, so
+    // nothing changes unless the person picks it there.
+    private fun useWallpaper() {
+        val pick = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+            .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, StrandsWallpaper.component(this))
+        ask.confirm("Use Boldly's lines as your wallpaper?", "The same moving lines show when you switch apps and on the lock screen, light or dark with Look. They move only while they're on screen, and stay still in battery saver.\n\nAndroid shows a preview first; nothing changes until you pick it there.", "Show preview") {
+            runCatching { startActivity(pick) }.recoverCatching { startActivity(Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) }
+                .onFailure { notice("This phone doesn't offer moving wallpapers", null) }
+        }
+    }
+
+    private fun changeWallpaper() {
+        runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper")) }
     }
 
     private fun unmatchLock() = io.execute { runCatching { lock.undo() }; main.post { notice("Lock screen put back", null) } }
