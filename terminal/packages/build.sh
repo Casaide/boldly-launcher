@@ -36,7 +36,7 @@ build jaq 3.2.0 "--no-default-features" jaq.wasm jq
 build rustpython 0.6.0 "--no-default-features --features stdlib,stdio,freeze-stdlib,importlib,host_env,encodings" rustpython.wasm python small
 (cd "$SRC" && go run ./wasm/cmd/pkgjson "$OLDPWD/out/rg" "$OLDPWD/out/jq" "$OLDPWD/out/python")
 # A package whose package.cue has `download` doesn't ship its .wasm: the phone fetches it
-# with `pkg add` and checks it against the hash recorded here. Its files go to
+# with `pkg install` and checks it against the hash recorded here. Its files go to
 # $RELEASE, to be uploaded to that address.
 A=../app/src/main/assets/packages
 RELEASE=${BOLDLY_PACKAGES_RELEASE:-$(pwd)/out/release}

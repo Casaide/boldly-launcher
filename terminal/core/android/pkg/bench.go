@@ -85,7 +85,7 @@ func bench() int {
 		if here(c) {
 			cmds = append(cmds, c)
 		} else {
-			add("%s: not downloaded, so not timed (pkg add %s)", c, c)
+			add("%s: not downloaded, so not timed (pkg install %s)", c, c)
 		}
 	}
 	var prep, start []string
