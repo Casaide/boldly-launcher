@@ -64,6 +64,11 @@ object AppView {
         return d
     }
 
+    // Examples someone deleted: not put back by an update, until Undo.
+    fun removed(context: Context): Set<String> = context.getSharedPreferences("boldly-apps-removed", Context.MODE_PRIVATE).all.keys
+    fun setRemoved(context: Context, name: String, gone: Boolean) = context.getSharedPreferences("boldly-apps-removed", Context.MODE_PRIVATE).edit()
+        .apply { if (gone) putBoolean(name, true) else remove(name) }.apply()
+
     // Puts an example's shipped files back, over whatever is there.
     fun restore(context: Context, name: String) { if (name in examples(context)) seed(context, name, File(root(context), name), force = true) }
 
@@ -173,7 +178,8 @@ object AppView {
     // Every app there is, for home, the Capabilities sheet and Terminal.
     fun list(context: Context): List<JSONObject> {
         val ex = examples(context)
-        val names = (ex + root(context).list().orEmpty()).distinct().sorted()
+        val gone = removed(context)
+        val names = (ex.filterNot { it in gone } + root(context).list().orEmpty().filterNot { it.startsWith(".") }).distinct().sorted()
         return names.mapNotNull { n ->
             val d = dir(context, n)
             val app = part(d, "app") ?: return@mapNotNull null
