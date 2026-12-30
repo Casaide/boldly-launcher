@@ -147,6 +147,25 @@ home 4
 ready
 shot 0-start
 
+# 0. Waking the phone: the burst, home, then a swipe up to All apps.
+adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"burst\"}/' $folder/theme.cue"
+home 6
+adb shell input keyevent 26
+sleep 3
+rec 0-wake
+adb shell input keyevent 224
+sleep 0.5
+adb shell wm dismiss-keyguard
+sleep 7
+adb shell input swipe 540 2000 540 600 350
+sleep 4
+adb shell input keyevent 4
+sleep 3
+stop
+adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"none\"}/' $folder/theme.cue"
+adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
+home 4
+
 # 1. Home is a folder of files: save one and home changes.
 rec 1-files
 sleep 3
