@@ -1,20 +1,54 @@
 name: Boldly
-# Every merge to main that changes launcher/ is a release, as in Ekho: built
+# Boldly releases, as in Ekho, but grouped (see "on" below): built
 # and signed here with the Boldly key from the repository's secrets, published
-# as "Boldly 0.1-<commit>" (tag boldly-0.1-<commit>, file boldly-0.1-<commit>.apk),
-# which is what Obtainium follows. The notes are the "What's new" sections of
+# as "Boldly <x.y.z>" (tag boldly-<x.y.z>, file boldly-<x.y.z>.apk), which is
+# what Obtainium follows. The version comes from the Conventional Commits under
+# launcher/ since the last boldly-x.y.z tag: a breaking change or feat bumps
+# minor while on 0.x, anything else bumps patch. The first is 0.1.1 (the older
+# boldly-0.1-<commit> tags don't count). The notes are the "What's new" sections of
 # the pull requests it ships; with none, it stops before building.
 on:
+  # Releases are grouped: at most one a day, at 05:00 UTC, holding everything
+  # merged since the last one. For one that can't wait, push a branch from main
+  # named release-now/boldly (this run deletes it), or run the workflow by hand.
+  schedule:
+    - cron: '0 5 * * *'
   push:
-    branches: [main]
-    paths: ['launcher/**']
+    branches: ['release-now/boldly']
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: release-boldly
   cancel-in-progress: false
 jobs:
+  # Is there anything under launcher/ since the last release? Also deletes the
+  # release-now/boldly branch that asked for this run.
+  check:
+    runs-on: ubuntu-latest
+    name: Anything new
+    permissions:
+      contents: write
+    outputs:
+      new: ${{ steps.new.outputs.new }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: new
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'boldly-*' 2>/dev/null || true)
+          if [ -n "$(git log --format=%H ${last:+$last..}HEAD -- launcher)" ]; then echo "new=1" >> "$GITHUB_OUTPUT"
+          else echo "Nothing new under launcher/ since $last."; fi
+      - name: Delete the request branch
+        if: startsWith(github.ref, 'refs/heads/release-now/')
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/${GITHUB_REF#refs/heads/}"
   release:
+    needs: check
+    if: needs.check.outputs.new
     runs-on: ubuntu-latest
     name: Release Boldly
     # Creates the release and its tag; reads the pull requests it ships.
@@ -26,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -36,11 +71,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Release notes
+      - name: Next version and release notes
+        shell: bash
         run: |
-          last=$(sh .github/prs.sh 'boldly-*' launcher "$RUNNER_TEMP/prs.json")
+          sh .github/prs.sh 'boldly-*' launcher "$RUNNER_TEMP/prs.json" > /dev/null
           node .github/notes.mjs release "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/notes.md"
-          echo "VERSION=0.1-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          last=$(git describe --tags --abbrev=0 --match 'boldly-[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)
+          if [ -z "$last" ]; then next=0.1.1; else
+            log=$(git log --format='%s%n%b' "$last..HEAD" -- launcher)
+            IFS=. read -r major minor patch <<< "${last#boldly-}"
+            if printf '%s\n' "$log" | grep -qE '^[a-z]+(\(.+\))?!:|^BREAKING CHANGE|^feat(\(.+\))?:'; then
+              minor=$((minor + 1)); patch=0
+            else patch=$((patch + 1)); fi
+            next="$major.$minor.$patch"
+          fi
+          echo "Releasing boldly-$next (last numbered: ${last:-none})"
+          echo "VERSION=$next" >> "$GITHUB_ENV"
       - name: Android SDK platform and build tools
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
       - name: Build and sign
@@ -50,12 +96,12 @@ jobs:
         run: |
           [ -n "$BOLDLY_KEYSTORE" ] || { echo "::error::Add the BOLDLY_KEYSTORE and BOLDLY_KEYSTORE_PASSWORD secrets"; exit 1; }
           export BOLDLY_KEYS=$(sh .github/signing.sh)
-          BOLDLY_OUT="$RUNNER_TEMP/out" sh launcher/build.sh
+          BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/out" sh launcher/build.sh
           mv "$RUNNER_TEMP"/out/boldly-*.apk "$RUNNER_TEMP/boldly-$VERSION.apk"
           rm -f "$RUNNER_TEMP/boldly.p12" "$RUNNER_TEMP/boldly.properties"
           # Obtainium only updates in place with the same certificate and a higher versionCode.
           sh .github/check-apk.sh "$RUNNER_TEMP/boldly-$VERSION.apk" boldly-
       - name: Release
         run: |
-          gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
             --title "Boldly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"

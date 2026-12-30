@@ -1,13 +1,17 @@
 name: Boldly Terminal
-# Every merge to main that changes terminal/ is a release, as in Ekho. The
+# Boldly Terminal releases, as in Ekho, but grouped (see "on" below). The
 # version comes from the Conventional Commits under terminal/ since the last
 # terminal-* tag: a breaking change or feat bumps minor while on 0.x, anything
 # else bumps patch. Built for arm64 and signed with the Boldly key from the
 # repository's secrets; the source of the GPL tools goes beside the APK.
 on:
+  # Releases are grouped: at most one a day, at 05:00 UTC, holding everything
+  # merged since the last one. For one that can't wait, push a branch from main
+  # named release-now/terminal (this run deletes it), or run the workflow by hand.
+  schedule:
+    - cron: '0 5 * * *'
   push:
-    branches: [main]
-    paths: ['terminal/**']
+    branches: ['release-now/terminal']
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -16,7 +20,34 @@ concurrency:
 env:
   NDK: '30.0.16248370'
 jobs:
+  # Is there anything under terminal/ since the last release? Also deletes the
+  # release-now/terminal branch that asked for this run.
+  check:
+    runs-on: ubuntu-latest
+    name: Anything new
+    permissions:
+      contents: write
+    outputs:
+      new: ${{ steps.new.outputs.new }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: new
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'terminal-*' 2>/dev/null || true)
+          if [ -n "$(git log --format=%H ${last:+$last..}HEAD -- terminal)" ]; then echo "new=1" >> "$GITHUB_OUTPUT"
+          else echo "Nothing new under terminal/ since $last."; fi
+      - name: Delete the request branch
+        if: startsWith(github.ref, 'refs/heads/release-now/')
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/${GITHUB_REF#refs/heads/}"
   release:
+    needs: check
+    if: needs.check.outputs.new
     runs-on: ubuntu-latest
     name: Release Boldly Terminal
     timeout-minutes: 120
@@ -29,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -88,6 +120,6 @@ jobs:
           sh terminal/pkgs/source.sh "$VERSION" "$RUNNER_TEMP/out"
       - name: Release
         run: |
-          gh release create "terminal-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "terminal-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
             --title "Boldly Terminal $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" "$RUNNER_TEMP/out/boldly-terminal-$VERSION-source.tar.gz"
