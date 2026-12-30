@@ -187,6 +187,12 @@ object AppView {
 }
 
 class AppActivity : Activity() {
+    companion object {
+        private val shown = java.util.concurrent.ConcurrentHashMap<String, JSONObject>()
+        // Forgets what an app's screens showed (after unlinking an account, say).
+        fun forget(context: android.content.Context, app: String) { shown.remove(app); File(context.cacheDir, "boldly-answers/$app.json").delete() }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private lateinit var spec: JSONObject
     private lateinit var look: Look
@@ -525,6 +531,9 @@ class AppActivity : Activity() {
                 state.put("away", away); main.post { update() }
             }
         }
+        // What each read showed last time comes first, so the screen opens full;
+        // the fresh answers replace it a moment later.
+        if (remember(srcs)) recompute()
         srcs.forEach { (name, src) -> h.post { begin(name, src, h) } }
         effects(h)
         // Rules are checked on a clock too, not only when a reading comes in:
@@ -550,7 +559,7 @@ class AppActivity : Activity() {
         if (away.remove(name) != null) { state.put("away", away); main.post { update() } }
         // The first answer shows straight away, not only after the next tick
         // (Videos asks every 30 s to 10 min, so it looked unlinked until then).
-        if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) }; recompute() }
+        if (group.isEmpty()) (r.value as? JSONObject)?.let { synchronized(raw) { raw.put(name, it) }; recompute(); keepAnswer(name, src, it) }
         val every = src.optLong("every", if (group.isNotEmpty()) 120 else 1000).coerceAtLeast(50)
         val again = with
         val tick = object : Runnable {
@@ -560,6 +569,7 @@ class AppActivity : Activity() {
                 val got = runCatching { v?.run?.invoke(if (group.isNotEmpty()) JSONObject() else again) }.getOrElse { e -> away.put(name, e.message ?: "away"); null }
                 (got as? JSONObject)?.let { g ->
                     away.remove(name)
+                    if (group.isEmpty()) keepAnswer(name, src, g)
                     synchronized(raw) {
                         // Streams: keep the newest samples when a take came back empty.
                         val keep = raw.optJSONObject(name)
@@ -573,6 +583,35 @@ class AppActivity : Activity() {
             }
         }
         h.postDelayed(tick, if (group.isNotEmpty()) every else every)
+    }
+
+    // Last answers of read sources, per app, source and "with": kept in memory
+    // and in the app's cache folder, so a screen opens with what it showed before.
+    private fun answerKey(name: String, src: JSONObject) = "$name ${filled(src.optJSONObject("with"))}"
+    private fun answers(): JSONObject = shown.getOrPut(appName) {
+        runCatching { JSONObject(answersFile().readText()) }.getOrElse { JSONObject() }
+    }
+    private fun answersFile() = File(cacheDir, "boldly-answers/$appName.json")
+
+    private fun remember(srcs: List<Pair<String, JSONObject>>): Boolean {
+        val a = answers()
+        var any = false
+        synchronized(raw) {
+            srcs.forEach { (n, s) -> if (s.optString("watch").isEmpty()) a.optJSONObject(answerKey(n, s))?.let { raw.put(n, it); any = true } }
+        }
+        return any
+    }
+
+    private fun keepAnswer(name: String, src: JSONObject, v: JSONObject) {
+        // Fast readings (a sensor each second) are fresh anyway: only slow lists are kept.
+        if (src.optLong("every", 1000) < 10_000) return
+        val a = answers()
+        val k = answerKey(name, src)
+        synchronized(a) {
+            if (a.optJSONObject(k)?.toString() == v.toString()) return
+            a.put(k, v)
+            runCatching { answersFile().apply { parentFile?.mkdirs() }.writeText(a.toString()) }
+        }
     }
 
     // A source's "with", where "/state/x" is the screen's state now (the
