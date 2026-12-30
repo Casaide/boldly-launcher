@@ -22,9 +22,7 @@ adb install -r "$apk"
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-# A phone's shape, whatever the emulator's.
-adb shell wm size 1080x2340
-adb shell wm density 440
+# Play takes pictures up to 2:1, so the emulator's own 1080 x 1920.
 # No status bar clutter: demo mode, a full battery and 9:41.
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
@@ -85,47 +83,53 @@ adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"/' $folder/the
 adb shell "cat > $folder/home.cue" <<'CUE'
 clock: {show: true, hours: 24}
 date: true
+catchup: false
 items: [
 	{widget: "today", size: [4, 2]},
 	{widget: "battery", size: [2, 1]},
 	"com.android.chrome",
 	"com.google.android.apps.maps",
-	"com.android.settings",
-	"com.google.android.deskclock",
-	"com.google.android.calendar",
-	"com.google.android.youtube",
 ]
 CUE
 home 12
 shot 1-home
 
-# Hold empty space: the hold menu.
-adb shell input swipe 540 700 540 700 900
-sleep 4
+# Hold empty space, beside the clock: the hold menu.
+hold() {
+  adb shell input swipe 900 330 900 330 900
+  sleep 4
+}
+hold
 shot 2-hold-menu
 back
 
 # Swipe up: All apps.
-adb shell input swipe 540 2000 540 600 300
+adb shell input swipe 540 900 540 150 250
 sleep 5
 shot 3-all-apps
 back
 
 # Make something, from the hold menu.
-adb shell input swipe 540 700 540 700 900
-sleep 4
+hold
 press 'Make something'
 shot 4-make-something
 back
 back
 
-# An app made of files: the torch example.
+# An app made of files: the torch example, once its question is answered.
 adb shell am start -W -n $app/.kit.AppActivity --es view torch > /dev/null
 sleep 6
+shot 5a-torch
+press 'Just this once'
+sleep 4
 shot 5-torch
 back
 
-# Put together, empty, then with two steps if the screen says how.
+# Put together, then with two steps.
 adb shell am start -W -a casa.cassidy.boldly.PUT_TOGETHER -n $app/.HomeActivity > /dev/null
 sleep 5
+shot 6a-put-together
+press 'Torch on/off'
+shot 6b-put-together
+press "What's playing"
 shot 6-put-together
