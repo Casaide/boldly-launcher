@@ -182,7 +182,7 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
         // drifts slowly across the strands so no two places move alike.
         // A touch adds a slip that travels out from the finger (or, on
         // unlock, across the whole screen) and fades.
-        private const val AGSL = """
+        const val AGSL = """
 uniform shader img;
 uniform float3 flow;
 uniform float t;

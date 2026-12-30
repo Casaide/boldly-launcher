@@ -236,6 +236,17 @@
         <!-- Open to bind, but EngineService answers only apps signed with Boldly's key
              (checked per call: a signature permission is never granted to an app
              installed before Boldly). -->
+        <!-- Home's moving lines as the phone's wallpaper; only set by the person in Android's preview. -->
+        <service
+            android:name=".StrandsWallpaper"
+            android:exported="true"
+            android:label="Boldly lines"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+        </service>
         <service
             android:name=".EngineService"
             android:exported="true">
