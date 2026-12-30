@@ -158,7 +158,8 @@ ready() {
     [ -n "$(at Wednesday)" ] && break
     sleep 2
   done
-  sleep 4
+  # The date is in the layout before the screen has drawn it.
+  sleep 25
 }
 
 look light
