@@ -36,18 +36,20 @@ class CapsService : Service() {
     override fun onCreate() {
         super.onCreate()
         val t = HandlerThread("caps").apply { start() }
-        messenger = Messenger(object : Handler(t.looper) {
-            override fun handleMessage(m: Message) {
+        // Only an app signed with Terminal's key gets in; others are dropped unread.
+        messenger = guarded(Messenger(object : Handler(t.looper) {
+            override fun handleMessage(m: Message) { runCatching { take(m) } }
+            fun take(m: Message) {
                 if (packageManager.checkSignatures(Process.myUid(), m.sendingUid) != PackageManager.SIGNATURE_MATCH) return
                 val d = m.data; val to = m.replyTo ?: return
                 when (m.what) {
                     WATCH -> if (d.getString("event") == CHANGED) synchronized(watchers) { watchers.add(to) }
                     UNWATCH -> synchronized(watchers) { watchers.remove(to) }
                     LIST -> pool.execute { answer(to, LISTED, Bundle().apply { putInt("id", d.getInt("id")); putString("list", Scripts.listing().toString()) }) }
-                    CALL -> pool.execute { call(to, d) }
+                    CALL -> pool.execute { runCatching { call(to, d) } }
                 }
             }
-        })
+        })) { uid -> packageManager.checkSignatures(Process.myUid(), uid) == PackageManager.SIGNATURE_MATCH }
         observer = object : FileObserver(Scripts.dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
             override fun onEvent(e: Int, path: String?) {
                 val news = synchronized(watchers) { watchers.toList() }

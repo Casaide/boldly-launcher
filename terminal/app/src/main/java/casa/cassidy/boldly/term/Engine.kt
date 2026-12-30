@@ -37,13 +37,16 @@ object Engine {
     @Volatile private var version = 0
     private val bound = Object()
 
-    private val replies = Messenger(object : Handler(thread.looper) {
+    // Only Boldly's answers get in (same key); anything else is dropped unread.
+    private val replies = guarded(Messenger(object : Handler(thread.looper) {
         override fun handleMessage(m: Message) {
-            val id = m.data.getInt("id")
-            val json = m.data.getString("json") ?: "{}"
-            pending.remove(id)?.offer(runCatching { JSONObject(json) }.getOrElse { JSONObject().put("ok", false).put("error", "Boldly sent something unreadable") })
+            runCatching {
+                val id = m.data.getInt("id")
+                val json = m.data.getString("json") ?: "{}"
+                pending.remove(id)?.offer(runCatching { JSONObject(json) }.getOrElse { JSONObject().put("ok", false).put("error", "Boldly sent something unreadable") })
+            }
         }
-    })
+    })) { uid -> app.packageManager.checkSignatures(Process.myUid(), uid) == android.content.pm.PackageManager.SIGNATURE_MATCH }
 
     private val conn = object : ServiceConnection {
         override fun onServiceConnected(n: ComponentName, b: IBinder) { remote = Messenger(b); synchronized(bound) { bound.notifyAll() } }

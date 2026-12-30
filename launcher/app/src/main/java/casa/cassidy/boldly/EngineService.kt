@@ -13,7 +13,8 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 // Boldly's capabilities for Boldly's other apps (Terminal): any app may
-// bind, but only calls from apps signed with Boldly's key are answered. One Bundle in, "json" holding
+// bind, but only calls from apps signed with Boldly's key get in; anything
+// else is dropped unread (see Guard.kt). One Bundle in, "json" holding
 // {"op": hello|list|run|try, …} and an "id"; the answer goes to replyTo
 // with the same id. Runs wait for the person's OK where they must, so each
 // gets its own thread.
@@ -28,8 +29,9 @@ class EngineService : Service() {
         val apps = MadeApps(this)
         val folder = Folder(this)
         thread = HandlerThread("boldly-engine").apply { start() }
-        messenger = Messenger(object : Handler(thread.looper) {
-            override fun handleMessage(m: Message) {
+        val mine = Messenger(object : Handler(thread.looper) {
+            override fun handleMessage(m: Message) { runCatching { take(m) }.onFailure { android.util.Log.w("BoldlyEngine", "unreadable request: $it") } }
+            fun take(m: Message) {
                 val reply = m.replyTo ?: return
                 val what = m.what
                 val uid = m.sendingUid
@@ -41,16 +43,6 @@ class EngineService : Service() {
                         when (id) { is Int -> putInt("id", id); is Long -> putLong("id", id); is String -> putString("id", id) }
                     }
                     runCatching { reply.send(Message.obtain(null, what).apply { this.data = b }) }
-                }
-                // Only Boldly's own apps, signed with the same key. A refusal says why.
-                val who = runCatching { packageManager.getPackagesForUid(uid)?.joinToString() }.getOrNull() ?: "uid $uid"
-                val sig = if (uid < 0) null else packageManager.checkSignatures(uid, android.os.Process.myUid())
-                if (sig != android.content.pm.PackageManager.SIGNATURE_MATCH) {
-                    android.util.Log.w("BoldlyEngine", "refused $who: signature check $sig")
-                    answer(JSONObject().put("ok", false).put("refused", true).put("error",
-                        if (sig == null) "Boldly couldn't tell which app asked, so it didn't answer"
-                        else "Boldly only answers apps signed with its own key, and $who isn't (check $sig)"))
-                    return
                 }
                 val req = runCatching { JSONObject(data.getString("json") ?: "{}") }.getOrElse { answer(JSONObject().put("ok", false).put("error", "Boldly couldn't read that request: ${it.message}")); return }
                 work.execute {
@@ -177,6 +169,12 @@ class EngineService : Service() {
                 }
             }
         })
+        // Only Boldly's own apps, signed with the same key, get in.
+        messenger = guarded(mine) { uid ->
+            (packageManager.checkSignatures(uid, android.os.Process.myUid()) == android.content.pm.PackageManager.SIGNATURE_MATCH).also {
+                if (!it) android.util.Log.w("BoldlyEngine", "dropped a request from ${runCatching { packageManager.getPackagesForUid(uid)?.joinToString() }.getOrNull() ?: "uid $uid"}: not signed with Boldly's key")
+            }
+        }
     }
 
     override fun onBind(intent: Intent): IBinder = messenger.binder
