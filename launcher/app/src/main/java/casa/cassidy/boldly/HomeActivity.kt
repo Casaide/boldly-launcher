@@ -824,6 +824,7 @@ class HomeActivity : Activity() {
         // Android for something (a photo, a widget, a file) and waits for it.
         // The page you were on stays (the screen going off stops home too).
         if (!waiting) { ask.close(now = true); firstRun.left(); closeAll(keepPage = true) }
+        homeOffered = false
     }
 
     // Boldly opened another screen for an answer and is waiting for it.
@@ -932,12 +933,18 @@ class HomeActivity : Activity() {
             .onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) } }
     }
 
-    // Right after the first choice: someone who opened Boldly from the app
-    // list is asked once whether it should be the home screen. After that,
-    // the hold menu keeps the way to do it.
+    // Someone who opened Boldly from the app list is asked whether it should
+    // be the home screen: right after the first choice, or on coming back if
+    // they left that choice. At most once a visit and three times in all;
+    // after that, the hold menu keeps the way to do it.
+    private var homeOffered = false
+    // The very first resume: onCreate already asks the first choice.
+    private var firstResume = true
     fun offerHome() {
-        if (isHome() || prefs.getBoolean("home-offered", false)) return
-        prefs.edit().putBoolean("home-offered", true).apply()
+        val times = prefs.getInt("home-offers", 0)
+        if (homeOffered || times >= 3 || firstRun.showing || ask.showing || isHome()) return
+        homeOffered = true
+        prefs.edit().putInt("home-offers", times + 1).apply()
         ask.confirm("Make Boldly your home screen?", "Then the Home button brings you here. Your apps stay as they are, and you can switch back in your phone's settings.", "Make it home") { askHome() }
     }
 
@@ -1459,7 +1466,8 @@ class HomeActivity : Activity() {
         if (ask.showing) { ask.close(); return }
         if (catchup.back()) return
         if (code.showing) { code.back(); return }
-        if (firstRun.showing) { firstRun.close(); return }
+        // Back on the first choice is "not now": it isn't asked again, and the home-screen offer comes next.
+        if (firstRun.showing) { firstRun.close(); agents.asked = true; offerHome(); return }
         if (abilities.card.showing) { abilities.card.close(); return }
         if (arrange.closeFolder()) { if (!open) backCallback(pages.showing); return }
         if (open) { settle(false); return }
@@ -1518,6 +1526,11 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        // Back from elsewhere, not the home screen yet, nothing being asked: offer it.
+        // The first choice left with Home comes back; after it, the offer.
+        if (agents.asked) main.postDelayed({ if (resumed) offerHome() }, 1200)
+        else if (!firstResume && !firstRun.showing && !safe) main.postDelayed({ if (resumed && !agents.asked) firstRun.maybe() }, 800)
+        firstResume = false
         // Back on home: any answer Boldly asked for has come (it arrives
         // before this), or the screen was left another way, by Home or recent
         // apps, and won't answer. Either way, leaving cleans up again.

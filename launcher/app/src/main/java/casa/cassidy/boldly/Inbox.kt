@@ -246,7 +246,10 @@ object Inbox {
         val people = if (connected) digest(context).optJSONArray("people") else null
         val waiting = people?.let { a -> (0 until a.length()).map { a.getJSONObject(it).optString("who") } }.orEmpty()
         val held = if (connected) split(context, notes(context).filter { it.pkg !in hide }, now).held.size else 0
-        return Brief.say(kind, now, events, past, waiting, held)
+        val calendar = context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val sees = android.app.NotificationManager::class.java.let { context.getSystemService(it) }
+            .isNotificationListenerAccessGranted(android.content.ComponentName(context, MediaWatch::class.java))
+        return Brief.say(kind, now, events, past, waiting, held, sees = sees, calendar = calendar)
     }
 
     // Which brief is due now, if any; put away once looked at.
