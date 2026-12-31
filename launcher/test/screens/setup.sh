@@ -6,6 +6,11 @@ app=casa.cassidy.boldly
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell settings put secure immersive_mode_confirmations confirmed
+# The emulator's own launcher can put its taskbar over Boldly's dock, and
+# Boldly is home here: turn it off. Recent apps in the tests don't use it.
+for p in com.android.launcher3 com.google.android.apps.nexuslauncher; do
+  adb shell pm disable-user --user 0 $p > /dev/null 2>&1 || true
+done
 # Never sleep or lock while the tests run.
 adb shell svc power stayon true
 adb shell locksettings set-disabled true 2> /dev/null || true
