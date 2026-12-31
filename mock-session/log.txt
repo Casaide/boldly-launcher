@@ -36,3 +36,4 @@
 35 done: 35 wait 20
 36 done: 36 back
 37 done: 37 hold 360 800 800
+38 done: 38 tap 275 1030
