@@ -1,5 +1,5 @@
-step 18
-done: 18 tap 110 515
+step 19
+done: 19 hold 300 524 800
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -92,3 +92,6 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+button 'Take it away' at 360,1417
+button 'Change its settings' at 360,1466
+button 'Cancel' at 360,1531
