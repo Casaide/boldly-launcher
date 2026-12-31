@@ -207,8 +207,10 @@ playground() {
   home 8
   adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
   sleep 6
-  press 'Tell me when the battery is low'
-  press 'Try it'
+  # The moving strands can keep uiautomator from reading the screen, so
+  # these fall back to where the example and Try it sit on 1080 x 2400.
+  [ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' || { adb shell input tap 540 892; sleep 4; }
+  [ -n "$(at 'Try it')" ] && press 'Try it' || { adb shell input tap 234 2270; sleep 4; }
   press 'Allow'
   press 'Just this once'
   sleep 4
