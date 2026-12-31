@@ -9,7 +9,6 @@ name: Mock user
 on:
   push:
     branches: ['mock/**']
-    paths-ignore: ['mock-session/**']
 permissions: {}
 concurrency:
   group: mock-${{ github.ref }}
@@ -18,6 +17,8 @@ jobs:
   mock:
     runs-on: ubuntu-latest
     name: Mock user
+    # Each step is a push too: only a push of something to try starts one.
+    if: "!startsWith(github.event.head_commit.message, 'mock:')"
     timeout-minutes: 75
     permissions:
       contents: write
