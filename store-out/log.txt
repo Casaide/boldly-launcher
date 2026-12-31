@@ -1,0 +1,63 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Success
+Night mode: no
+shot first-run
+docs/media/store/../scenes/trains.cue: 1 file pushed, 0 skipped. 7.6 MB/s (613 bytes in 0.000s)
+Night mode: no
+shot 1-light-home
+shot 2-light-hold-menu
+nothing says Make something
+shot 3-light-make-something
+nothing says Just this once
+shot 4-light-playground
+shot 5-light-page
+Night mode: yes
+shot 6-dark-home
+shot 7-dark-torch
+nothing says Allow
+nothing says Just this once
+shot 8-dark-playground
+shot 9-dark-all-apps
+--------- beginning of crash
+12-30 09:41:04.472  4258  4258 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2 in tid 4258 (libboldlypkg.so), pid 4258 (libboldlypkg.so)
+12-30 09:41:05.006  4285  4285 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-30 09:41:05.006  4285  4285 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+12-30 09:41:05.006  4285  4285 F DEBUG   : Revision: '0'
+12-30 09:41:05.006  4285  4285 F DEBUG   : ABI: 'x86_64'
+12-30 09:41:05.006  4285  4285 F DEBUG   : Guest architecture: 'arm64'
+12-30 09:41:05.006  4285  4285 F DEBUG   : Timestamp: 2026-12-30 09:41:04.580287933+0000
+12-30 09:41:05.006  4285  4285 F DEBUG   : Process uptime: 4s
+12-30 09:41:05.006  4285  4285 F DEBUG   : Cmdline: /system/bin/ndk_translation_program_runner_binfmt_misc_arm64 /data/app/~~1IO28hKg3xKhKtFhdfWuCQ==/casa.cassidy.boldly.term-UUvu3Vj3wYWjQqnCrrhPkQ==/lib/arm64/libboldlypkg.so /data/app/~~1IO28hKg3xKhKtFhdfWuCQ==/casa.cassidy.boldly.term-UUvu3Vj3wYWjQqnCrrhPkQ==/lib/arm64/libboldlypkg.so prepare
+12-30 09:41:05.006  4285  4285 F DEBUG   : pid: 4258, tid: 4258, name: libboldlypkg.so  >>> /system/bin/ndk_translation_program_runner_binfmt_misc_arm64 <<<
+12-30 09:41:05.006  4285  4285 F DEBUG   : uid: 10210
+12-30 09:41:05.006  4285  4285 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000002
+12-30 09:41:05.006  4285  4285 F DEBUG   : Cause: null pointer dereference
+12-30 09:41:05.006  4285  4285 F DEBUG   :     rax 000071311a84a208  rbx 00007133e891c020  rcx 00007133e80725bc  rdx 0000000000000002
+12-30 09:41:05.006  4285  4285 F DEBUG   :     r8  00007133c8f57b01  r9  0000000000000001  r10 0aaaaaaaaaaaaaaa  r11 aaaaaaaaaaaaaaab
+12-30 09:41:05.006  4285  4285 F DEBUG   :     r12 00007133c8fccda8  r13 000000000084a208  r14 00007133c8fcb220  r15 0000000000000000
+12-30 09:41:05.006  4285  4285 F DEBUG   :     rdi 00007133e891c020  rsi 000071311a2911b0
+12-30 09:41:05.006  4285  4285 F DEBUG   :     rbp 00007133e891c020  rsp 00007ffe71d0b0c0  rip 000071311a2911d7
+12-30 09:41:05.006  4285  4285 F DEBUG   : 1 total frames
+12-30 09:41:05.006  4285  4285 F DEBUG   : backtrace:
+12-30 09:41:05.006  4285  4285 F DEBUG   :       #00 pc 00000000002111d7  /memfd:exec (deleted)
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x0  0000713119c7fba8  x1  000071311ac671f0  x2  0000000000000000  x3  00007133e8600300
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x4  0000fffffffffff8  x5  0000ffffffffffff  x6  0000fffffffffff9  x7  0000000000000001
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x8  0000000000000000  x9  00000000000010a2  x10 00000000000010a2  x11 0000000000000061
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x12 0000000000000007  x13 3ad786e032034bc5  x14 0000000000395fa0  x15 00007133e7f8f2a8
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x16 00007131194803a0  x17 0000713119c7fc10  x18 0000713118480000  x19 000071311a855d30
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x20 0000000000000002  x21 0000000000000002  x22 0000713119c7fd98  x23 0000713119c7fda8
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x24 0000000000000000  x25 0000000000000000  x26 0000000000000000  x27 000071311acf1000
+12-30 09:41:05.013  4285  4285 F DEBUG   :     x28 000071311acc9500  x29 0000713119c7fb58  lr  000071311a84a6fc  sp  0000713119c7fb60
+12-30 09:41:05.013  4285  4285 F DEBUG   :     pc  000071311a84a208  pst 0000000000000000
+12-30 09:41:05.013  4285  4285 F DEBUG   :   
+12-30 09:41:05.013  4285  4285 F DEBUG   : 1 total frames
+12-30 09:41:05.013  4285  4285 F DEBUG   : backtrace:
+12-30 09:41:05.013  4285  4285 F DEBUG   :       #00 pc 00000000003ca208  /data/app/~~1IO28hKg3xKhKtFhdfWuCQ==/casa.cassidy.boldly.term-UUvu3Vj3wYWjQqnCrrhPkQ==/lib/arm64/libboldlypkg.so (BuildId: 0e65375a34f345f9b06cfe8842c593d0741eab4d)
+done
