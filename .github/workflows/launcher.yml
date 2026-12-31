@@ -105,3 +105,25 @@ jobs:
         run: |
           gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
             --title "Boldly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"
+      # Play testing (internal and closed tracks, never production): the same
+      # version as a Play bundle, signed with the upload key. Skipped until the
+      # three Play secrets are set.
+      - name: Play testing
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          # As in ekho: alpha is the closed test; a repository variable sends releases elsewhere.
+          PLAY_TRACKS: ${{ vars.PLAY_TRACKS || 'internal alpha' }}
+        run: |
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::Not sent to Play testing: add ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON (the same names as in ekho)"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf 'boldly.store=%s\nboldly.storePassword=%s\nboldly.alias=upload\nboldly.keyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.p12" "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/upload.properties"
+          aab=$(BOLDLY_UPLOAD_KEYS="$RUNNER_TEMP/upload.properties" BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/play" sh launcher/play.sh | tail -1)
+          rm -f "$RUNNER_TEMP/upload.p12" "$RUNNER_TEMP/upload.properties"
+          sh .github/play-upload.sh "$aab" "$VERSION" "$RUNNER_TEMP/notes.md"
