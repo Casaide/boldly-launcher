@@ -1,5 +1,5 @@
-step 6
-done: 6 press Allow
+step 7
+done: 7 tap 495 1422
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -24,55 +24,38 @@ text 'Waits' at 211,371
 button 'OTHERWISE' at 535,282
 text ' acts' at 452,354
 text 'Next goes here' at 360,432
-text 'Adds the end' at 317,1269
+text 'Radios and location · at the end · 19' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
-text 'Is the torch on?' at 192,1302
-text ' reads' at 59,1319
-text ' a good start' at 107,1319
-text 'Tell me' at 534,1302
-text ' acts' at 398,1319
-text ' a good start' at 443,1319
-text "What's playing" at 192,1358
-text ' reads' at 59,1375
-text ' a good start' at 107,1375
-text 'Set volume' at 534,1358
-text ' acts' at 398,1375
-text ' a good start' at 443,1375
-button 'Yours' at 87,1422
-text 'Yours' at 87,1415
-text '0 ' at 35,1431
-text '0' at 51,1431
-button 'Light and screen' at 223,1422
-text 'Light' at 223,1415
-text '2 ' at 171,1431
-text '5' at 187,1431
-button 'Sound, speech and video' at 359,1422
-text 'Sound' at 359,1415
-text '8 ' at 307,1431
-text '6' at 323,1431
-button 'Radios and location' at 495,1422
-text 'Radios' at 495,1415
-text '15 ' at 446,1431
-text '4' at 465,1431
-button 'Sensors and battery' at 632,1422
-text 'Sensors' at 632,1415
-text '6 ' at 580,1431
-text '0' at 596,1431
-button 'Apps, people and notices' at 87,1478
-text 'Apps' at 87,1471
-text '11 ' at 38,1487
-text '19' at 60,1487
-button 'Time and plans' at 223,1478
-text 'Time' at 223,1471
-text '4 ' at 171,1487
-text '5' at 187,1487
-button 'Lists, numbers and words' at 359,1478
-text 'Lists' at 359,1471
-text '23 ' at 310,1487
-text '0' at 329,1487
-text 'A–Z' at 495,1470
-text '109' at 495,1486
+button '‹ Radios' at 56,1302
+button 'Wi-Fi 2' at 127,1302
+button 'Bluetooth 4' at 207,1302
+button 'Radios 1' at 292,1302
+button 'NFC 1' at 363,1302
+button 'Location 4' at 438,1302
+button 'Network 2' at 523,1302
+button 'Maps 5' at 601,1302
+text 'Wi-Fi around' at 135,1342
+text ' wifi.scan' at 74,1358
+text 'This Wi-Fi' at 362,1342
+text ' wifi.link' at 301,1358
+text 'Bluetooth around' at 590,1342
+text ' bluetooth.scan' at 543,1358
+text 'Watch Bluetooth' at 135,1396
+text ' bluetooth.watch' at 92,1412
+text 'Bluetooth since' at 362,1396
+text ' bluetooth.take' at 316,1412
+text 'Stop watching Bluetooth' at 590,1396
+text ' bluetooth.stop' at 543,1412
+text 'Radios around' at 135,1450
+text ' radio.scan' at 77,1466
+text 'Read a tag' at 362,1450
+text ' nfc.read' at 298,1466
+text 'Where am I' at 590,1450
+text ' location.get' at 537,1466
+text 'Watch satellites' at 135,1498
+text 'Satellites since' at 362,1498
+text 'Stop satellites' at 590,1498
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
 text '11:25' at 113,105
