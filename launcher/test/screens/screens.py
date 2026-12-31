@@ -2,6 +2,7 @@
 
     python3 test/screens/screens.py walk      every screen, every way out
     python3 test/screens/screens.py core      the quick part of walk (pull requests)
+    python3 test/screens/screens.py rest      the rest of walk
     python3 test/screens/screens.py setups    old and damaged folders
     python3 test/screens/screens.py persona NAME [steps] [seed]
 SCREENS_OUT is where pictures and report.md go (screens-out).
@@ -493,6 +494,12 @@ def core():
 
 def walk():
     core()
+    rest()
+
+
+def rest():
+    """Every screen core doesn't cover."""
+    reset()
     ways_out("the page on the left", open_page("right"), optional=True)
     ways_out("the page on the right", open_page("left"), optional=True)
     ways_out("catch-up", open_catchup)
@@ -640,7 +647,7 @@ def main():
         report("persona %s (seed %d)" % (name, seed))
     else:
         os.makedirs(OUT, exist_ok=True)
-        {"walk": walk, "core": core, "setups": setups}[what]()
+        {"walk": walk, "core": core, "rest": rest, "setups": setups}[what]()
         report(what)
     sys.exit(1 if failures else 0)
 
