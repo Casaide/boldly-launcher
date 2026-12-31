@@ -299,11 +299,11 @@ class AbilityUi(private val act: HomeActivity) {
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
                 addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            // Yours: the code, one tap away.
+            // Yours: change it, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
-                setImageDrawable(act.getDrawable(R.drawable.g_code)?.mutate()?.apply { setTint(look.accent) }); contentDescription = "See the code"
+                setImageDrawable(act.getDrawable(R.drawable.g_edit)?.mutate()?.apply { setTint(look.accent) }); contentDescription = "Change it"
                 setPadding(act.dp(10f).toInt(), act.dp(10f).toInt(), act.dp(10f).toInt(), act.dp(10f).toInt())
-                setOnClickListener { act.arrange.closeFolder(); act.code.open(o.optString("title"), "routine", name) }
+                setOnClickListener { act.arrange.closeFolder(); edit(name) }
             }, LinearLayout.LayoutParams(act.dp(42f).toInt(), act.dp(42f).toInt()))
             if (every != null) addView(android.widget.Switch(act).apply {
                 isChecked = every.optBoolean("on"); contentDescription = "Starts by itself"
@@ -316,7 +316,8 @@ class AbilityUi(private val act: HomeActivity) {
                 setOnClickListener { act.arrange.closeFolder(); act.openTile(name) }
                 setOnLongClickListener { act.arrange.closeFolder(); place(name.removePrefix("view:"), view = true); true }
             } else {
-                setOnClickListener { act.arrange.closeFolder(); run(name, JSONObject(), "menu") }
+                // Yours: a tap offers Run, Change it and the rest; the phone's own run.
+                if (routine) setOnClickListener { v -> hold(name, true, v) } else setOnClickListener { act.arrange.closeFolder(); run(name, JSONObject(), "menu") }
                 setOnLongClickListener { v -> hold(name, routine, v); true }
             }
         }
@@ -329,9 +330,10 @@ class AbilityUi(private val act: HomeActivity) {
         val loc = IntArray(2).also { v.getLocationOnScreen(it) }
         val r = Rect(loc[0] + v.width / 2, loc[1], loc[0] + v.width / 2, loc[1] + v.height)
         val items = buildList {
+            if (routine) add(MenuItem("Run it now", act.menu.mark(R.drawable.g_play)) { act.arrange.closeFolder(); run(name, JSONObject(), "menu") })
+            if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit), "In the Playground") { act.arrange.closeFolder(); edit(name) })
             add(MenuItem("Put on home", act.menu.mark(R.drawable.g_home)) { putOnHome(name) })
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
-            if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit)) { act.arrange.closeFolder(); edit(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
