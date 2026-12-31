@@ -1,5 +1,5 @@
-step 29
-done: 29 press Name it
+step 30
+done: 30 type Low battery
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -12,7 +12,7 @@ text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
 button 'Back' at 28,54
 text 'PLAYGROUND' at 312,39
-button 'Name it' at 312,61
+button 'Low battery' at 312,61
 button 'Undo' at 604,54
 button 'Code' at 675,54
 text 'Battery runs low' at 385,112
