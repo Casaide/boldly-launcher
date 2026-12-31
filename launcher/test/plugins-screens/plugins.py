@@ -3,6 +3,15 @@
 # BBC turned on, run, turned off; Asana's sign-in page opening; a plugin sent
 # by an agent shown before it's added. Pictures of every step in OUT.
 import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+_run = subprocess.run
+def _timed(*a, **k):
+    k.setdefault("timeout", 60)
+    try:
+        return _run(*a, **k)
+    except subprocess.TimeoutExpired:
+        print("     (timed out: %s)" % str(a[0])[:80], flush=True)
+        return subprocess.CompletedProcess(a[0], 1, b"" if not k.get("text") else "", b"" if not k.get("text") else "")
+subprocess.run = _timed
 
 OUT = os.environ.get("OUT", "plugins-out")
 APP = "casa.cassidy.boldly"
