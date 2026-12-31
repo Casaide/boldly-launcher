@@ -1438,6 +1438,8 @@ class HomeActivity : Activity() {
             if (layer) return true
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Caught here already (the sheet or the pages mid-move): keep that.
+                    if (dragging || paging) return true
                     // Nothing under the finger wanted it: empty space.
                     down(e)
                     if (!open) postDelayed(holdEmpty, ViewConfiguration.getLongPressTimeout().toLong())
@@ -1465,7 +1467,8 @@ class HomeActivity : Activity() {
                         if (toOpen && !open) main.postDelayed({ opened() }, 400)
                         settle(toOpen, v)
                     }
-                    dragging = false
+                    // A touch that never became a drag leaves nothing part way.
+                    if (!dragging) restSheet() else dragging = false
                 }
             }
             return true
