@@ -1,5 +1,5 @@
-step 39
-done: 39 hold 300 687 800
+step 40
+done: 40 press Change it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -7,9 +7,61 @@ tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-text 'BATTERY' at 360,385
-text 'Put on home' at 382,418
-text 'Try it&#10;Reads for real, does nothing' at 382,467
-text 'Change it' at 382,514
-text 'See the code' at 382,562
-text 'Show in All apps' at 382,610
+button 'Back' at 32,58
+button 'Code' at 529,57
+button 'Make with your agent' at 632,57
+text 'PUT TOGETHER' at 360,91
+button 'Battery' at 360,126
+text 'Starts when you tap it' at 285,185
+text 'Make it start by itself' at 627,185
+text 'Battery' at 347,246
+text "How full the battery is, whether it's charging, how warm it is" at 347,265
+text 'reads' at 644,254
+button 'Remove' at 680,255
+text 'gives' at 41,297
+text 'battery' at 95,297
+text 'If battery is below 20%' at 369,360
+text 'Tap to change' at 369,379
+button 'Remove' at 680,369
+text 'THEN' at 362,407
+text 'title Time to charge' at 349,466
+text 'acts' at 637,455
+button 'Remove' at 670,456
+button '+ And…' at 362,508
+text 'OTHERWISE' at 362,537
+text 'title The battery is fine' at 349,596
+text 'acts' at 637,585
+button 'Remove' at 670,586
+button '+ And…' at 362,638
+text 'Radios around' at 347,702
+text 'Radios near this phone, with their signal' at 347,721
+text 'reads' at 644,710
+button 'Remove' at 680,711
+text 'gives' at 41,753
+text 'radio' at 88,753
+text 'text? radios · title Radios found' at 351,835
+text 'acts' at 647,824
+button 'Remove' at 680,825
+text 'Add a step' at 373,898
+text 'NEXT' at 360,941
+text 'If…' at 55,985
+text 'Torch on/off' at 164,985
+text "What's playing" at 309,985
+text 'Is the torch on?' at 463,985
+text 'Show in' at 43,1501
+button 'Hold menu' at 231,1501
+button 'Home' at 543,1501
+text 'Try it' at 154,1556
+text 'Keep it' at 516,1556
+text '11:34' at 113,105
+button 'Thursday, 31 December' at 115,163
+button 'Catch up' at 361,227
+text 'See who wrote, right here' at 118,215
+text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
+text 'Make it yours' at 360,304
+text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
+button 'All apps' at 360,1446
+text 'Settings' at 105,1508
+text 'Camera' at 275,1508
+text 'Phone' at 445,1508
+text 'Messages' at 615,1508
