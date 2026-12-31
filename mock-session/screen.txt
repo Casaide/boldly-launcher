@@ -1,5 +1,5 @@
-step 31
-done: 31 hold 360 800 800
+step 32
+done: 32 tap 275 1030
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -7,22 +7,73 @@ tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-button 'Open a file' at 360,897
-text 'Open a file' at 360,922
-text 'Link with Claude' at 360,981
-text 'What Boldly can do&#10;Torch, timers, your apps and more' at 382,1030
-text 'Playground&#10;Join what Boldly can do and watch it work' at 382,1078
-text 'Add' at 371,1125
-text '›' at 541,1126
-text 'Background and look' at 371,1173
-text '›' at 541,1174
-text 'Codes' at 371,1221
-text '›' at 541,1222
-text 'Your files&#10;What this home is made of' at 382,1270
-text 'TESTING · BUILD MOCK' at 360,1308
-button 'Frame times' at 213,1341
-button 'Scroll test' at 307,1341
-button 'Replay welcome' at 412,1341
-button 'First screen' at 517,1341
-button 'Share my setup' at 265,1384
-button 'Edit this menu' at 455,1384
+text '11:32' at 113,105
+button 'Thursday, 31 December' at 115,163
+button 'Catch up' at 361,227
+text 'See who wrote, right here' at 118,215
+text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
+text 'Make it yours' at 360,304
+text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
+button 'All apps' at 360,1446
+text 'Settings' at 105,1508
+text 'Camera' at 275,1508
+text 'Phone' at 445,1508
+text 'Messages' at 615,1508
+text 'What Boldly can do' at 309,387
+button 'Put together' at 650,387
+button 'Search all 109' at 360,433
+button 'Playground. Join what Boldly can do and watch it work' at 360,520
+button 'Yours' at 47,603
+button 'Light and screen' at 143,603
+button 'Sound, speech and video' at 293,603
+button 'Radios and location' at 451,603
+button 'Sensors and battery' at 597,603
+button 'Apps, people and notices' at 698,603
+text 'YOURS' at 360,640
+text 'Battery' at 350,678
+button 'See the code' at 658,687
+text 'acts' at 690,686
+text 'LIGHT AND SCREEN' at 360,733
+text 'Torch on/off' at 371,771
+text "Turns the torch on if it's off, off if it's on" at 371,791
+text 'acts' at 690,779
+text 'Is the torch on?' at 368,831
+text 'Whether the torch is on' at 368,851
+text 'reads' at 687,839
+text 'Torch on' at 371,891
+text 'Turns the torch on' at 371,911
+text 'acts' at 690,899
+text 'Torch off' at 371,951
+text 'Turns the torch off' at 371,971
+text 'acts' at 690,959
+text 'Screen' at 368,1011
+text 'Whether Boldly keeps the screen awake, and how bright' at 368,1031
+text 'reads' at 687,1019
+text 'Keep awake' at 371,1071
+text 'Keeps the screen on while Boldly shows' at 371,1091
+text 'acts' at 690,1079
+text 'Brightness' at 371,1131
+text "Screen brightness while Boldly shows; leave level out for the phone's own" at 371,1151
+text 'acts' at 690,1139
+text 'SOUND, SPEECH AND VIDEO' at 360,1186
+text "What's playing" at 368,1224
+text 'The song playing now, or the last one' at 368,1244
+text 'reads' at 687,1232
+text 'Play or pause' at 371,1284
+text 'Plays or pauses the music' at 371,1304
+text 'acts' at 690,1292
+text 'Next song' at 371,1344
+text 'Skips to the next song' at 371,1364
+text 'acts' at 690,1352
+text 'Volume' at 368,1404
+text 'How loud media plays, 0 to 100' at 368,1424
+text 'reads' at 687,1412
+text 'Set volume' at 371,1464
+text 'Sets how loud media plays, 0 to 100' at 371,1484
+text 'acts' at 690,1472
+text 'Listen' at 368,1524
+text 'Hears one sentence' at 368,1544
+text 'reads' at 687,1532
+text 'Say' at 371,1584
+text "Says something aloud with the phone's voice" at 371,1597
+text 'acts' at 690,1592

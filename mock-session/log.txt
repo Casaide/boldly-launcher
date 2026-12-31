@@ -30,3 +30,4 @@
 29 done: 29 hold 265 703 800
 30 done: 30 home
 31 done: 31 hold 360 800 800
+32 done: 32 tap 275 1030
