@@ -1,5 +1,5 @@
-step 42
-done: 42 press At a time
+step 43
+done: 43 tap 360 1371
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -87,10 +87,10 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'At what time?' at 360,1326
-button '7:30' at 360,1371
-button 'Every day' at 134,1426
-button 'Weekdays' at 359,1426
-button 'Weekends' at 585,1426
-button 'Use this time' at 360,1486
-button 'Cancel' at 360,1531
+text 'At what time?' at 360,1006
+button '7:30' at 360,1051
+button 'Every day' at 134,1106
+button 'Weekdays' at 359,1106
+button 'Weekends' at 585,1106
+button 'Use this time' at 360,1166
+button 'Cancel' at 360,1211
