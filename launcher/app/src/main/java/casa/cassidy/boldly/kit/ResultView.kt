@@ -223,7 +223,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private fun table(p: Picture): View {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         if (p.marks.isEmpty()) return small(p.says)
-        if (p.marks.all { it.item.optString("link").startsWith("https://") }) return stories(p)
+        if (p.marks.all { it.item.optString("link").startsWith("https://") || it.item.optString("image").startsWith("https://") }) return stories(p)
         p.marks.take(if (compact) rows else 40).forEachIndexed { i, m ->
             val rest = m.item.keys().asSequence().filter { k -> m.item.optString(k) != m.label && m.item.opt(k) !is JSONObject && m.item.opt(k) !is JSONArray }.take(2)
                 .joinToString(" · ") { k -> "${Picture.words(k).lowercase()} ${Picture.say(m.item.opt(k))}" }
@@ -240,25 +240,66 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         return col
     }
 
-    // Things to read (a feed's stories, a site's tasks): the title, a line
-    // of what it's about, where and when; a tap opens it.
+    // Things to read (a feed's stories, a site's tasks), as cards: the first
+    // with a picture leads, big; the rest are rows with the picture beside the
+    // words. A tap opens the story. On a home widget: rows only, nothing to tap.
     private fun stories(p: Picture): View {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         val cut = if (compact) rows else 40
         p.marks.take(cut).forEachIndexed { i, m ->
             val o = m.item
+            val image = o.optString("image").takeIf { it.startsWith("https://") }
             val about = o.optString("summary").ifEmpty { null }?.takeIf { it != m.label }
             val meta = listOfNotNull(o.optString("source").ifEmpty { o.optString("where") }.ifEmpty { null }, ago(o.optString("when")), o.optString("due").ifEmpty { null }?.let { "due $it" }).joinToString(" · ")
-            col.addView(LinearLayout(context).apply {
+            val lead = i == 0 && image != null && !compact
+            fun title() = TextView(context).apply {
+                text = m.label.ifEmpty { "Item ${i + 1}" }; setTextColor(look.ink); ellipsize = TextUtils.TruncateAt.END
+                textSize = if (lead) 19f else 15f; maxLines = if (lead) 3 else if (compact) 2 else 3
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setLineSpacing(0f, 1.1f)
+            }
+            fun metaView() = TextView(context).apply { text = meta; textSize = 12f; setTextColor(look.soft); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) }
+            val card: View = if (lead) LinearLayout(context).apply {
                 orientation = VERTICAL
-                addView(TextView(context).apply { text = m.label.ifEmpty { "Item ${i + 1}" }; textSize = 15f; setTextColor(look.ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-                about?.let { addView(TextView(context).apply { text = it; textSize = 13f; setTextColor(look.soft); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }) }
-                if (meta.isNotEmpty()) addView(TextView(context).apply { text = meta; textSize = 12f; setTextColor(look.soft); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-                if (!compact) setOnClickListener { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(o.optString("link"))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-            }, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(if (compact) 8 else 14) })
+                val w = resources.displayMetrics.widthPixels
+                addView(picture(image!!, w), LayoutParams(-1, (w - dp(48)) * 9 / 16).apply { bottomMargin = dp(10) })
+                addView(title())
+                about?.let { addView(TextView(context).apply { text = it; textSize = 14f; setTextColor(look.soft); maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0); setLineSpacing(0f, 1.1f) }) }
+                if (meta.isNotEmpty()) addView(metaView())
+            } else LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(context).apply {
+                    orientation = VERTICAL
+                    addView(title())
+                    if (image == null && !compact) about?.let { addView(TextView(context).apply { text = it; textSize = 13f; setTextColor(look.soft); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(2), 0, 0) }) }
+                    if (meta.isNotEmpty()) addView(metaView())
+                }, LayoutParams(0, -2, 1f))
+                image?.let { u ->
+                    val (tw, th) = if (compact) dp(64) to dp(48) else dp(104) to dp(72)
+                    addView(picture(u, tw), LayoutParams(tw, th).apply { leftMargin = dp(12) })
+                }
+            }
+            if (!compact) card.setOnClickListener { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.optString("link"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            if (i > 0) col.addView(View(context).apply { setBackgroundColor(Wash.alpha(look.ink, 0.07f)) }, LayoutParams(-1, 1).apply { topMargin = dp(if (compact) 7 else 12); bottomMargin = dp(if (compact) 7 else 12) })
+            col.addView(card, LayoutParams(-1, -2))
         }
         if (p.marks.size > cut) col.addView(small("and ${p.marks.size - cut} more"), LayoutParams(-1, -2).apply { topMargin = dp(if (compact) 6 else 10) })
         return col
+    }
+
+    // A story's picture: a soft tinted block straight away, the picture fading
+    // in when it comes; if it never does, the block goes.
+    private fun picture(url: String, w: Int) = android.widget.ImageView(context).apply {
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        background = GradientDrawable().apply { cornerRadius = context.dp(14f); setColor(Wash.alpha(look.ink, 0.06f)) }
+        clipToOutline = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        val hit = casa.cassidy.boldly.Pictures.cached(url, w)
+        if (hit != null) setImageBitmap(hit) else {
+            alpha = 0.6f
+            casa.cassidy.boldly.Pictures.load(context, url, w) { b ->
+                if (b == null) visibility = GONE else { setImageBitmap(b); animate().alpha(1f).setDuration(180).start() }
+            }
+        }
     }
 
     // "5 min ago", "3 h ago", "2 days ago"; null without a readable time.

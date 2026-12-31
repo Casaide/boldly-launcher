@@ -563,6 +563,7 @@ object Pictures {
     }
 
     private fun fetch(context: Context, ref: String, w: Int): Bitmap? {
+        if (ref.startsWith("https://")) return web(context, ref, w)
         val parts = ref.split(':')
         if (parts.size != 4 || parts[0] != "jf" || !Regex("^[0-9a-fA-F-]{8,64}$").matches(parts[1]) || parts[2] !in setOf("Primary", "Backdrop", "Thumb")) return null
         val file = kept(context, ref, w)
@@ -578,6 +579,46 @@ object Pictures {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
         } finally { c.disconnect() }
+    }
+
+    // A picture on the web (a story's, from a plugin that may reach its host):
+    // https only, redirects only to https, 4 MB at most, cut down to the width
+    // it's shown at. A kept copy is used for a day.
+    private fun web(context: Context, ref: String, w: Int): Bitmap? {
+        val file = kept(context, ref, w)
+        if (file.exists() && System.currentTimeMillis() - file.lastModified() < 86_400_000L) BitmapFactory.decodeFile(file.path)?.let { return it }
+        var at = URL(ref)
+        repeat(4) {
+            if (at.protocol != "https") return null
+            val c = (at.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000; readTimeout = 15000; instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Boldly")
+                setRequestProperty("Accept", "image/webp, image/jpeg, image/png")
+            }
+            try {
+                when (c.responseCode) {
+                    200 -> {
+                        val out = java.io.ByteArrayOutputStream()
+                        c.inputStream.use { s ->
+                            val buf = ByteArray(16_384)
+                            while (true) { val n = s.read(buf); if (n < 0) break; out.write(buf, 0, n); if (out.size() > 4_000_000) return null }
+                        }
+                        val bytes = out.toByteArray()
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                        if (bounds.outWidth <= 0) return null
+                        var sample = 1
+                        while (bounds.outWidth / (sample * 2) >= w) sample *= 2
+                        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+                        runCatching { file.parentFile?.mkdirs(); file.writeBytes(bytes) }
+                        return b
+                    }
+                    301, 302, 303, 307, 308 -> at = URL(at, c.getHeaderField("Location") ?: return null)
+                    else -> return null
+                }
+            } finally { c.disconnect() }
+        }
+        return null
     }
 
     // A picture's tag changes when the picture does, so a kept copy never goes stale.

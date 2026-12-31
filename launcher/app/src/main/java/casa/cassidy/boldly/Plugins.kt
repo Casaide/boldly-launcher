@@ -125,6 +125,17 @@ class Plugins(private val context: Context) {
                     else -> "${p.title} sent something Boldly can't read as a feed."
                 })
             }
+            // Pictures only from hosts the person saw it reaches; a plugin may ask
+            // for a bigger size by swapping part of the address (pictures: swap: [from, to]).
+            val reach = p.reaches.toSet()
+            val swap = list(p.m.optJSONObject("pictures")?.optJSONArray("swap")).takeIf { it.size == 2 }
+            stories.forEach { s ->
+                val img = s.optString("image")
+                val host = runCatching { URL(img).host }.getOrNull()
+                if (img.isEmpty()) return@forEach
+                if (host == null || host !in reach) s.remove("image")
+                else if (swap != null && swap[0].isNotEmpty()) s.put("image", img.replace(swap[0], swap[1]))
+            }
             return JSONObject().put("items", Feeds.pick(stories, list(v.optJSONArray("only")), list(v.optJSONArray("skip")), v.optInt("max", 20)))
         }
         if (p.site.isNotEmpty()) return sites.call(p, verb, params)

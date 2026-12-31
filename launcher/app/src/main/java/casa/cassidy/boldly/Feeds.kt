@@ -14,7 +14,8 @@ import org.w3c.dom.Element
 // News feeds (RSS and Atom) for feed plugins: fetch, read, keep only what
 // the plugin asked for. Plain Java, so it runs in tests on a desktop JVM.
 object Feeds {
-    // One story: {title, link, summary, when (ISO, "" if the feed gives none), source}.
+    // One story: {title, link, summary, when (ISO, "" if the feed gives none), source,
+    // and image when the feed names a picture for it}.
     fun parse(xml: String, fallbackSource: String = ""): List<JSONObject> {
         val f = DocumentBuilderFactory.newInstance()
         // No DOCTYPEs or outside entities: a feed is someone else's file.
@@ -35,6 +36,7 @@ object Feeds {
             val date = listOf("pubDate", "published", "updated", "dc:date").firstNotNullOfOrNull { first(e, it).ifEmpty { null } }.orEmpty()
             JSONObject().put("title", plain(first(e, "title"))).put("link", link.trim()).put("summary", plain(summary).let { if (it.length > 240) it.take(237).trimEnd() + "…" else it })
                 .put("when", iso(date)).put("source", source)
+                .apply { picture(e, summary)?.let { put("image", it) } }
         }.filter { it.optString("title").isNotEmpty() }
     }
 
@@ -79,6 +81,22 @@ object Feeds {
             } finally { c.disconnect() }
         }
         throw Problem("That feed moved too many times")
+    }
+
+    // A story's picture, the way feeds say it: media:thumbnail or media:content,
+    // an image enclosure, an Atom enclosure link, else the first <img> in its text.
+    // The widest one wins. https only.
+    private fun picture(e: Element, text: String): String? {
+        val found = ArrayList<Pair<String, Int>>()
+        fun add(url: String, w: String) { if (url.startsWith("https://")) found += url.trim() to (w.toIntOrNull() ?: 0) }
+        children(e, "media:group").forEach { g -> children(g, "media:content").forEach { add(it.getAttribute("url"), it.getAttribute("width")) } }
+        children(e, "media:thumbnail").forEach { add(it.getAttribute("url"), it.getAttribute("width")) }
+        children(e, "media:content").filter { it.getAttribute("medium").let { m -> m.isEmpty() || m == "image" } && !it.getAttribute("type").let { t -> t.isNotEmpty() && !t.startsWith("image/") } }
+            .forEach { add(it.getAttribute("url"), it.getAttribute("width")) }
+        children(e, "enclosure").filter { it.getAttribute("type").startsWith("image/") }.forEach { add(it.getAttribute("url"), "") }
+        children(e, "link").filter { it.getAttribute("rel") == "enclosure" && it.getAttribute("type").startsWith("image/") }.forEach { add(it.getAttribute("href"), "") }
+        if (found.isEmpty()) Regex("<img[^>]+src=[\"']([^\"']+)").find(text)?.let { add(it.groupValues[1].replace("&amp;", "&"), "") }
+        return found.maxByOrNull { it.second }?.first
     }
 
     private fun children(e: Element, tag: String): List<Element> {
