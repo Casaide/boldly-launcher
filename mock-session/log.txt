@@ -9,3 +9,4 @@
 8 done: 8 press Torch off
 9 done: 9 tap 386 192
 10 done: 10 press Cancel
+11 done: 11 hold 386 200 900
