@@ -1,5 +1,5 @@
-step 25
-done: 25 tap 360 1446
+step 26
+done: 26 tap 266 705
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -10,6 +10,72 @@ tile (dock) Messages at 615,1508
 text 'NEW' at 351,60
 text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
+button 'Back' at 28,54
+text 'PLAYGROUND' at 346,39
+button 'Name it' at 346,61
+button 'Code' at 675,54
+text 'When you tap it' at 385,112
+text 'Tap to make it start by itself' at 385,131
+text 'If battery is below 20%' at 386,192
+text ' Battery 100%, the battery is charging · so Otherwise' at 392,213
+text 'PRETEND' at 70,249
+button 'THEN' at 185,282
+text ' acts' at 102,354
+text 'Waits' at 211,371
+button 'OTHERWISE' at 535,282
+text ' acts' at 452,354
+text 'Next goes here' at 360,432
+text 'Adds the end' at 317,1269
+text ' reads  ' at 638,1269
+text ' acts' at 681,1269
+text 'Is the torch on?' at 192,1302
+text ' reads' at 59,1319
+text ' a good start' at 107,1319
+text 'Tell me' at 534,1302
+text ' acts' at 398,1319
+text ' a good start' at 443,1319
+text "What's playing" at 192,1358
+text ' reads' at 59,1375
+text ' a good start' at 107,1375
+text 'Set volume' at 534,1358
+text ' acts' at 398,1375
+text ' a good start' at 443,1375
+button 'Yours' at 87,1422
+text 'Yours' at 87,1415
+text '0 ' at 35,1431
+text '0' at 51,1431
+button 'Light and screen' at 223,1422
+text 'Light' at 223,1415
+text '2 ' at 171,1431
+text '5' at 187,1431
+button 'Sound, speech and video' at 359,1422
+text 'Sound' at 359,1415
+text '8 ' at 307,1431
+text '6' at 323,1431
+button 'Radios and location' at 495,1422
+text 'Radios' at 495,1415
+text '15 ' at 446,1431
+text '4' at 465,1431
+button 'Sensors and battery' at 632,1422
+text 'Sensors' at 632,1415
+text '6 ' at 580,1431
+text '0' at 596,1431
+button 'Apps, people and notices' at 87,1478
+text 'Apps' at 87,1471
+text '11 ' at 38,1487
+text '19' at 60,1487
+button 'Time and plans' at 223,1478
+text 'Time' at 223,1471
+text '4 ' at 171,1487
+text '5' at 187,1487
+button 'Lists, numbers and words' at 359,1478
+text 'Lists' at 359,1471
+text '23 ' at 310,1487
+text '0' at 329,1487
+text 'A–Z' at 495,1470
+text '109' at 495,1486
+button 'Try it' at 153,1550
+button 'Keep it' at 508,1550
 text '11:31' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
