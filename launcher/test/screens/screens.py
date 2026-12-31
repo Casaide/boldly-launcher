@@ -276,6 +276,11 @@ def clean(where, page_ok=False):
 
 def dock_works(where):
     """The bottom of the screen answers: a dock tile opens its app."""
+    # A page beside home may be showing (some exits keep it on purpose), and
+    # the dock moves away with home: go back to home first, as a person would.
+    if not at_home_page(state()):
+        home_key()
+        pause(1.5)
     tiles = [t for t in state()["tile"] if t[0] == "dock"]
     if not tiles:
         return fail("No dock tiles after %s" % where) or False
