@@ -142,7 +142,8 @@ if wait("Allow", 8, exact=True):
     tap("Allow", exact=True)
 time.sleep(12)  # the feeds, over the network
 body = " ".join(texts())
-step("bbc-ran", ("BBC" in body and ("items" in body.lower() or len(body) > 400)) and "didn't work" not in body.lower() and "said" not in body, "no stories shown: " + body[:300])
+step("bbc-ran", " ago" in body and "BBC News" in body and "Couldn't" not in body, "no stories shown: " + body[:300])
+if False: step("bbc-ran-old", ("BBC" in body and ("items" in body.lower() or len(body) > 400)) and "didn't work" not in body.lower() and "said" not in body, "no stories shown: " + body[:300])
 # Tapping a story opens it outside Boldly.
 first = None
 for e in nodes():
@@ -191,6 +192,15 @@ site = "SiteActivity" in top.split("mResumedActivity")[1][:300] if "mResumedActi
 step("asana-site-opens", site and bool(find("Done", exact=True)), "SiteActivity isn't on screen")
 step("asana-page-loaded", any("asana" in t.lower() or "log in" in t.lower() or "sign" in t.lower() for t in texts()), "the page shows nothing from Asana")
 tap("Done", exact=True)
+home()
+# Not signed in: running it says so plainly.
+open_capabilities()
+scroll_to("My tasks in Asana")
+tap("My tasks in Asana")
+if wait("Allow", 8, exact=True):
+    tap("Allow", exact=True)
+time.sleep(30)
+step("asana-not-signed-in-says-so", bool(find("Sign in to Asana first")), "no plain sign-in message: " + " ".join(texts())[:300])
 home()
 # Its capabilities offer Open Asana.
 open_capabilities()
