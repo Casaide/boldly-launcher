@@ -1,5 +1,5 @@
-step 11
-done: 11 tap 360 827
+step 12
+done: 12 tap 534 1308
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -26,7 +26,7 @@ button 'OTHERWISE' at 535,282
 text ' acts' at 452,354
 text 'Radios around' at 366,432
 text ' reads' at 106,453
-text ' · waits' at 388,453
+text ' · No radios' at 388,453
 button '×' at 674,442
 text 'Next goes here' at 360,514
 text 'Adds the end' at 317,1269
@@ -91,3 +91,9 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+text 'Tell me' at 360,1243
+button 'title' at 360,1288
+button 'text?' at 360,1349
+button 'open?' at 360,1410
+button 'Done' at 360,1486
+button 'Cancel' at 360,1531
