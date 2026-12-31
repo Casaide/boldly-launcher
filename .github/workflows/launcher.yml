@@ -105,3 +105,23 @@ jobs:
         run: |
           gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
             --title "Boldly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"
+      # Play testing (internal and closed tracks, never production): the same
+      # version as a Play bundle, signed with the upload key. Skipped until the
+      # three Play secrets are set.
+      - name: Play testing
+        env:
+          BOLDLY_UPLOAD_KEYSTORE: ${{ secrets.BOLDLY_UPLOAD_KEYSTORE }}
+          BOLDLY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.BOLDLY_UPLOAD_KEYSTORE_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$BOLDLY_UPLOAD_KEYSTORE" ] || [ -z "$PLAY_SERVICE_ACCOUNT" ]; then
+            echo "::notice::Not sent to Play testing: add BOLDLY_UPLOAD_KEYSTORE, BOLDLY_UPLOAD_KEYSTORE_PASSWORD and PLAY_SERVICE_ACCOUNT"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$BOLDLY_UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf 'boldly.store=%s\nboldly.storePassword=%s\nboldly.alias=upload\nboldly.keyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.p12" "$BOLDLY_UPLOAD_KEYSTORE_PASSWORD" "$BOLDLY_UPLOAD_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/upload.properties"
+          aab=$(BOLDLY_UPLOAD_KEYS="$RUNNER_TEMP/upload.properties" BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/play" sh launcher/play.sh | tail -1)
+          rm -f "$RUNNER_TEMP/upload.p12" "$RUNNER_TEMP/upload.properties"
+          sh .github/play-upload.sh "$aab" "$VERSION" "$RUNNER_TEMP/notes.md"
