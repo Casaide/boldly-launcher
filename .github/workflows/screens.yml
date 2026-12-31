@@ -117,14 +117,14 @@ jobs:
         if: always()
         run: |
           cat screens-out/report.md >> "$GITHUB_STEP_SUMMARY" 2> /dev/null || true
-          # Each failure's picture, small, as base64 in the log, so it can be
-          # read back without downloading the artifact.
+          # Each failure's picture as base64 in the log, so it can be read
+          # back without downloading the artifact.
           for f in screens-out/fail-*.png; do
             [ -f "$f" ] || continue
             echo "::group::$f"
-            echo "BEGIN $(basename "$f" .png).jpg"
-            convert "$f" -resize 360x -quality 60 jpg:- | base64 -w 4000
-            echo "END $(basename "$f" .png).jpg"
+            echo "BEGIN $(basename "$f")"
+            base64 -w 4000 "$f"
+            echo "END $(basename "$f")"
             echo "::endgroup::"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
