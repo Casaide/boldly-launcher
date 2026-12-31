@@ -34,4 +34,4 @@ adb shell "printf 'apps: [\"com.android.settings\", \"@camera\", \"@phone\", \"@
 adb shell am start -W -n $app/.HomeActivity > /dev/null
 sleep 6
 adb logcat -c -b crash
-OUT="$out" python3 "$here/plugins.py"
+OUT="$out" timeout 900 python3 "$here/plugins.py"

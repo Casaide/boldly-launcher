@@ -13,7 +13,11 @@ log = open(os.path.join(OUT, "report.md"), "w")
 
 
 def sh(*a, check=False):
-    return subprocess.run(["adb", "shell", *a], capture_output=True, text=True, check=check).stdout
+    try:
+        return subprocess.run(["adb", "shell", *a], capture_output=True, text=True, check=check, timeout=60).stdout
+    except subprocess.TimeoutExpired:
+        say("     (adb shell %s timed out)" % " ".join(a)[:80])
+        return ""
 
 
 def shot(name):
