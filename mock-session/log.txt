@@ -21,3 +21,4 @@
 20 done: 20 press Change its settings
 21 done: 21 tap 360 1349
 22 done: 22 type Radios found
+23 done: 23 press Done
