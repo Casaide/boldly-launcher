@@ -261,10 +261,11 @@ items: [
 	{app: "@agent"},
 	{do: "open-file"},
 	{app: "@terminal"},
+	{do: "capabilities"},
 	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-folder"}, {do: "make"}]},
 	{menu: "Background and look", icon: "look", items: [{do: "look"}]},
 	{menu: "Your home", icon: "home", items: [
-		{do: "your-files"}, {do: "capabilities"}, {do: "link"}, {do: "share-setup"}, {do: "edit-menu"},
+		{do: "your-files"}, {do: "link"}, {do: "share-setup"}, {do: "edit-menu"},
 	]},
 	{do: "undo"},
 ]
@@ -312,8 +313,9 @@ dev: false
   - `{"files": "Documents"}`: a folder on the phone.
   - `{"run": "torch.set", "with": {"on": true}, "label": "Torch"}`: an
     capability or routine (see "Capabilities").
-  - `{"do": "capabilities"}`: the Capabilities sheet. It is shown after Add
-    widget anyway unless menu.cue says `"capabilities": false`.
+  - `{"do": "capabilities"}`: the Capabilities sheet. Keep it near the top:
+    it is what Boldly can do. It is added anyway unless menu.cue says
+    `"capabilities": false`.
   Any item can have a `label`. Whatever Boldly offers that the menu doesn't
   place anywhere (Make something, Add a folder, Your files, Capabilities,
   Link) is added at the top level, so nothing is lost. A menu with no

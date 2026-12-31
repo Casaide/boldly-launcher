@@ -82,7 +82,8 @@ class AbilityUi(private val act: HomeActivity) {
     // ---- The sheet ---------------------------------------------------------
 
     // Yours and recently used first, then one section per group, each in
-    // its colour; chips jump to a group, the search box narrows the list.
+    // its colour. The chips are filters: pick one or more groups to see only
+    // those; the search box narrows whatever is showing.
     fun open() {
         timedCache = null
         val c = act
@@ -100,13 +101,13 @@ class AbilityUi(private val act: HomeActivity) {
         val chips = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(18f).toInt(), 0, c.dp(18f).toInt(), c.dp(6f).toInt()) }
         sheet.addView(android.widget.HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val heads = HashMap<String, View>()
+        val picked = LinkedHashSet<String>()
         fun fill(q: String) {
-            list.removeAllViews(); heads.clear()
+            list.removeAllViews()
             val hits = all.filter { q.isEmpty() || listOf("title", "summary", "name", "groupTitle").any { k -> it.optString(k).contains(q, true) } }
-            if (q.isEmpty()) {
+            if (q.isEmpty() && picked.isEmpty()) {
                 val mine = hits.filter { it.optString("kind") == "routine" }
-                list.addView(heading("YOURS").also { heads["yours"] = it })
+                list.addView(heading("YOURS"))
                 if (mine.isEmpty()) list.addView(note("Put two or three of these together and they become one of yours, ready for home."))
                 mine.forEach { list.addView(row(it)) }
                 val recent = engine.recent().mapNotNull { n -> hits.firstOrNull { it.optString("name") == n && it.optString("kind") == "verb" } }
@@ -118,10 +119,10 @@ class AbilityUi(private val act: HomeActivity) {
                     waiting.forEach { o -> list.addView(offerRow(o)) }
                 }
             }
-            engine.allGroups().forEach { g ->
+            engine.allGroups().filter { picked.isEmpty() || it.id in picked }.forEach { g ->
                 val rows = hits.filter { it.optString("group") == g.id && (it.optString("kind") == "verb" || q.isNotEmpty()) && it.optString("name") != "torch.set" }
                 if (rows.isEmpty()) return@forEach
-                list.addView(heading(g.title.uppercase(), android.graphics.Color.parseColor(g.colour)).also { heads[g.id] = it })
+                list.addView(heading(g.title.uppercase(), android.graphics.Color.parseColor(g.colour)))
                 rows.forEach { list.addView(row(it)) }
             }
             if (hits.isEmpty()) list.addView(note("Nothing called that. Try Put together, or ask ${act.agentName()} there to build it."))
@@ -129,11 +130,18 @@ class AbilityUi(private val act: HomeActivity) {
         engine.allGroups().forEach { g ->
             val col = android.graphics.Color.parseColor(g.colour)
             chips.addView(TextView(c).apply {
-                text = g.title; textSize = 13f; setTextColor(col)
+                text = g.title; textSize = 13f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(c.dp(12f).toInt(), c.dp(6f).toInt(), c.dp(12f).toInt(), c.dp(6f).toInt())
-                background = GradientDrawable().apply { cornerRadius = c.dp(16f); setColor(Wash.alpha(col, 0.14f)) }
-                setOnClickListener { search.setText(""); heads[g.id]?.let { h -> scroll.smoothScrollTo(0, h.top) } }
+                val bg = GradientDrawable().apply { cornerRadius = c.dp(16f) }
+                background = bg
+                fun paint() {
+                    val on = g.id in picked
+                    setTextColor(if (on) android.graphics.Color.WHITE else col)
+                    bg.setColor(if (on) col else Wash.alpha(col, 0.14f))
+                }
+                paint()
+                setOnClickListener { if (!picked.remove(g.id)) picked += g.id; paint(); fill(search.text.toString().trim()); scroll.scrollTo(0, 0) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = c.dp(8f).toInt() })
         }
         search.addTextChangedListener(object : android.text.TextWatcher {

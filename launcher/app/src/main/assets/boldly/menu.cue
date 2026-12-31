@@ -5,9 +5,7 @@ items: [
 	{app: "@agent"},
 	{do: "open-file"},
 	{app: "@terminal"},
-	{label: "Codes", read: "code.list", path: "codes",
-		each: {label: "{name}", line: "{line}", mark: "{mark}", hue: "{colour}", run: "code.show", with: {code: "{id}"}},
-		empty: {label: "Scan a code", run: "code.scan"}},
+	{do: "capabilities"},
 	{menu: "Add", icon: "plus", items: [
 		{do: "add-widget"},
 		{do: "add-folder"},
@@ -16,9 +14,11 @@ items: [
 	{menu: "Background and look", icon: "look", items: [
 		{do: "look"},
 	]},
+	{label: "Codes", read: "code.list", path: "codes",
+		each: {label: "{name}", line: "{line}", mark: "{mark}", hue: "{colour}", run: "code.show", with: {code: "{id}"}},
+		empty: {label: "Scan a code", run: "code.scan"}},
 	{menu: "Your home", icon: "home", items: [
 		{do: "your-files"},
-		{do: "capabilities"},
 		{do: "link"},
 		{do: "share-setup"},
 		{do: "edit-menu"},

@@ -139,12 +139,14 @@ class Folder(private val context: Context) {
         File(dir, "pages").mkdirs()
         val assets = context.assets
         // A menu nobody changed from an older Boldly gets today's default.
-        runCatching { if (Menus.untouched(load("menu"))) File(dir, "menu.json").delete().also { File(dir, "menu.cue").delete() } }
+        // Testing tools stay as they were.
+        val dev = runCatching { load("menu").takeIf { Menus.untouched(it) }?.optBoolean("dev", false) }.getOrNull()
+        if (dev != null) { File(dir, "menu.json").delete(); File(dir, "menu.cue").delete() }
         for (s in STEMS) {
             if (!File(dir, "$s.cue").exists() && !File(dir, "$s.json").exists()) {
                 var text = assets.open("boldly/$s.cue").use { it.readBytes().decodeToString() }
                 // A Play build starts with the testing tools off.
-                if (s == "menu" && context.resources.getBoolean(R.bool.play)) text = text.replace(Regex("(?m)^dev: true$"), "dev: false")
+                if (s == "menu" && (dev == false || dev == null && context.resources.getBoolean(R.bool.play))) text = text.replace(Regex("(?m)^dev: true$"), "dev: false")
                 File(dir, "$s.cue").writeText(text)
             }
         }
