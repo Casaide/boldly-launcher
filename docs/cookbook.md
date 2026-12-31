@@ -8,7 +8,7 @@ Each recipe also says what's **underneath**. Boldly ships native capabilities fo
 - [Your films and series](#your-films-and-series)
 - [A page of pictures from a feed](#a-page-of-pictures-from-a-feed)
 - [The torch that knows when it's dark](#the-torch-that-knows-when-its-dark)
-- [A strip with what matters right now](#a-strip-with-what-matters-right-now)
+- [Your morning apps in one strip](#your-morning-apps-in-one-strip)
 - [Tell me when the car is near](#tell-me-when-the-car-is-near)
 - [A calmer home by night](#a-calmer-home-by-night)
 - [Bedtime in one tap](#bedtime-in-one-tap)
@@ -138,26 +138,30 @@ flow.if $light.lux > $bright for 2s once { torch.off }
 
 **Underneath:** `sensors.watch` (any sensor the phone has, at the rate you ask) and `torch.on`/`torch.off`. Everything else is files. See [Apps made of files](apps.md).
 
-## A strip with what matters right now
+## Your morning apps in one strip
 
-> "A strip across home with the time and the battery."
+> "A strip on home with the four apps I open first thing."
 
 ```cue
-// widgets/glance.cue
-title: "Glance"
-size: [4, 1]
-live: ["time", "battery"]
+// widgets/morning.cue
+title: "Morning"
+size: [4, 2]
+live: ["time"]
 view: {
-	root: "r"
+	root: "c"
 	components: [
-		{id: "r", component: "Row", align: "between", children: ["t", "b"]},
-		{id: "t", component: "Text", style: "big", text: "{/time/hm}"},
-		{id: "b", component: "Text", style: "big", text: "{/battery/percent}%"},
+		{id: "c", component: "Column", children: ["t", "r"]},
+		{id: "t", component: "Text", style: "label", text: "{/time/day} morning"},
+		{id: "r", component: "Row", align: "between", children: ["a1", "a2", "a3", "a4"]},
+		{id: "a1", component: "App", app: "@camera"},
+		{id: "a2", component: "App", app: "org.mozilla.firefox"},
+		{id: "a3", component: "App", app: "@messages"},
+		{id: "a4", component: "App", app: "@phone"},
 	]
 }
 ```
 
-Then `{widget: "glance", size: [4, 1]}` in `home.cue`. Widgets can also read `calendar`, `music` and `catchup`, and open a bigger view on tap. **Underneath:** nothing new; the live values come with Boldly.
+Then `{widget: "morning", size: [4, 2]}` in `home.cue`. `App` takes a package or a role like `@camera`, so the same file works on any phone. **Underneath:** nothing new.
 
 ## Tell me when the car is near
 

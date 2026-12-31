@@ -215,17 +215,22 @@ torch.off
 alarm.set hour: 7 minute: 0 label: "Morning"
 ```
 
-**A widget**, in `widgets/glance.cue`, then `{widget: "glance", size: [4, 1]}` in `home.cue`:
+**A widget**, in `widgets/morning.cue`, then `{widget: "morning", size: [4, 2]}` in `home.cue`:
 
 ```cue
-title: "Glance"
-live: ["time", "battery"]
+title: "Morning"
+size: [4, 2]
+live: ["time"]
 view: {
-	root: "r"
+	root: "c"
 	components: [
-		{id: "r", component: "Row", align: "between", children: ["t", "b"]},
-		{id: "t", component: "Text", style: "big", text: "{/time/hm}"},
-		{id: "b", component: "Text", style: "big", text: "{/battery/percent}%"},
+		{id: "c", component: "Column", children: ["t", "r"]},
+		{id: "t", component: "Text", style: "label", text: "{/time/day} morning"},
+		{id: "r", component: "Row", align: "between", children: ["a1", "a2", "a3", "a4"]},
+		{id: "a1", component: "App", app: "@camera"},
+		{id: "a2", component: "App", app: "org.mozilla.firefox"},
+		{id: "a3", component: "App", app: "@messages"},
+		{id: "a4", component: "App", app: "@phone"},
 	]
 }
 ```

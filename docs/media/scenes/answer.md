@@ -1,16 +1,20 @@
-Here's a strip with the time and the battery, and a coin to toss.
+Here's a strip of the four apps you open first thing, and a coin to toss.
 
-<!-- boldly:file widgets/glance.cue -->
+<!-- boldly:file widgets/morning.cue -->
 ```cue
-title: "Glance"
-size: [4, 1]
-live: ["time", "battery"]
+title: "Morning"
+size: [4, 2]
+live: ["time"]
 view: {
-	root: "r"
+	root: "c"
 	components: [
-		{id: "r", component: "Row", align: "between", children: ["t", "b"]},
-		{id: "t", component: "Text", style: "big", text: "{/time/hm}"},
-		{id: "b", component: "Text", style: "big", text: "{/battery/percent}%"},
+		{id: "c", component: "Column", children: ["t", "r"]},
+		{id: "t", component: "Text", style: "label", text: "{/time/day} morning"},
+		{id: "r", component: "Row", align: "between", children: ["a1", "a2", "a3", "a4"]},
+		{id: "a1", component: "App", app: "@camera"},
+		{id: "a2", component: "App", app: "org.mozilla.firefox"},
+		{id: "a3", component: "App", app: "@messages"},
+		{id: "a4", component: "App", app: "@phone"},
 	]
 }
 ```
@@ -28,7 +32,7 @@ clock: {show: true, hours: 24}
 date: true
 catchup: false
 items: [
-	{widget: "glance", size: [4, 1]},
+	{widget: "morning", size: [4, 2]},
 	{routine: "coin"},
 	{files: "Documents"},
 ]

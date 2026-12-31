@@ -197,7 +197,7 @@ if want 2; then
 # 2. An agent answers with files: Boldly checks them, Try it, Undo.
 adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 put home-start.cue home.cue
-adb shell rm -f $folder/widgets/glance.cue $folder/routines/coin.cue
+adb shell rm -f $folder/widgets/glance.cue $folder/widgets/morning.cue $folder/routines/coin.cue
 home 6
 adb push "$here/answer.md" /data/local/tmp/answer.md > /dev/null
 rec 2-agent
