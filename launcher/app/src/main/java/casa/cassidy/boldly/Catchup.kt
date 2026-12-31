@@ -141,14 +141,17 @@ object Catchup {
 
     // "Maria and Teo wrote. Mum called twice."
     fun sentence(people: List<JSONObject>, wait: JSONObject): String {
-        val wrote = people.filter { it.optString("kind") == "person" && !it.optBoolean("mention") }.map { first(it.optString("who")) }
-        val named = people.filter { it.optBoolean("mention") }.map { it.optString("who") }
+        // Each name once: two chats with the same name ("Claude", "Claude")
+        // read as one person writing more than once.
+        val threads = people.filter { it.optString("kind") == "person" && !it.optBoolean("mention") }.map { first(it.optString("who")) }
+        val wrote = threads.distinctBy { it.lowercase() }
+        val named = people.filter { it.optBoolean("mention") }.map { it.optString("who") }.distinctBy { it.lowercase() }
         val notices = people.filter { it.optString("kind") == "notice" }.map { it.optString("who") }.distinct()
         val called = people.filter { it.has("calls") }
         val parts = ArrayList<String>()
         when (wrote.size) {
             0 -> {}
-            1 -> parts.add("${wrote[0]} wrote.")
+            1 -> parts.add("${wrote[0]} wrote${times(threads.size)}.")
             2 -> parts.add("${wrote[0]} and ${wrote[1]} wrote.")
             3 -> parts.add("${wrote[0]}, ${wrote[1]} and ${wrote[2]} wrote.")
             else -> parts.add("${wrote.size} people wrote.")
