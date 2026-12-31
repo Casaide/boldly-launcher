@@ -53,6 +53,8 @@ class OpenActivity : Activity() {
         val store = AppStore(this).apply { peek() }
         val lines = ArrayList<String>()
         val files = LinkedHashMap<String, String>()
+        // Which file each line is about, so lines the picture already shows can go.
+        val about = HashMap<String, String>()
         read.files.forEach { (key, t) ->
             // A whole app's or a routine's file: said by what it is.
             if (key.startsWith("apps/") || key.startsWith("routines/") || key.startsWith("plugins/")) {
@@ -67,7 +69,7 @@ class OpenActivity : Activity() {
                 }
                 val ok = if (key.endsWith(".js")) true else if (key.endsWith(".cue")) runCatching { Cue.loose(t) }.isSuccess || runCatching { Syntax.parse(Engine.of(this).syntax, t) }.isSuccess else runCatching { JSONObject(t.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")) }.isSuccess
                 files[key] = if (ok) t else Swap.lenient(t)?.toString(2) ?: t
-                lines += (if (there) "Changes " else "Adds ") + what
+                lines += ((if (there) "Changes " else "Adds ") + what).also { about[it] = key }
                 return@forEach
             }
             val file = "$key.cue"
@@ -76,14 +78,18 @@ class OpenActivity : Activity() {
             val before = runCatching { Cue.parse(folder.file(key).readText()) }.getOrDefault(JSONObject())
             val said = Swap.changes(key, before, after, store)
             // As it came, so its comments are kept (JSON is CUE too).
-            if (said.isNotEmpty()) { files[file] = if (runCatching { Cue.parse(t) }.isSuccess) t else after.toString(2); lines += said }
+            if (said.isNotEmpty()) { files[file] = if (runCatching { Cue.parse(t) }.isSuccess) t else after.toString(2); lines += said; said.forEach { about[it] = file } }
         }
         pieces = read.pieces
-        runOnUiThread { review(folder, files, lines, read.skipped) }
+        val home = runCatching { Cue.parse(folder.file("home").readText()) }.getOrDefault(JSONObject())
+        runOnUiThread { review(folder, files, lines, read.skipped, ChangePreview(this, folder.read(night()), store).let { p -> p.build(files, home)?.let { v -> v to lines.filter { about[it] !in p.shows } } }) }
     }
 
-    private fun review(folder: Folder, files: Map<String, String>, lines: List<String>, skipped: List<String>) {
-        val look = folder.read(resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES).look
+    private fun night() = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    // picture: the change drawn as it will look, and the lines still to say in words.
+    private fun review(folder: Folder, files: Map<String, String>, lines: List<String>, skipped: List<String>, picture: Pair<android.view.View, List<String>>? = null) {
+        val look = folder.read(night()).look
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = Wash.panel(this@OpenActivity, look, Wash.STRANDS, dp(28f))
@@ -97,9 +103,11 @@ class OpenActivity : Activity() {
             setLineSpacing(0f, 1.15f)
         }
         box.addView(text(if (files.isNotEmpty()) "Try this?" else if (skipped.isNotEmpty()) "Boldly can't use this yet" else "Nothing to change", 22f, look.ink, true))
-        if (files.isNotEmpty()) box.addView(text("Checked first. Nothing runs by itself, and Undo puts it all back.", 14f, look.soft))
+        if (files.isNotEmpty()) box.addView(text("Nothing runs until you tap it, and Undo puts it all back.", 14f, look.soft))
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(10f).toInt(), 0, dp(6f).toInt()) }
-        (lines.ifEmpty { if (files.isEmpty() && skipped.isEmpty()) listOf("This is already how your home is.") else emptyList() }).forEach { list.addView(text("• $it", 16f, look.ink).apply { setPadding(0, dp(3f).toInt(), 0, dp(3f).toInt()) }) }
+        picture?.let { (v, _) -> list.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6f).toInt() }) }
+        val words = picture?.second ?: lines.ifEmpty { if (files.isEmpty() && skipped.isEmpty()) listOf("This is already how your home is.") else emptyList() }
+        words.forEach { list.addView(text("• $it", 15f, look.ink).apply { setPadding(0, dp(3f).toInt(), 0, dp(3f).toInt()) }) }
         skipped.forEach { list.addView(text(it, 14f, look.soft).apply { setPadding(0, dp(6f).toInt(), 0, 0) }) }
         // Never a dead end: what arrived, and a way on.
         val (from, head) = arrived
