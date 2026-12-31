@@ -1,5 +1,5 @@
-step 1
-done: 1 wait 1
+step 2
+done: 2 fresh
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -7,7 +7,7 @@ tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-text '11:23' at 113,105
+text '11:24' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -15,3 +15,6 @@ text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
 text 'Make it yours' at 360,304
 text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
 button 'All apps' at 360,1446
+text 'Camera' at 275,1508
+text 'Phone' at 445,1508
+text 'Messages' at 615,1508
