@@ -24,4 +24,4 @@ A mock user is someone with a goal ("silence the phone at night") who sees only 
     git clone --branch mock/<name> https://github.com/Casaide/boldly-launcher m
     sh m/launcher/test/screens/step.sh m "press Playground"
 
-`step.sh` sends one step and prints the words on screen with their positions. It leaves the picture at `m/mock-session/step-N.png`. The steps are `tap`, `press`, `hold`, `swipe`, `type`, `back`, `home`, `wait`, `fresh` and `end` (see `mock.py`). A Claude session can play the mock user: give it a persona and a goal, and let it act on the pictures only. Use made-up data: the repository is public.
+`step.sh` sends one step and prints the words on screen with their positions. It leaves the picture at `m/mock-session/step-N.png`. The steps are `tap`, `press`, `hold`, `swipe`, `type`, `back`, `home`, `wait`, `fresh` (Boldly cleared and set up as new) and `end` (see `mock.py`). A Claude session can play the mock user: give it a persona and a goal, and let it act on the pictures only. Use made-up data: the repository is public.

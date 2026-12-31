@@ -63,13 +63,10 @@ def perform(step):
     elif verb == "wait" and len(nums) == 1 and ints:
         time.sleep(min(int(nums[0]), 10))
     elif verb == "fresh":
-        # A new folder, as on a first start, with the test dock.
+        # Everything Boldly kept goes (folder, settings, Most used), then it starts as new.
         s.sh("am force-stop " + s.APP)
-        s.sh("rm -rf " + s.FOLDER)
-        s.sh("am start -W -n %s > /dev/null" % s.HOME)
-        time.sleep(5)
-        s.sh("printf 'apps: [\"com.android.settings\", \"@camera\", \"@phone\", \"@messages\"]\\nlabels: true\\n' > %s/dock.cue" % s.FOLDER)
-        time.sleep(2)
+        s.sh("pm clear " + s.APP)
+        subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "setup.sh")], capture_output=True)
         s.reset()
     elif verb == "end":
         return n, "end"
