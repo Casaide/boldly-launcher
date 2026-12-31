@@ -1418,6 +1418,7 @@ class HomeActivity : Activity() {
         writer.println("sheet " + when { y == 0f -> "open"; y >= h -> "closed"; else -> "between" } + " ${y.toInt()} ${h.toInt()} ${if (open) "opening" else "closing"}")
         writer.println("pages ${pages.position}")
         writer.println("menu ${menu.showing}")
+        writer.println("waiting $waiting")
         writer.println("arrange ${arrange.sheetOpen} ${arrange.busy}")
         writer.println("touch ${stage.lastTouch}")
         (stage.indexOfChild(sheet) + 1 until stage.childCount).map { stage.getChildAt(it) }
