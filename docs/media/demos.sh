@@ -336,33 +336,37 @@ if want 9; then
 home
 adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
 sleep 8
-shot 9-1-empty
+shot 9-01-empty
 press "If…" 4
-shot 9-2-ifwhat
-press "Battery" 6
-shot 9-3-if
+shot 9-02-ifwhat
+press "Battery" 5
+press "Allow" 5
+shot 9-03-check
+press "If battery" 6
+shot 9-04-if
 press "Light" 3
-shot 9-4-light
+shot 9-05-light
 press "Torch on" 6
-shot 9-5-then
+shot 9-06-then
 press "OTHERWISE" 3
 press "Torch off" 6
-shot 9-6-else
+shot 9-07-else
+xy=$(at "PRETEND")
+if [ -n "$xy" ]; then y=${xy#* }; adb shell input swipe 600 $y 200 $y 900; sleep 6; fi
+shot 9-08-pretend
 press "‹ Light" 3
 hold_on "Sound"
-shot 9-7-ring
-adb shell input tap 360 1450
+shot 9-09-ring
+adb shell input tap 360 1500
 sleep 3
-adb shell input tap 60 300
-sleep 3
+press "Apps" 3
+shot 9-10-apps
+press "‹ Apps" 3
 press "A–Z" 4
-shot 9-8-az
+shot 9-11-az
 press "‹ All" 3
-xy=$(at "PRETEND")
-if [ -n "$xy" ]; then y=${xy#* }; adb shell input swipe 600 $y 330 $y 800; sleep 6; fi
-shot 9-9-pretend
 press "Code" 4
-shot 9-10-code
+shot 9-12-code
 fi
 
 echo done
