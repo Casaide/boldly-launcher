@@ -772,7 +772,24 @@ class HomeActivity : Activity() {
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
             MenuItem("What Boldly can do", menu.mark(R.drawable.g_spark)) { abilities.open() },
             MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.remove(Source.Home(t.index)) },
+            MenuItem("Delete", menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { deleteRoutine(t.name, t.title) },
         ))
+    }
+
+    // Deletes one of yours: its file, its tiles on home and in the dock, its
+    // place in All apps. Says first if other routines run it. Undo brings it all back.
+    fun deleteRoutine(name: String, title: String) {
+        arrange.closeFolder()
+        val users = engine.usedBy(name)
+        val note = if (users.isEmpty()) "Its tile on home goes too. You can undo this right after."
+            else "${users.joinToString(", ")} ${if (users.size == 1) "runs" else "run"} it, and will stop working. You can undo this right after."
+        ask.confirm("Delete $title?", note, "Delete") {
+            io.execute {
+                folder.deleteRoutine(name, "Deleted $title")
+                engine.record("routine.delete", org.json.JSONObject().put("name", name), "hold menu", "done")
+                main.post { reload(); notice("$title deleted", "Undo" to { undo() }) }
+            }
+        }
     }
     private val PICK = 31
 

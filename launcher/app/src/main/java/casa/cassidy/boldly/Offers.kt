@@ -142,7 +142,7 @@ class Offers(private val context: Context) {
             val params = v.optJSONObject("params")?.let { p -> p.keys().asSequence().associateWith { p.optString(it) } }.orEmpty()
             val role = v.optString("role")
             Verb("${o.name}.$k", v.optString("title", k), if (role == "private") "act" else v.optString("tier", "read"),
-                glyphs.optString(k, "app"), "${o.label}: ${v.optString("title", k)}" + if (role == "private") " (your own messages)" else "",
+                glyphs.optString(k, "app"), (v.optString("summary").ifEmpty { "From ${o.label}" }) + if (role == "private") " (your own messages)" else "",
                 params, risky = role == "send" || v.optBoolean("confirm")) { p -> call(o, k, p) }
         }.toList()
     }
