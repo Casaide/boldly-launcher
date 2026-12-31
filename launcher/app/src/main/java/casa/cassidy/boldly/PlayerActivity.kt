@@ -92,6 +92,12 @@ class PlayerActivity : Activity() {
         strands = Wash.colours(Folder(this).read(night))
         val id = intent.getStringExtra("id") ?: run { finish(); return }
         parts = runCatching { AppView.part(AppView.dir(this, intent.getStringExtra("app") ?: "videos"), "player")?.let(AppView::read) }.getOrNull() ?: JSONObject()
+        // player.cue's offline line: a copy kept as you watch; no line, streaming only.
+        parts.optJSONObject("offline").let { o ->
+            Keep.of(this).on = o != null && o.optBoolean("keep", true)
+            Keep.of(this).mobile = o?.optBoolean("mobile") == true
+            Keep.of(this).space = ((o?.optDouble("space", 5.0) ?: 5.0) * 1024 * 1024 * 1024).toLong()
+        }
         volumeControlStream = AudioManager.STREAM_MUSIC
         window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
@@ -110,7 +116,8 @@ class PlayerActivity : Activity() {
         waiting(true, "Starting…")
         show(stay = true)
         Thread {
-            val r = runCatching { jf.raw(id) }
+            // With no connection, a video kept on the phone still plays.
+            val r = runCatching { jf.raw(id) }.recoverCatching { e -> Keep.of(this).raw(id) ?: throw e }
             main.post { r.onSuccess { load(it, fromStart) }.onFailure { fail(it.message ?: "This can't play right now") } }
         }.start()
     }
@@ -178,7 +185,20 @@ class PlayerActivity : Activity() {
             }
             false
         }
-        view.setOnErrorListener { _, _, _ -> fail(if (direct) "This film can't play on this phone" else "Jellyfin couldn't convert this one"); true }
+        // Through the phone's copy first; if that can't play before anything shows, straight from Jellyfin.
+        var viaKeep = true
+        view.setOnErrorListener { _, _, _ ->
+            if (viaKeep && direct && !begun && Keep.of(this).on) {
+                viaKeep = false
+                runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session, keep = false)), jf.headers()) }.onFailure { fail("This can't play right now") }
+                return@setOnErrorListener true
+            }
+            val online = getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+            fail(when {
+                !online -> "No connection, and this one isn't kept on the phone yet"
+                direct -> "This film can't play on this phone"
+                else -> "Jellyfin couldn't convert this one"
+            }); true }
         runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session)), jf.headers()) }.onFailure { fail(it.message ?: "This can't play right now") }
         lists(o)
     }
@@ -311,6 +331,8 @@ class PlayerActivity : Activity() {
 
     private fun finished() {
         val o = item ?: return
+        // Watched: its copy on the phone goes.
+        Keep.of(this).done(o.getString("Id"))
         report("stop", length)
         ready = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

@@ -666,4 +666,8 @@ the picture, each `{read, with, show, label}` with `"{field}"` in `with` filled
 from the playing item (`{id}`, `{seriesId}`). `show: "list"` is a button that
 opens a row to pick from (episodes); `show: "end"` is a button by the times, offered again when the video
 ends, and plays by itself after `countdown` seconds (0 waits). Delete a part
-to turn it off; a part with nothing to show stays hidden.
+to turn it off; a part with nothing to show stays hidden. `offline: {keep, mobile,
+space}` keeps a copy on the phone as it plays (whole video on Wi-Fi, a little
+ahead on mobile data unless `mobile: true`, at most `space` GB, oldest first),
+so it plays on with no connection; a watched video's copy goes. Without that
+line videos only stream.

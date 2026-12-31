@@ -64,6 +64,8 @@ class HomeActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("boldly", MODE_PRIVATE) }
     private val ease = PathInterpolator(0.2f, 0f, 0f, 1f)
     private var open = false
+    // True while the sheet animates to open or closed.
+    private var sheetMoving = false
     private var back: Any? = null
 
     // Safe start: if home closed unexpectedly twice soon after opening, it
@@ -162,7 +164,7 @@ class HomeActivity : Activity() {
         // The sheet waits just below the screen, still drawn, so its first
         // open has nothing left to prepare.
         stage.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (!open && bottom - top != oldBottom - oldTop) sheet.translationY = (bottom - top).toFloat()
+            if (bottom - top != oldBottom - oldTop) stage.post { restSheet() }
             if (bottom - top != oldBottom - oldTop) paintSheet()
         }
 
@@ -210,6 +212,7 @@ class HomeActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        stage.endDrag()
         main.removeCallbacks(tick)
         background.pause()
         casa.cassidy.boldly.link.Link.pause()
@@ -253,15 +256,16 @@ class HomeActivity : Activity() {
     }
 
     // Closes menus, folders and All apps, as a drag starts.
-    fun closeAll() {
+    fun closeAll(keepPage: Boolean = false) {
         catchup.close(now = true)
         if (abilities.card.showing) abilities.card.close(now = true)
         // Unsaved code stays open: Home never throws away someone's typing.
         if (code.showing && !code.unsaved()) code.close(now = true)
         menu.dismiss()
         arrange.closeFolder()
-        if (open) settle(false)
-        pages.home()
+        stage.endDrag()
+        if (open || sheet.translationY != stage.height.toFloat()) settle(false)
+        if (!keepPage) pages.home()
     }
 
     private var washFor = ""
@@ -709,8 +713,18 @@ class HomeActivity : Activity() {
         arrange.openSheet(picker.build(onHome) { arrange.closeFolder() })
     }
 
+    // The same picker, for a page beside home: a tap adds the widget there.
+    fun openWidgetPicker(title: String, on: Set<String>, add: (org.json.JSONObject, android.appwidget.AppWidgetProviderInfo?) -> Unit) {
+        val picker = Picker(this, widgets, icons, store, setup.look, Wash.colours(setup), wall, arrange.home.cellWidth(), arrange.home.cellHeight,
+            made = { name -> widgets.spec(name)?.let { MadeWidget(this, name, it, render, widgets.live, ::askFor) } ?: View(this) },
+            add = { item, info -> arrange.closeFolder(); add(item, info) },
+            lift = { _, _, _, _, _ -> false }, move = { _, _ -> }, drop = { _, _ -> }, cancel = {})
+        arrange.openSheet(picker.build(on, title) { arrange.closeFolder() })
+    }
+
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        waiting = false
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
         if (code == BackgroundSheet.PHOTO) { data?.data?.takeIf { result == RESULT_OK }?.let(backgrounds::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
@@ -726,6 +740,27 @@ class HomeActivity : Activity() {
     override fun onStop() {
         super.onStop()
         widgets.stop()
+        // Left for another app: home is clean when you come back, with no
+        // question or list still open over it. Not while Boldly itself asked
+        // Android for something (a photo, a widget, a file) and waits for it.
+        // The page you were on stays (the screen going off stops home too).
+        if (!waiting) { ask.close(now = true); closeAll(keepPage = true) }
+    }
+
+    // Boldly opened another screen for an answer and is waiting for it.
+    private var waiting = false
+
+    @Deprecated("Activity result")
+    override fun startActivityForResult(intent: Intent, code: Int, options: android.os.Bundle?) {
+        waiting = true
+        super.startActivityForResult(intent, code, options)
+    }
+
+    // A widget's own setup screen opens this way.
+    @Deprecated("Activity result")
+    override fun startIntentSenderForResult(intent: android.content.IntentSender, code: Int, fill: Intent?, mask: Int, values: Int, extra: Int, options: android.os.Bundle?) {
+        waiting = true
+        super.startIntentSenderForResult(intent, code, fill, mask, values, extra, options)
     }
 
     // Other parts of Boldly add their own lines to the home hold menu here.
@@ -1263,13 +1298,24 @@ class HomeActivity : Activity() {
     // Opens or closes the sheet from wherever it is now.
     private fun settle(toOpen: Boolean, velocity: Float = 0f) {
         open = toOpen
+        sheetMoving = true
         val target = if (toOpen) 0f else stage.height.toFloat()
         val distance = abs(sheet.translationY - target)
         val time = if (abs(velocity) > 300) (distance / abs(velocity) * 1000 * 1.6f).toLong() else (distance / stage.height * 360).toLong()
         sheet.animate().translationY(target).setDuration(time.coerceIn(140, 360)).setInterpolator(ease).withEndAction {
+            sheetMoving = false
             if (!toOpen) { scroll.scrollTo(0, 0); fillAll() }
+            // The screen's height may have changed on the way.
+            restSheet()
         }.start()
         backCallback(toOpen || pages.showing)
+    }
+
+    // Puts a sheet that nothing is moving back fully open or fully closed.
+    private fun restSheet() {
+        if (stage.dragging) return
+        val y = SheetRest.target(sheet.translationY, stage.height.toFloat(), open, false, sheetMoving) ?: return
+        sheet.translationY = y
     }
 
     fun backCallback(on: Boolean) {
@@ -1295,6 +1341,42 @@ class HomeActivity : Activity() {
     @Deprecated("Android 12 and older")
     override fun onBackPressed() = goBack()
 
+    // What's on screen, for the screen tests (launcher/test/screens):
+    //   adb shell dumpsys activity casa.cassidy.boldly/.HomeActivity state
+    // One "key value" per line: the sheet, the pages, every layer over home,
+    // and where each home and dock tile is, since uiautomator can't see them.
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        if (args?.firstOrNull() != "state") return super.dump(prefix, fd, writer, args)
+        val h = stage.height.toFloat()
+        val y = sheet.translationY
+        writer.println("resumed $resumed")
+        writer.println("sheet " + when { y == 0f -> "open"; y >= h -> "closed"; else -> "between" } + " ${y.toInt()} ${h.toInt()} ${if (open) "opening" else "closing"}")
+        writer.println("pages ${pages.position}")
+        writer.println("menu ${menu.showing}")
+        writer.println("arrange ${arrange.sheetOpen} ${arrange.busy}")
+        (stage.indexOfChild(sheet) + 1 until stage.childCount).map { stage.getChildAt(it) }
+            .filter { it !== meter && it.visibility == View.VISIBLE && it.alpha > 0f && it.width > 0 }
+            .forEach { writer.println("layer ${it.javaClass.simpleName.ifEmpty { it.javaClass.name.substringAfterLast('.') }} ${it.width}x${it.height} clickable=${it.isClickable} \"${firstWords(it).take(40)}\"") }
+        val at = IntArray(2)
+        fun tiles(where: String, grid: HomeGrid) {
+            grid.getLocationOnScreen(at)
+            grid.tiles.forEach { t ->
+                val s = grid.spot(t.key) ?: return@forEach
+                val label = when (t) { is Tile.AppTile -> t.app.label; is Tile.FolderTile -> t.name; is Tile.RoutineTile -> t.title; is Tile.WidgetTile -> "widget"; else -> return@forEach }
+                writer.println("tile $where ${at[0] + s.centerX()} ${at[1] + s.centerY()} ${label.replace('\n', ' ')}")
+            }
+        }
+        tiles("dock", arrange.dock)
+        tiles("home", arrange.home)
+    }
+
+    // The first words in a view, so a layer in the state says what it is.
+    private fun firstWords(v: View): String = when (v) {
+        is android.widget.TextView -> v.text?.toString().orEmpty().replace('\n', ' ')
+        is android.view.ViewGroup -> (0 until v.childCount).asSequence().map { firstWords(v.getChildAt(it)) }.firstOrNull { it.isNotBlank() }.orEmpty()
+        else -> ""
+    }
+
     // Pressing Home while Boldly is showing closes whatever is open.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -1306,6 +1388,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        stage.post { restSheet() }
         main.postDelayed({ offerNews() }, 1500)
         main.removeCallbacks(tick)
         main.post(tick)
@@ -1344,7 +1427,8 @@ class HomeActivity : Activity() {
         private var originY = 0f
         private var start = 0f
         private var atTop = true
-        private var dragging = false
+        var dragging = false
+            private set
         // A sideways drag between home and its pages.
         private var paging = false
         private var startAt = 0f
@@ -1359,7 +1443,18 @@ class HomeActivity : Activity() {
             return super.dispatchTouchEvent(e)
         }
 
+        // A drag that won't get its finger lift (home left, menus closed for
+        // it): the sheet goes to whichever end it was nearer.
+        fun endDrag() {
+            if (!dragging) return
+            dragging = false
+            settle(SheetRest.dropped(sheet.translationY, height.toFloat()))
+        }
+
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            // A sheet left part way, with nothing moving it, goes back to rest
+            // first, whatever the touch lands on: it must never sit over the dock.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && !dragging) restSheet()
             if (e.actionMasked == MotionEvent.ACTION_DOWN) layer = LayersView.owned(this, BASE, e.x, e.y) || arrange.sheetOpen || menu.showing
             if (layer) return false
             when (e.actionMasked) {
@@ -1370,8 +1465,8 @@ class HomeActivity : Activity() {
                     if (sheet.translationY != 0f && sheet.translationY != height.toFloat()) {
                         // Nearly open: it finishes at once and the touch scrolls the list,
                         // rather than catching a sheet that can't go any higher.
-                        if (open && sheet.translationY < height * 0.2f) { sheet.animate().cancel(); sheet.translationY = 0f; return false }
-                        sheet.animate().cancel(); begin(e); return true
+                        if (open && sheet.translationY < height * 0.2f) { sheet.animate().cancel(); sheetMoving = false; sheet.translationY = 0f; return false }
+                        sheet.animate().cancel(); sheetMoving = false; begin(e); return true
                     }
                 }
                 MotionEvent.ACTION_MOVE -> return decide(e)
@@ -1423,12 +1518,15 @@ class HomeActivity : Activity() {
             originY = e.y
             start = sheet.translationY
             sheet.animate().cancel()
+            sheetMoving = false
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (layer) return true
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Caught here already (the sheet or the pages mid-move): keep that.
+                    if (dragging || paging) return true
                     // Nothing under the finger wanted it: empty space.
                     down(e)
                     if (!open) postDelayed(holdEmpty, ViewConfiguration.getLongPressTimeout().toLong())
@@ -1456,7 +1554,8 @@ class HomeActivity : Activity() {
                         if (toOpen && !open) main.postDelayed({ opened() }, 400)
                         settle(toOpen, v)
                     }
-                    dragging = false
+                    // A touch that never became a drag leaves nothing part way.
+                    if (!dragging) restSheet() else dragging = false
                 }
             }
             return true
