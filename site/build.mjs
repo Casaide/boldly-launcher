@@ -134,15 +134,19 @@ page('', {
   </div>
 </section>
 
-${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change, and Try it puts it on home', 'Ask for anything', '<p>Widgets, looks, routines, whole apps. Your agent builds them, Boldly runs them, and you can change your mind with one tap.</p>')}
+${show(to, 'agent.webp', 'A recording: one answer from an agent sets up a dark work home with a row of apps and a Focus routine, shown first as a picture of what would change', 'Ask for anything', '<p class="ask">“Set me up for work: dark, focused, my work apps together and a Focus button.”</p><p>One answer, and your whole home changes. You see it before it happens.</p>')}
 
 ${show(to, 'terminal.jpg', 'Boldly Terminal on a phone, listing what the phone can do from the shell: Wi-Fi, Bluetooth, satellites, NFC tags and more, each with its boldly command', 'A real terminal in your pocket', `<p>Boldly Terminal is a proper shell made for a phone screen, with git and vim built in and more a <code>pkg install</code> away. And the whole phone answers to it: Wi-Fi, Bluetooth, sensors, location, the torch, your routines.</p>
     ${code('sh', 'boldly                    # everything this phone can do\nboldly watch sensors      # live readings\npkg install python\nmac claude                # Claude Code on your Mac')}
     <p>Add your computers over Tailscale and they’re one word away. <a href="${to('docs/terminal/')}">Boldly Terminal</a></p>`, true)}
 
-${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on when the room goes dark. Each one is a few files your agent can rewrite.</p>')}
+${show(to, 'plugin.webp', 'A recording: Boldly asks to turn on a Space pictures plugin, then a list of NASA pictures of the day opens from home', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>')}
 
-${show(to, 'routine.webp', 'A recording: a routine on home is tapped and runs, then shows its steps', 'Your phone, automated', '<p>Routines run when you tap them, on a timer, or by themselves when something happens: you get home, the battery drops, the car comes in range. Sensors, Bluetooth, alarms, media and other apps, about a hundred things to build with.</p>', true)}
+${show(to, 'playground.webp', 'A recording: Playground shows a battery automation as live blocks, tries it, then keeps it', 'Your phone, automated', '<p>Build automations from live blocks in Playground: every 30 minutes, if the battery is under 20%, tell me. Or have routines start by themselves when you get home, plug in or the car comes in range.</p>', true)}
+
+${show(to, 'page.webp', 'A recording: swiping right from home opens a page with live trains, the calendar and web search', 'A desktop beside your home screen', '<p>Swipe right for a page of live widgets: your trains, your day, the web. As many pages as you like, each one yours to arrange.</p>')}
+
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on in the dark. Each one is a few files your agent can rewrite.</p>', true)}
 
 ${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>')}
 
