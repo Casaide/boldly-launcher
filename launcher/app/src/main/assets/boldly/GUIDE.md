@@ -417,7 +417,12 @@ A feed (RSS or Atom), cut down to what's wanted:
     	max: 15
     }
 
-The answer is `{items: [{title, link, summary, when, source}]}`, newest first.
+The answer is `{items: [{title, link, summary, when, source, image}]}`, newest
+first, shown as story cards (the first picture big). `image` is the story's
+picture when the feed names one and its host is one the plugin reaches: add
+picture hosts to `hosts: ["ichef.bbci.co.uk"]`. `pictures: swap: [from, to]`
+changes part of each picture's address, for a bigger size than the feed's.
+Any capability's list of items with https `link` or `image` shows the same way.
 
 A website, used signed in as the person (no API key): Boldly keeps a hidden
 page on `site`, puts `script` in before the site's own code, and asks it.

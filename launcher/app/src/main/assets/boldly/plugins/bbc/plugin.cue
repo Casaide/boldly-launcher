@@ -3,6 +3,11 @@
 // folder and change it: more feeds, words to keep (only) or drop (skip).
 name:  "bbc"
 title: "BBC News"
+// Stories' pictures come from here; the feed names the small size.
+hosts: ["ichef.bbci.co.uk"]
+pictures: {
+	swap: ["/standard/240/", "/standard/800/"]
+}
 reads: {
 	tech: {
 		title: "BBC tech and science"

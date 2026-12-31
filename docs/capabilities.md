@@ -36,7 +36,7 @@ From a routine, a step is a capability: `b = battery.get`, then `$b.level` reads
 
 Some things have no app worth using, or the app pushes you around: a news site where you want two sections, a tool whose mobile site nags you to install its app. A plugin is one folder in your Boldly folder, `plugins/<name>/`, that turns it into capabilities. Ask your agent to make one, or copy Boldly's examples:
 
-- **A feed** (`bbc`): RSS or Atom feeds, cut down with `only` and `skip` words. No sign-in, no web page.
+- **A feed** (`bbc`): RSS or Atom feeds, cut down with `only` and `skip` words, shown as story cards with their pictures. No sign-in, no web page. Pictures load only from hosts the plugin lists, so you see every site it reaches before turning it on.
 - **A website** (`asana`): Boldly keeps a hidden page on the site, where you signed in once, and the plugin's script answers each read and act from inside it, with your sign-in. No API key. The script runs only on the plugin's own site, and talks to Boldly through a channel only that site's main page can use ([androidx.webkit](https://developer.android.com/reference/androidx/webkit/WebViewCompat)).
 
 A plugin is off until you've seen what it reads, does and which sites it reaches, and turned it on. Changing its files turns it off again. The format is in the folder's `GUIDE.md`, under Plugins; the code is [`Plugins.kt`](../launcher/app/src/main/java/casa/cassidy/boldly/Plugins.kt) and [`Sites.kt`](../launcher/app/src/main/java/casa/cassidy/boldly/Sites.kt).
