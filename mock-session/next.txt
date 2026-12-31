@@ -1,1 +1,1 @@
-19 hold 300 524 800
+20 press Change its settings
