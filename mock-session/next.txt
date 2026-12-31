@@ -1,1 +1,1 @@
-49 press Use this time
+50 hold 386 200 900
