@@ -1399,6 +1399,7 @@ class HomeActivity : Activity() {
         writer.println("pages ${pages.position}")
         writer.println("menu ${menu.showing}")
         writer.println("arrange ${arrange.sheetOpen} ${arrange.busy}")
+        writer.println("touch ${stage.lastTouch}")
         (stage.indexOfChild(sheet) + 1 until stage.childCount).map { stage.getChildAt(it) }
             .filter { it !== meter && it.visibility == View.VISIBLE && it.alpha > 0f && it.width > 0 }
             .forEach { writer.println("layer ${it.javaClass.simpleName.ifEmpty { it.javaClass.name.substringAfterLast('.') }} ${it.width}x${it.height} clickable=${it.isClickable} \"${firstWords(it).take(40)}\"") }
@@ -1483,9 +1484,20 @@ class HomeActivity : Activity() {
         private var layer = false
         private val holdEmpty = Runnable { if (!dragging && !open) { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); holdHome(downX, downY) } }
 
+        // The last touch, for the screen tests: how it went and who took it.
+        var lastTouch = "none"
+            private set
+        private var moves = 0
+
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             if (tracker == null) tracker = VelocityTracker.obtain()
             tracker!!.addMovement(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> moves = 0
+                MotionEvent.ACTION_MOVE -> moves++
+            }
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)
+                lastTouch = "${if (e.actionMasked == MotionEvent.ACTION_UP) "up" else "cancel"} moves=$moves dy=${(e.y - downY).toInt()} layer=$layer paging=$paging dragging=$dragging"
             return super.dispatchTouchEvent(e)
         }
 

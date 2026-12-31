@@ -67,7 +67,7 @@ def state():
         key = parts[0]
         if key in ("layer", "tile"):
             got[key].append(parts[1:])
-        elif key in ("resumed", "sheet", "pages", "menu", "arrange"):
+        elif key in ("resumed", "sheet", "pages", "menu", "arrange", "touch"):
             got[key] = parts[1:]
     return got
 
@@ -385,12 +385,13 @@ def open_all_apps():
     if state().get("sheet", ["?"])[0] == "open":
         return True
     # Ignored: say so, and whether a second try a moment later works.
+    first = " ".join(state().get("touch", ["?"]))
     pause(2)
     swipe(x, y, x, size[1] // 5, 150, "(flick up again)")
     pause(1)
     again = state().get("sheet", ["?"])[0] == "open"
     over = "; ".join(" ".join(l) for l in state()["layer"]) or "nothing over home"
-    fail("A flick up didn't open All apps" + (" (a second one, 3 s later, did)" if again else " (nor did a second one)") + "; " + over)
+    fail("A flick up didn't open All apps" + (" (a second one, 3 s later, did)" if again else " (nor did a second one)") + "; " + over + "; the ignored touch: " + first)
     return again
 
 
@@ -477,7 +478,7 @@ def flick_after_return():
             pause(1)
             if state().get("sheet", ["?"])[0] != "open":
                 over = "; ".join(" ".join(l) for l in state()["layer"]) or "nothing over home"
-                fail("A flick up %.1f s after %s didn't open All apps; %s" % (wait, way, over))
+                fail("A flick up %.1f s after %s didn't open All apps; %s; last touch: %s" % (wait, way, over, " ".join(state().get("touch", ["?"]))))
     reset()
 
 
