@@ -1,1 +1,1 @@
-41 tap 385 120
+42 press At a time
