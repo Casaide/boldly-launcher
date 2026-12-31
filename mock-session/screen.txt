@@ -1,5 +1,5 @@
-step 44
-done: 44 back
+step 45
+done: 45 press Keep it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -7,34 +7,7 @@ tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-button 'Back' at 32,58
-button 'Code' at 529,57
-button 'Make with your agent' at 632,57
-text 'PUT TOGETHER' at 360,91
-button 'Battery' at 360,126
-text 'Starts when you tap it' at 285,185
-text 'Make it start by itself' at 627,185
-text 'Radios around' at 347,246
-text 'Radios near this phone, with their signal' at 347,265
-text 'reads' at 644,254
-button 'Remove' at 680,255
-text 'gives' at 41,297
-text 'radio' at 88,297
-text 'text? radios · title Radios found' at 351,379
-text 'acts' at 647,368
-button 'Remove' at 680,369
-text 'Add a step' at 373,442
-text 'NEXT' at 360,485
-text 'If…' at 55,529
-text 'Torch on/off' at 164,529
-text "What's playing" at 309,529
-text 'Battery' at 439,529
-text 'Show in' at 43,1501
-button 'Hold menu' at 231,1501
-button 'Home' at 543,1501
-text 'Try it' at 154,1556
-text 'Keep it' at 516,1556
-text '11:35' at 113,105
+text '11:36' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -46,3 +19,4 @@ text 'Settings' at 105,1508
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+text '“Battery” saved' at 359,1422
