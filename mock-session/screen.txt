@@ -1,5 +1,5 @@
-step 56
-done: 56 press Done
+step 57
+done: 57 press Name it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
