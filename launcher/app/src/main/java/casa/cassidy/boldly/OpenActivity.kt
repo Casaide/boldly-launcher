@@ -85,6 +85,20 @@ class OpenActivity : Activity() {
         runOnUiThread { review(folder, files, lines, read.skipped, ChangePreview(this, folder.read(night()), store).let { p -> p.build(files, home)?.let { v -> v to lines.filter { about[it] !in p.shows } } }) }
     }
 
+    // A colour said as #RRGGBB gets a dot of that colour in front of it.
+    private fun dots(t: String): CharSequence {
+        val out = android.text.SpannableStringBuilder()
+        var at = 0
+        Regex("#[0-9A-Fa-f]{6}").findAll(t).forEach { m ->
+            out.append(t, at, m.range.first)
+            val c = android.graphics.Color.parseColor(m.value)
+            out.append("● ", android.text.style.ForegroundColorSpan(c), 0)
+            out.append(m.value)
+            at = m.range.last + 1
+        }
+        return out.append(t.substring(at))
+    }
+
     private fun night() = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
 
     // picture: the change drawn as it will look, and the lines still to say in words.
@@ -107,7 +121,7 @@ class OpenActivity : Activity() {
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(10f).toInt(), 0, dp(6f).toInt()) }
         picture?.let { (v, _) -> list.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6f).toInt() }) }
         val words = picture?.second ?: lines.ifEmpty { if (files.isEmpty() && skipped.isEmpty()) listOf("This is already how your home is.") else emptyList() }
-        words.forEach { list.addView(text("• $it", 15f, look.ink).apply { setPadding(0, dp(3f).toInt(), 0, dp(3f).toInt()) }) }
+        words.forEach { list.addView(text("• $it", 15f, look.ink).apply { text = dots(text.toString()); setPadding(0, dp(3f).toInt(), 0, dp(3f).toInt()) }) }
         skipped.forEach { list.addView(text(it, 14f, look.soft).apply { setPadding(0, dp(6f).toInt(), 0, 0) }) }
         // Never a dead end: what arrived, and a way on.
         val (from, head) = arrived
