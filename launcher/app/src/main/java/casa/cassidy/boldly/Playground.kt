@@ -90,6 +90,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
+        act.abilities.card.close(now = true)
         steps = JSONArray(from.toString())
         editing = file
         start = starts?.takeIf { it.length() > 0 }
