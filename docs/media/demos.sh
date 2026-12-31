@@ -331,42 +331,39 @@ stop
 shot 6-videos-end
 fi
 
-# 9. The Playground (check only, not for the README).
+# 9. The Playground (check only, not for the README), light then dark.
 if want 9; then
-home
+for look in light dark; do
+adb shell "sed -i 's/^look: .*/look: \"$look\"/' $folder/theme.cue"
+home 12
 adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
 sleep 8
-shot 9-01-empty
-press "If…" 4
-shot 9-02-ifwhat
-press "Battery" 5
-press "Allow" 5
-shot 9-03-check
-press "If battery" 6
-shot 9-04-if
+press "Allow" 6
+shot 9-$look-01-example
 press "Light" 3
-shot 9-05-light
-press "Torch on" 6
-shot 9-06-then
-press "OTHERWISE" 3
+shot 9-$look-02-light
+press "Is the torch on?" 6
+press "Allow" 6
+shot 9-$look-03-asked
 press "Torch off" 6
-shot 9-07-else
-xy=$(at "PRETEND")
-if [ -n "$xy" ]; then y=${xy#* }; adb shell input swipe 600 $y 200 $y 900; sleep 6; fi
-shot 9-08-pretend
-press "‹ Light" 3
-hold_on "Sound"
-shot 9-09-ring
-adb shell input tap 360 1500
-sleep 3
-press "Apps" 3
-shot 9-10-apps
-press "‹ Apps" 3
+shot 9-$look-04-then
+press "OTHERWISE" 4
+shot 9-$look-05-otherwise
+press "Torch on" 6
+shot 9-$look-06-both
+press "Undo" 5
+shot 9-$look-07-undo
 press "A–Z" 4
-shot 9-11-az
-press "‹ All" 3
-press "Code" 4
-shot 9-12-code
+shot 9-$look-08-az
+adb shell input keyevent 4
+sleep 3
+home 4
+adb shell input swipe 360 700 360 700 900
+sleep 3
+shot 9-$look-09-menu
+adb shell input keyevent 4
+sleep 2
+done
 fi
 
 echo done
