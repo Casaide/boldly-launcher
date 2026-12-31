@@ -14,3 +14,4 @@
 13 done: 13 press Keep it
 14 nothing on screen says 'Put on home'
 15 done: 15 hold 266 705 900
+16 done: 16 home
