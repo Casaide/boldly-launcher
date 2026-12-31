@@ -1,1 +1,2 @@
 0 ready
+1 done: 1 wait 1
