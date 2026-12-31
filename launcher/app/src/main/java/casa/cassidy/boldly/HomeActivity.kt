@@ -87,18 +87,22 @@ class HomeActivity : Activity() {
     }
 
     override fun onCreate(state: Bundle?) {
+        BootLog.mark("onCreate start")
         super.onCreate(state)
         safeStart()
-        main.post { runCatching { engine.onTorch { main.post { if (!safe) arrange.show(setup); if (store.made.any { it.routine }) { store.refreshMade(); icons.warm(store.made); fillAll() } } } } }
+        main.post { BootLog.mark("engine post start"); runCatching { engine.onTorch { main.post { if (!safe) arrange.show(setup); if (store.made.any { it.routine }) { store.refreshMade(); icons.warm(store.made); fillAll() } } } } }
         if (safe) android.os.Handler(mainLooper).postDelayed({ notice("Home opened plain after a problem", (if (folder.canUndo) "Undo last change" else "Fix with ${agents.name}") to { if (folder.canUndo) { undo(); safe = false; reload() } else askAgent("Boldly closed unexpectedly when it opened. Please look at status.json in my Boldly folder and help me fix home.json.", "Fix with ${agents.name}") }) }, 1500)
         window.setDecorFitsSystemWindows(false)
         if (Build.VERSION.SDK_INT >= 35) window.setFrameRateBoostOnTouchEnabled(true)
 
+        BootLog.mark("folder start")
         folder = Folder(this).apply {
             Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
             seed()
         }
+        BootLog.mark("folder seeded")
         setup = folder.read(night())
+        BootLog.mark("setup read")
         store = AppStore(this)
         icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
         menu = HoldMenu(this, setup.look)
@@ -107,6 +111,7 @@ class HomeActivity : Activity() {
         store.listen { io.execute { engine.refreshOffers(); main.post { offerNews() } } }
         store.refreshMade()
         icons.warm(store.apps + store.made)
+        BootLog.mark("store+icons")
 
         stage = Stage()
         arrange = Arrange(this, icons, store, folder, stage, setup.look).apply { setup = this@HomeActivity.setup }
@@ -152,6 +157,8 @@ class HomeActivity : Activity() {
         stage.addView(sheet, 3, FrameLayout.LayoutParams(-1, -1))
         stage.addView(meter, FrameLayout.LayoutParams(-1, -2))
         setContentView(stage)
+        BootLog.mark("views built")
+        stage.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener { var done = false; override fun onDraw() { if (!done) { done = true; BootLog.mark("first draw") } } })
 
         stage.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -1452,6 +1459,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onResume() {
+        BootLog.mark("onResume")
         super.onResume()
         resumed = true
         stage.post { restSheet() }

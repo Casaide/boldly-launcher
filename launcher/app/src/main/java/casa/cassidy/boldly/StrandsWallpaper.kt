@@ -57,6 +57,7 @@ class StrandsWallpaper : WallpaperService() {
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder)
+            BootLog.mark("wallpaper engine created")
             setTouchEventsEnabled(false)
             setOffsetNotificationsEnabled(false)
         }
@@ -91,6 +92,7 @@ class StrandsWallpaper : WallpaperService() {
         // yet: then it's the copy kept from last time in storage Android opens
         // at boot (or Boldly's own lines), never Android's default picture.
         private fun load() {
+            BootLog.mark("wallpaper load unlocked=${getSystemService(android.os.UserManager::class.java)?.isUserUnlocked}")
             val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             val early = getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == false
             val kept = createDeviceProtectedStorageContext()

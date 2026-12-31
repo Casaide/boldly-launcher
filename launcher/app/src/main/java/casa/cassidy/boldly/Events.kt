@@ -155,7 +155,7 @@ class StartsReceiver : BroadcastReceiver() {
         Thread {
             try {
                 when (intent.action) {
-                    Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Starts.sync(context)
+                    Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> { BootLog.mark("starts sync start"); Starts.sync(context); BootLog.mark("starts sync done") }
                     BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                         val d = (if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE))
                         val name = runCatching { d?.alias ?: d?.name }.getOrNull().orEmpty()

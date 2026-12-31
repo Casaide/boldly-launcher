@@ -1,0 +1,48 @@
+name: Boot timing
+# Measuring only (try-boot/* branches): Boldly after a restart, release build.
+on:
+  push:
+    branches: ['try-boot/**']
+permissions: {}
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build (release, throwaway key)
+        working-directory: launcher
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/k.p12" -storetype PKCS12 -storepass passpass -keypass passpass -alias t -keyalg RSA -keysize 2048 -validity 30 -dname CN=t
+          ./gradlew --no-daemon -q assembleRelease -Pboldly.versionName=boot -Pboldly.abis=x86_64 -Pboldly.store="$RUNNER_TEMP/k.p12" -Pboldly.storePassword=passpass -Pboldly.alias=t -Pboldly.keyPassword=passpass
+          cp app/build/outputs/apk/release/*.apk ../boldly.apk
+      - name: Hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 720x1600
+          script: sh launcher/test/boot/boot.sh boldly.apk boot-out; python3 launcher/test/boot/report.py boot-out
+      - name: Pictures
+        if: always()
+        run: |
+          python3 launcher/test/boot/report.py boot-out >> "$GITHUB_STEP_SUMMARY" || true
+          for f in boot-out/*keyguard.png boot-out/*after-2.png boot-out/*after-4.png boot-out/*after-8.png boot-out/wallpaper-*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN $(basename "$f")"; base64 -w 4000 "$f"; echo "END $(basename "$f")"
+          done

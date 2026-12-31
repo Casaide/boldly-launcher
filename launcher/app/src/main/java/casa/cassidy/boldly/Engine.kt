@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // (send, pay, delete, install) always ask. Every run is logged with what
 // caused it. Any thread but the main one (asking waits for the person).
 class Engine private constructor(private val context: Context) {
+    init { BootLog.mark("engine init start") }
     val store = AppStore(context).apply { start() }
     private val phone by lazy { Phone(context, store) }
     private val prefs = context.getSharedPreferences("boldly-allow", Context.MODE_PRIVATE)
@@ -545,6 +546,6 @@ class Engine private constructor(private val context: Context) {
         private val REF = Regex("^\\$[a-z][a-zA-Z0-9]*(\\.([a-zA-Z0-9]+|\\*))*$")
         private val TEMPLATE = Regex("\\$\\{([^}]+)\\}")
         @Volatile private var one: Engine? = null
-        fun of(context: Context): Engine = one ?: synchronized(this) { one ?: Engine(context.applicationContext).also { one = it } }
+        fun of(context: Context): Engine = one ?: synchronized(this) { one ?: Engine(context.applicationContext).also { one = it; BootLog.mark("engine ready") } }
     }
 }

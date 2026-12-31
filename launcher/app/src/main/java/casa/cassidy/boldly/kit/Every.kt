@@ -1,5 +1,6 @@
 package casa.cassidy.boldly.kit
 
+import casa.cassidy.boldly.BootLog
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -89,6 +90,7 @@ object Every {
 
 class EveryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        BootLog.mark("every receiver ${intent.action}")
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) { Every.rebook(context); return }
         val name = intent.getStringExtra("routine") ?: return
         val done = goAsync()
