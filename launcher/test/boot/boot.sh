@@ -24,7 +24,7 @@ unlock_and_watch() {
     [ $((i % 2)) = 0 ] && pic "$tag-after-$i"
     sleep 0.4
   done
-  adb logcat -d -v uptime > "$out/$tag-logcat.txt"
+  adb logcat -d -v monotonic > "$out/$tag-logcat.txt"
   grep -E "BoldlyBoot|Displayed|FallbackHome|WallpaperManagerService|ActivityTaskManager: START.*HOME|Fully drawn|wallpaper|ACTION_USER_UNLOCKED|USER_UNLOCKED" "$out/$tag-logcat.txt" | grep -v "^--------- " > "$out/$tag-key.txt"
   echo "== $tag" ; grep -E "BoldlyBoot|Displayed" "$out/$tag-key.txt" | head -40
 }
@@ -52,18 +52,19 @@ for m in re.finditer(r'<node [^>]*>', x):
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n).group(1)))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
 )
-  [ -n "$b" ] && { adb shell input tap $b; echo "tapped $1 at $b"; } || echo "no $1"
+  if [ -n "$b" ]; then adb shell input tap $b; echo "tapped $1 at $b"; else echo "no $1"; return 1; fi
 }
 pic wallpaper-preview
 tapText "set wallpaper" || true; sleep 2; pic wallpaper-dialog
-tapText "home and lock" || tapText "both" || true; sleep 3
+grep -oE 'text="[^"]+"' "$out/ui.xml" | head -30
+tapText "lock screen" ; sleep 3
 adb shell dumpsys wallpaper | grep -iE "component|mWallpaperComponent|Lock" | head -20 | tee "$out/wallpaper-set.txt"
 adb shell input keyevent KEYCODE_HOME
 
 echo "== cold starts (process killed, already unlocked)" | tee "$out/cold.txt"
 for i in 1 2 3 4 5; do
   adb shell am force-stop $app; sleep 3
-  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME | grep -E "TotalTime|WaitTime" | tr '\n' ' ' | tee -a "$out/cold.txt"; echo | tee -a "$out/cold.txt"
+  adb shell am start -W -n $app/.HomeActivity | grep -E "TotalTime|WaitTime" | tr '\n' ' ' | tee -a "$out/cold.txt"; echo | tee -a "$out/cold.txt"
 done
 
 # 1. Restart, unlock as soon as Android says it booted.
@@ -78,7 +79,8 @@ done
 
 # 2. The emulator's own launcher, for comparison.
 adb shell pm enable com.android.launcher3 > /dev/null 2>&1; adb shell pm enable com.google.android.apps.nexuslauncher > /dev/null 2>&1
-stock=$(adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME | grep -m1 -oE "com\.(android\.launcher3|google\.android\.apps\.nexuslauncher)/[^ ]+" | tr -d '\r')
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tee -a "$out/times.txt"
+stock=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r ' | grep / | grep -v -e boldly -e settings | head -1)
 echo "stock home: $stock" | tee -a "$out/times.txt"
 adb shell cmd package set-home-activity "$stock"
 adb reboot; waitboot
