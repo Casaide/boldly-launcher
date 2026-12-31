@@ -8,7 +8,7 @@ export const tryThese = [
     id: 'coin',
     title: 'Toss a coin',
     ask: 'A button that tosses a coin and tells me heads or tails.',
-    where: "Hold home, tap What Boldly can do, and it's under Yours.",
+    where: 'Hold home › What Boldly can do › Yours.',
     hue: '#7B5CE6',
     files: {
       'routines/coin.cue': ['subroutine', 'title "Toss a coin"\nside = rand.pick in: [heads, tails]\nflow.give $side.value'],
@@ -18,7 +18,7 @@ export const tryThese = [
     id: 'bedtime',
     title: 'Bedtime in one tap',
     ask: 'A Bedtime button: quiet, torch off, alarm at seven.',
-    where: 'It asks before it changes anything, unless you choose Always.',
+    where: 'Asks first, unless you choose Always.',
     hue: '#C2408E',
     files: {
       'routines/bedtime.cue': ['subroutine', 'title "Bedtime"\nvolume.set level: 15\ntorch.off\nalarm.set hour: 7 minute: 0 label: "Morning"'],
@@ -28,7 +28,7 @@ export const tryThese = [
     id: 'glance',
     title: 'A strip with the time and battery',
     ask: 'A strip across home with the time and the battery.',
-    where: 'Then hold home, tap Add, then Add widget, and pick Glance.',
+    where: 'Then hold home › Add › Add widget › Glance.',
     hue: '#1F6CC4',
     files: {
       'widgets/glance.cue': [
@@ -41,7 +41,7 @@ export const tryThese = [
     id: 'battery-low',
     title: 'Tell me when the battery is low',
     ask: 'Tell me once when the battery drops under 20%.',
-    where: 'It checks every 15 minutes by itself and tells you once.',
+    where: 'Checks every 15 minutes.',
     hue: '#1E9F6F',
     files: {
       'routines/battery-low.cue': [
@@ -54,7 +54,7 @@ export const tryThese = [
     id: 'car-near',
     title: 'Tell me when the car is near',
     ask: "Let me know when I'm near the car, by its Bluetooth.",
-    where: 'Change "Car" to your car\'s Bluetooth name. It tells you when the car turns up, and not again until it has gone and come back.',
+    where: 'Put your car\'s Bluetooth name in place of "Car".',
     hue: '#1F8FC4',
     files: {
       'routines/car-near.cue': [
@@ -67,7 +67,7 @@ export const tryThese = [
     id: 'pause',
     title: "Pause the music, if it's playing",
     ask: "A button that pauses whatever's playing, and does nothing if nothing is.",
-    where: "Hold home, tap What Boldly can do, and it's under Yours.",
+    where: 'Hold home › What Boldly can do › Yours.',
     hue: '#E0603A',
     files: {
       'routines/pause-if-playing.cue': ['subroutine', 'title "Pause if playing"\nmusic = media.now\nflow.if $music.playing == true {\n  media.toggle\n}'],
@@ -77,7 +77,7 @@ export const tryThese = [
     id: 'night',
     title: 'A calmer home by night',
     ask: 'Make home dark with slower lines and an orange accent.',
-    where: 'This replaces your whole look file. Boldly lists what would change first, and Undo puts your old look back.',
+    where: 'Replaces your look. Undo brings it back.',
     hue: '#E0562B',
     files: {
       'theme.cue': ['cue', 'background: "strands/calm"\nlook: "dark"\naccent: "#E0562B"\ndrift: "gentle"'],
@@ -87,7 +87,7 @@ export const tryThese = [
     id: 'dice',
     title: 'Roll a die',
     ask: 'A button that rolls a die.',
-    where: "Hold home, tap What Boldly can do, and it's under Yours.",
+    where: 'Hold home › What Boldly can do › Yours.',
     hue: '#E0A100',
     files: {
       'routines/dice.cue': ['subroutine', 'title "Roll a die"\nroll = rand.int from: 1 to: 6\nflow.give $roll.value'],
@@ -103,7 +103,7 @@ export const builtIn = [
     ask: 'Put my loyalty cards in the hold menu, so I can show one at the till without opening an app.',
     media: 'codes.webp',
     alt: 'A recording: holding home and tapping Codes lists the saved cards; tapping one shows its code full screen',
-    text: 'Hold home and tap Codes. Scan a card once, and after that it fills the screen, bright, for the scanner at the till. The camera and the code drawing come with Boldly; where the list sits and what a tap does are one file, menu.cue.',
+    text: 'Hold home, tap Codes, tap a card.',
     doc: 'cookbook/#your-loyalty-cards-in-the-hold-menu',
   },
   {
@@ -112,7 +112,7 @@ export const builtIn = [
     ask: 'Make me an app for the films and series on my Jellyfin, with carry on watching first.',
     media: 'videos.webp',
     alt: 'A recording: the Videos app with shelves of film posters from a Jellyfin server',
-    text: 'Videos is a whole app made of files, for your own Jellyfin server: carry on watching, what is new, every film and series, and a player that picks up where you left off. The shelves and screens are CUE files your agent can rearrange.',
+    text: 'For your own Jellyfin server. Picks up where you left off.',
     doc: 'cookbook/#your-films-and-series',
   },
   {
@@ -121,7 +121,7 @@ export const builtIn = [
     ask: "Turn the torch on when the room goes dark, and let me drag where dark starts.",
     media: 'app.webp',
     alt: 'A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again',
-    text: 'Torch by light is a full-screen app in under 100 lines: a dial on the light sensor with two marks you drag, and a routine that switches the torch once the room has been dark for two seconds. It is in All apps.',
+    text: 'Torch by light, in All apps.',
     doc: 'cookbook/#the-torch-that-knows-when-its-dark',
   },
 ]

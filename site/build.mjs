@@ -84,8 +84,8 @@ ${body(to)}
 </main>
 <footer class="foot">
   <div>
-    <p><strong>Boldly</strong> is free and open source under the Apache License 2.0, made by Casaide.</p>
-    <p>This site keeps no cookies, runs no analytics and loads nothing from anywhere else.</p>
+    <p><strong>Boldly</strong> is free and open source (Apache 2.0). Made by Casaide.</p>
+    <p>No cookies, no tracking.</p>
   </div>
   <nav aria-label="More">
     <a href="${to('#get-it')}">Get it</a>
@@ -120,69 +120,68 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede">Boldly is a home screen for Android. Your home, dock, look, menu and routines are small text files in one folder, so you, your agent or a script can change any of it, and one tap puts it back.</p>
+    <p class="lede">A home screen for Android that you change by asking for what you want.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
-    <p class="small">Free and open source. Android 10 or newer, no account, no Google services needed.</p>
+    <p class="small">Free and open source. Android 10 and up. No account.</p>
   </div>
 </section>
 
 <section class="row">
   ${clip(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home, the lines still moving gently')}
   <div class="say">
-    <h2>It feels like a normal launcher</h2>
-    <p>Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. There’s nothing to learn on day one. The lines behind home move gently, and slip a little where you touch them (like the ones at the top of this page).</p>
+    <h2>A normal launcher</h2>
+    <p>Your wallpaper, your apps, your dock. Every app works as it did.</p>
   </div>
 </section>
 
 <section class="row flip">
   ${clip(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home')}
   <div class="say">
-    <h2>Ask, then Try it, or Undo</h2>
-    <p>Hold empty space, tap <strong>Make something with your agent</strong>, and say what you want. Claude, ChatGPT, QVAC or whichever agent app you use answers with whole files, and you share the answer back.</p>
-    <p>Boldly checks each file and lists what would change. Nothing happens until you tap <strong>Try it</strong>, and <strong>Undo</strong> puts it all back. Nothing an agent sends runs by itself.</p>
-    <p><a href="${to('docs/changes/')}">How Try and Undo work</a></p>
+    <h2>Ask for a change</h2>
+    <p>Tell your agent what you want and share its answer to Boldly. Tap <strong>Try it</strong>, or <strong>Undo</strong>.</p>
+    <p>Claude, ChatGPT, QVAC or any other agent app.</p>
+    <p><a href="${to('docs/changes/')}">Try and Undo</a></p>
   </div>
 </section>
 
 <section class="row">
   ${clip(to, 'files.webp', 'A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark')}
   <div class="say">
-    <h2>Save a file, home changes</h2>
-    <p>The folder is in Android’s Files app too. Edit a file on the phone, from Boldly Terminal or from a computer, and home redraws within a second.</p>
+    <h2>Or edit the files</h2>
+    <p>Home is a folder of small text files. Save one and home changes.</p>
     ${code('cue', '// home.cue\ncards: [{title: "From a file", text: "home.cue put this card here."}]\nitems: [\n\t{widget: "battery", size: [2, 1]},\n\t{routine: "battery-check"},\n]')}
-    <p>If a file has a typo, Boldly keeps the last copy that worked and writes down why, so a bad edit never leaves you with a broken phone. <a href="${to('docs/folder/')}">The folder</a></p>
+    <p><a href="${to('docs/folder/')}">The folder</a></p>
   </div>
 </section>
 
 <section class="row flip">
   ${clip(to, 'routine.webp', 'A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code')}
   <div class="say">
-    <h2>Everything is a capability</h2>
-    <p>The phone’s sensors, radios and settings, other apps, and Boldly itself are about a hundred named capabilities. Routines, widgets and small apps made of files put them together, one step a line.</p>
+    <h2>Routines</h2>
+    <p>One step a line, using the phone’s sensors, radios, settings and other apps.</p>
     ${code('subroutine', 'title "Battery low"\ntime.every 15m\nb = battery.get\nflow.if $b.level < 20 once {\n  phone.notify title: "Battery low" text: "${b.level}% left"\n}')}
-    <p>You decide what runs: reads ask once, acts ask every time unless you choose Always, and sending, paying, deleting and installing always ask. <a href="${to('docs/routines/')}">Routines</a></p>
+    <p>Reads ask once. Acts ask every time, unless you choose Always. <a href="${to('docs/routines/')}">Routines</a></p>
   </div>
 </section>
 
 <section class="band">
-  <h2>Make something, pass it on</h2>
-  <p>Everything you make in Boldly is a file, so it travels. <strong>Share my setup</strong> puts your whole home, with its widgets, routines and apps, in one file anyone can open with Boldly, see what it would change, and try. A routine or an app goes the same way: send the files, or paste them into a chat.</p>
+  <h2>Share what you make</h2>
+  <p>Your whole home fits in one file. So does a routine or an app.</p>
   <p class="actions"><a class="button main" href="${to('gallery/')}">Things to try</a><a class="button" href="${SHARE}" rel="noopener">Share yours</a></p>
 </section>
 
 <section class="get" id="get-it">
   <h2>Get it</h2>
-  <p>Boldly is new and still being tested. It runs on Android 10 or newer (the moving lines need Android 13), with no account and no Google services.</p>
-  <p>The easiest way to install it and get updates is <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a>. With Obtainium on your phone, tap:</p>
+  <p>Install it with <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a> and it keeps itself up to date.</p>
   <p class="actions"><a class="button main" href="${esc(getBoldly)}" rel="noopener">Add Boldly to Obtainium</a><a class="button" href="${esc(getTerminal)}" rel="noopener">Add Boldly Terminal</a></p>
-  <p>Or take the APK straight from the <a href="${RELEASES}" rel="noopener">releases page</a>. Then <a href="${to('docs/start-here/')}">start here</a>: pick your agent and make your first change in a couple of minutes.</p>
+  <p>Or download the APK from <a href="${RELEASES}" rel="noopener">GitHub</a>. Then <a href="${to('docs/start-here/')}">start here</a>.</p>
 </section>
 
 <section class="row os-teaser">
   <div class="say">
-    <h2>BoldlyOS, coming</h2>
-    <p>The launcher is the first half. BoldlyOS is the same idea as a whole phone, with your agent running on the phone itself and editing the same folder. Everything you make in Boldly carries straight over.</p>
-    <p><a href="${to('os/')}">More about BoldlyOS</a></p>
+    <h2>BoldlyOS</h2>
+    <p>The same idea, for the whole phone. Coming later.</p>
+    <p><a href="${to('os/')}">BoldlyOS</a></p>
   </div>
 </section>
 `,
@@ -206,19 +205,19 @@ const tryCard = (to, it) => {
 mkdirSync(join(out, 'try'), { recursive: true })
 page('gallery/', {
   title: 'Things to try',
-  description: 'Routines, widgets, looks and whole apps to try in Boldly, each with what you would ask your agent and the files behind it.',
+  description: 'Routines, widgets and looks to try in Boldly, with the files behind them.',
   body: (to) => `
 <div class="intro">
   <h1>Things to try</h1>
-  <p>Each of these is what you’d ask your agent, and the file it would send back. On your phone, tap <strong>Try on my phone</strong> and pick <strong>Open with Boldly</strong>: Boldly lists what would change, and nothing happens until you tap <strong>Try it</strong>. Or tap <strong>Copy</strong>, open Boldly and tap <strong>Use what you copied</strong>.</p>
-  <p class="small">You need <a href="${to('#get-it')}">Boldly</a> on the phone. Change any of them as much as you like, or ask your agent to.</p>
+  <p>On your phone, tap <strong>Try on my phone</strong> and open it with Boldly. Nothing changes until you tap <strong>Try it</strong>.</p>
+  <p class="small">Or tap <strong>Copy</strong>, then <strong>Use what you copied</strong> in Boldly.</p>
 </div>
 <section class="cards" aria-label="Small things to try">
 ${tryThese.map((it) => tryCard(to, it)).join('\n')}
 </section>
 <div class="intro">
   <h2>Already in Boldly</h2>
-  <p>Bigger things that come with Boldly. They’re made of the same files, so you or your agent can change any part of them.</p>
+  <p>Change any of these by asking.</p>
 </div>
 <section class="built">
 ${builtIn
@@ -229,15 +228,14 @@ ${builtIn
     <h3>${esc(it.title)}</h3>
     <p class="ask">“${esc(it.ask)}”</p>
     <p>${esc(it.text)}</p>
-    <p><a href="${to('docs/' + it.doc)}">The files behind it</a></p>
+    <p><a href="${to('docs/' + it.doc)}">The files</a></p>
   </div>
 </article>`,
   )
   .join('\n')}
 </section>
 <section class="band">
-  <h2>Made one you like?</h2>
-  <p>Share it with its files and a screenshot, and it might end up here.</p>
+  <h2>Made something?</h2>
   <p class="actions"><a class="button main" href="${SHARE}" rel="noopener">Share yours</a></p>
 </section>
 `,
@@ -301,7 +299,7 @@ for (const name of docOrder) docPage(name, `${name}.md`)
 
 page('os/', {
   title: 'BoldlyOS, coming',
-  description: 'BoldlyOS is Boldly as a whole phone: calls, messages, notifications and settings as capabilities, with your agent running on the phone itself.',
+  description: 'BoldlyOS: Boldly for the whole phone. Coming later.',
   body: (to) => `
 <section class="hero os">
   <div class="strands" data-strands>
@@ -309,17 +307,16 @@ page('os/', {
     <img class="picture night" src="${to('strands/flight-night.jpg')}" alt="" width="780" height="1688">
   </div>
   <div class="hero-text">
-    <p class="kicker">Coming</p>
     <h1>BoldlyOS</h1>
-    <p class="lede">The launcher is the first half. BoldlyOS is the same idea as a whole phone.</p>
+    <p class="lede">Boldly for the whole phone.</p>
   </div>
 </section>
 <section class="prose">
-  <p>Calls, messages, notifications and settings become capabilities too, so routines, widgets and your agent can use them the same way they use the torch or the battery today. Your agent runs on the phone itself and edits the same folder, with the same Try it and Undo.</p>
-  <p>It’s built on /e/OS, with no Google services, on the Fairphone 6 first. Everything you make in Boldly carries straight over, because it’s the same files.</p>
-  <h2>Hear when it’s ready</h2>
-  <p>Watch the releases on GitHub (<strong>Watch</strong>, then <strong>Custom</strong>, then <strong>Releases</strong>) and you’ll hear when there’s something to install. In the meantime, <a href="${to('#get-it')}">Boldly</a> runs on the phone you have now.</p>
-  <p class="actions"><a class="button main" href="${REPO}" rel="noopener">Watch on GitHub</a><a class="button" href="${to('#get-it')}">Get Boldly now</a></p>
+  <p>Calls, messages, notifications and settings, changed the same way as home. Your agent runs on the phone.</p>
+  <p>Built on /e/OS, no Google services, Fairphone 6 first. What you make in Boldly carries over.</p>
+  <h2>Coming later</h2>
+  <p>Watch the releases on GitHub to hear when.</p>
+  <p class="actions"><a class="button main" href="${REPO}" rel="noopener">GitHub</a><a class="button" href="${to('#get-it')}">Get Boldly</a></p>
 </section>
 `,
 })
@@ -335,7 +332,7 @@ for (const f of used) cpSync(join(root, 'docs/media', f), join(out, 'media', f))
 
 page('404/', {
   title: 'Not here',
-  body: (to) => `<section class="prose"><h1>Nothing here</h1><p>That page doesn’t exist, or it moved. Try <a href="${to('')}">the start</a>, <a href="${to('gallery/')}">things to try</a> or <a href="${to('docs/')}">the docs</a>.</p></section>`,
+  body: (to) => `<section class="prose"><h1>Nothing here</h1><p>Try <a href="${to('')}">the start</a>, <a href="${to('gallery/')}">things to try</a> or <a href="${to('docs/')}">the docs</a>.</p></section>`,
 })
 cpSync(join(out, '404/index.html'), join(out, '404.html'))
 rmSync(join(out, '404'), { recursive: true })
