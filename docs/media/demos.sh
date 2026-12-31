@@ -344,8 +344,7 @@ shot 10-01-home-button
 # The button is the first tile on home, under the clock.
 adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep CHILD
 xy=$(adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep CHILD | head -1 | awk '{print $3, $4}')
-adb shell input tap ${xy:-112 640}
-sleep 4
+tile 1 4
 press 'Always' 2; press 'Allow' 2; press 'Just this once' 2
 sleep 4
 shot 10-02-radio-card
@@ -399,6 +398,7 @@ home 8
 shot 10-16-small
 adb shell wm density 280
 adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+adb logcat -d -b crash | tail -60
 for f in $(adb shell ls $folder/widgets | tr -d '\r'); do echo "== $f"; adb shell cat $folder/widgets/$f; done | head -60
 fi
 

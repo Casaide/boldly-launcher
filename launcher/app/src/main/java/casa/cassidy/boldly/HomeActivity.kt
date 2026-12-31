@@ -715,7 +715,7 @@ class HomeActivity : Activity() {
     override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) {
         super.dump(prefix, fd, w, args)
         val done = java.util.concurrent.CountDownLatch(1)
-        main.post {
+        val job = Runnable {
             for (i in 0 until arrange.home.childCount) arrange.home.getChildAt(i).let { v -> val l = IntArray(2).also { v.getLocationOnScreen(it) }; w.println("CHILD ${v.javaClass.simpleName} ${l[0] + v.width / 2} ${l[1] + v.height / 2}") }
             for (i in 0 until arrange.home.childCount) (arrange.home.getChildAt(i) as? WidgetFrame)?.let { f ->
                 val l = IntArray(2).also { f.getLocationOnScreen(it) }
@@ -723,7 +723,7 @@ class HomeActivity : Activity() {
             }
             done.countDown()
         }
-        done.await(2, java.util.concurrent.TimeUnit.SECONDS)
+        if (Looper.myLooper() == Looper.getMainLooper()) job.run() else { main.post(job); done.await(2, java.util.concurrent.TimeUnit.SECONDS) }
     }
 
     private fun widgetContent(t: Tile.WidgetTile): View? = (0 until arrange.home.childCount).map { arrange.home.getChildAt(it) }
