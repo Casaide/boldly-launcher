@@ -765,7 +765,7 @@ class HomeActivity : Activity() {
         // question or list still open over it. Not while Boldly itself asked
         // Android for something (a photo, a widget, a file) and waits for it.
         // The page you were on stays (the screen going off stops home too).
-        if (!waiting) { ask.close(now = true); closeAll(keepPage = true) }
+        if (!waiting) { ask.close(now = true); firstRun.left(); closeAll(keepPage = true) }
     }
 
     // Boldly opened another screen for an answer and is waiting for it.
@@ -1408,6 +1408,7 @@ class HomeActivity : Activity() {
         main.postDelayed({ showNotice() }, 600)
         main.postDelayed({ maker.resumed() }, 400)
         catchup.resumed()
+        firstRun.back()
     }
 
     // A change that came over the link with Claude: home reloads by itself
