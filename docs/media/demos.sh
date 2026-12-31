@@ -350,17 +350,8 @@ sleep 4
 shot 10-02-radio-card
 press 'Add to home as details' 5
 shot 10-03-radio-widget
-# Bluetooth nearby, found the way a person would: hold, What Boldly can do, search.
-adb shell input swipe 360 1100 360 1100 900
-sleep 3
-press 'What Boldly can do' 4
-press 'Search all' 2
-adb shell input text 'nearby'
-sleep 3
-shot 10-04-search
-press 'Bluetooth nearby' 6
-press 'Always' 2; press 'Allow' 2; press 'Just this once' 2
-sleep 4
+# Bluetooth nearby (found by search in the last run).
+demo bluetooth.near
 shot 10-05-bt-signal
 press 'Nearby' 4
 shot 10-06-bt-nearby
