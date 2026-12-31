@@ -346,7 +346,7 @@ sleep 1
 press "Screen" 3
 press Allow 4
 shot result-card
-press Documents 3
+press Firefox 5
 shot result-tapped-through
 adb shell input keyevent 4
 sleep 2
