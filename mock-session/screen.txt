@@ -1,8 +1,8 @@
-step 22
-done: 22 tap 266 575
+step 23
+done: 23 back
 in front: com.google.android.apps.maps
 screen: 720x1600
-all apps: open
+all apps: closed
 tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
