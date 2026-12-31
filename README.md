@@ -34,7 +34,7 @@
 
 ## Get it
 
-Boldly is new and still being tested. It runs on Android 10 or newer (the moving lines need Android 13), with no account and no Google services needed.
+Boldly is new and still being tested. It runs on Android 11 or newer (the moving lines need Android 13), with no account and no Google services needed.
 
 The easiest way to install it and get updates is [Obtainium](https://github.com/ImranR98/Obtainium). Tap one of these on your phone with Obtainium installed:
 
