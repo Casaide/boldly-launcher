@@ -16,3 +16,4 @@
 15 done: 15 hold 266 705 900
 16 done: 16 home
 17 done: 17 hold 360 800 900
+18 done: 18 tap 250 1070
