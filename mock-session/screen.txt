@@ -1,5 +1,5 @@
-step 26
-done: 26 press Done
+step 27
+done: 27 press Undo
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -17,35 +17,32 @@ button 'Code' at 675,54
 text 'When you tap it' at 385,112
 text 'Tap to make it start by itself' at 385,131
 text 'If battery is below 20%' at 386,192
-text ' Battery 100%, the battery is charging · so Otherwise' at 392,213
-text 'PRETEND' at 70,249
-button 'THEN' at 185,282
-text ' acts' at 102,354
-text 'Waits' at 211,371
-button 'OTHERWISE' at 535,282
-text ' acts' at 452,354
-text 'Radios around' at 386,432
-text ' reads' at 106,453
-text ' · No radios' at 408,453
-text ' acts' at 102,535
-text 'Set the volume to 0%' at 366,596
-text ' acts' at 102,617
-text ' · waits' at 384,617
-button '×' at 674,606
-text 'Next goes here' at 360,678
+text ' checks' at 392,213
+button 'THEN' at 185,254
+text ' acts' at 102,326
+text 'Waits' at 211,343
+button 'OTHERWISE' at 535,254
+text ' acts' at 452,326
+text 'Waits' at 561,343
+text 'Radios around' at 386,404
+text ' reads' at 106,425
+text ' · waits' at 408,425
+text ' acts' at 102,507
+text ' · waits' at 404,507
+text 'Next goes here' at 360,568
 text 'Adds the end' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
-text 'Volume' at 192,1302
+text 'Told' at 192,1302
 text ' reads' at 59,1319
-text ' also ' at 88,1319
+text ' also your notices' at 119,1319
 text 'Is the torch on?' at 534,1302
 text ' reads' at 401,1319
 text ' a good start' at 449,1319
 text "What's playing" at 192,1358
 text ' reads' at 59,1375
 text ' a good start' at 107,1375
-text 'Timer' at 534,1358
+text 'Set volume' at 534,1358
 text ' acts' at 398,1375
 text ' a good start' at 443,1375
 button 'Yours' at 87,1422
@@ -72,6 +69,16 @@ button 'Apps, people and notices' at 87,1478
 text 'Apps' at 87,1471
 text '11 ' at 38,1487
 text '19' at 60,1487
+button 'Time and plans' at 223,1478
+text 'Time' at 223,1471
+text '4 ' at 171,1487
+text '5' at 187,1487
+button 'Lists, numbers and words' at 359,1478
+text 'Lists' at 359,1471
+text '23 ' at 310,1487
+text '0' at 329,1487
+text 'A–Z' at 495,1470
+text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
 text '11:31' at 113,105
