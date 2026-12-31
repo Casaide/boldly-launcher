@@ -1,1 +1,1 @@
-5 press Allow
+6 press Is the torch on?
