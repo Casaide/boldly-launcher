@@ -1,5 +1,5 @@
-step 27
-done: 27 tap 385 120
+step 28
+done: 28 press Battery runs low
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -11,11 +11,12 @@ text 'NEW' at 351,60
 text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
 button 'Back' at 28,54
-text 'PLAYGROUND' at 346,39
-button 'Name it' at 346,61
+text 'PLAYGROUND' at 312,39
+button 'Name it' at 312,61
+button 'Undo' at 604,54
 button 'Code' at 675,54
-text 'When you tap it' at 385,112
-text 'Tap to make it start by itself' at 385,131
+text 'Battery runs low' at 385,112
+text 'Starts by itself · tap to change' at 385,131
 text 'If battery is below 20%' at 386,192
 text ' Battery 100%, the battery is charging · so Otherwise' at 392,213
 text 'PRETEND' at 70,249
@@ -76,7 +77,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:31' at 113,105
+text '11:32' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -84,38 +85,3 @@ text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
 text 'Make it yours' at 360,304
 text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
 button 'All apps' at 360,1446
-text 'It starts when…' at 360,523
-text 'Pick one. You can also tell your agent: “when the car connects”.' at 360,554
-text 'TIME AND PLACE' at 360,582
-text 'At a time' at 385,617
-text '7:30 on weekdays, or every day' at 385,636
-text 'Every so often' at 385,671
-text 'Every 15 minutes, every hour' at 385,690
-text 'You arrive at a place' at 385,725
-text 'Home, work, a place you pick' at 385,744
-text 'You leave a place' at 385,779
-text 'Gives which place' at 385,798
-text 'THIS PHONE' at 360,831
-text 'Starts charging' at 385,866
-text 'Gives how full it is' at 385,885
-text 'Stops charging' at 385,920
-text 'Gives how full it is' at 385,939
-text 'Battery runs low' at 385,974
-text "When Android says it's low, about 15%" at 385,993
-text 'You unlock it' at 385,1028
-text 'Gives first: the first unlock after 5:00 today' at 385,1047
-text 'Joins a Wi-Fi' at 385,1082
-text 'Gives its name' at 385,1101
-text 'Leaves Wi-Fi' at 385,1136
-text 'Gives the name it was on' at 385,1155
-text 'NEARBY AND MESSAGES' at 360,1188
-text 'A Bluetooth device connects' at 385,1223
-text 'Car, speaker, watch. Gives its name' at 385,1242
-text 'A Bluetooth device goes' at 385,1277
-text 'Gives its name' at 385,1296
-text 'A notification comes in' at 385,1331
-text 'Gives who, which app, and the words' at 385,1350
-text 'WHILE AN APP IS OPEN' at 360,1383
-text "Light, movement and magnet start routines inside an app made of files, only while it's on screen." at 360,1412
-button 'Only when I start it' at 360,1486
-button 'Cancel' at 360,1531
