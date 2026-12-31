@@ -203,6 +203,9 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
         if (fit != rows) { rows = fit; drawnAt = -1L; post { show() } }
     }
 
+    // Put on home (or home drawn again): read now if it's old, not at the next minute.
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); postDelayed({ refresh() }, 600) }
+
     // Draws the kept answer (when it changed) and reads again when it's old
     // and home is on screen.
     fun refresh() {
