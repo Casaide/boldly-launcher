@@ -244,6 +244,8 @@ class AppActivity : Activity() {
         }
         setContentView(stage)
         window.statusBarColor = 0; window.navigationBarColor = 0
+        // Named before the first screen opens: what it showed last time is kept under this name.
+        appName = name
         val first = spec.optString("start", spec.optJSONObject("screens")?.keys()?.next() ?: "")
         // Back where it was left: the same screen, tab, way back and switches.
         val kept = getSharedPreferences("boldly-app-where", MODE_PRIVATE).getString(name, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -252,7 +254,7 @@ class AppActivity : Activity() {
             kept.optJSONArray("trail")?.let { t -> for (i in 0 until t.length()) t.optJSONArray(i)?.let { trail.add(it.optString(0) to it.optInt(1)) } }
             go(kept.optString("screen"), kept.optInt("tab"), push = false)
         } else go(first, 0, push = false)
-        appName = name
+        ahead()
         // Switches left on last time ask again (once) for their rules' actions.
         // Toggles left on whose turning-on runs something (Keep screen on) run it again.
         fun walk(o: Any?) {
@@ -607,6 +609,29 @@ class AppActivity : Activity() {
     // Last answers of read sources, per app, source and "with": kept in memory
     // and in the app's cache folder, so a screen opens with what it showed before.
     private var askedAll = false
+
+    // Sources marked "ahead: true" are read once when the app opens, whatever
+    // screen is showing, so the next screen (all films, say) opens full too.
+    private fun ahead() {
+        val live = spec.optJSONObject("live") ?: return
+        val names = live.keys().asSequence().filter { live.optJSONObject(it)?.optBoolean("ahead") == true }.toList()
+        if (names.isEmpty()) return
+        Thread {
+            names.forEach { n ->
+                val src = live.getJSONObject(n)
+                val r = Engine.of(this).run(src.optString("read"), filled(src.optJSONObject("with")), "view")
+                (r.value as? JSONObject)?.takeIf { r.ok }?.let { keepAnswer(n, src, it); warm(it) }
+            }
+        }.start()
+    }
+
+    // The pictures a kept answer names, fetched into the picture cache.
+    private fun warm(v: JSONObject) {
+        val list = v.optJSONArray("media") ?: return
+        for (i in 0 until minOf(list.length(), 24)) list.optJSONObject(i)?.let { o ->
+            listOf("poster", "still").mapNotNull { o.optString(it).takeIf { r -> r.startsWith("jf:") } }.forEach { casa.cassidy.boldly.Pictures.load(this, it, 480) { } }
+        }
+    }
 
     // Every capability the app's files name: its sources, the run actions on
     // its screens, and what its player reads (player.cue).
