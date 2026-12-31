@@ -247,8 +247,10 @@ def crashed():
     return ("Process: " + APP) in out or (anr not in ("", "0"))
 
 
-def clean(where):
-    """Home with nothing over it: All apps closed, no menu, no sheet, no page."""
+def clean(where, page_ok=False):
+    """Home with nothing over it: All apps closed, no menu, no sheet, no page.
+    A page beside home may stay when coming back the way you left (page_ok):
+    only Home always goes back to home itself."""
     if not at_rest(where):
         return False
     pause(0.8)
@@ -262,7 +264,7 @@ def clean(where):
         problems.append("the hold menu is open")
     if s.get("arrange", ["false"])[0] == "true":
         problems.append("a list is open over home")
-    if not at_home_page(s):
+    if not page_ok and not at_home_page(s):
         problems.append("a page beside home is showing (%s)" % s["pages"][0])
     for l in s["layer"]:
         problems.append("%s is open over home" % " ".join(l))
@@ -318,7 +320,7 @@ def ways_out(name, show, optional=False):
             break
         at_rest("opening " + name)
         leave()
-        if not clean("%s, left by %s" % (name, label)):
+        if not clean("%s, left by %s" % (name, label), page_ok=label in ("another app, then Back", "another app, then recent apps", "the screen off and on")):
             reset()
     dock_works(name)
 

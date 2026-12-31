@@ -4,8 +4,8 @@ name: Mock user
 # starts the emulator and waits for steps in mock-session/next.txt on that
 # branch, answering each with mock-session/screen.png and screen.txt. Steps
 # are a fixed list (tap, press, hold, swipe, type, back, home, wait, fresh,
-# end); nothing on the branch is run as a command. At most 50 minutes. Use
-# made-up data only (the repository is public) and delete the branch after.
+# end); nothing on the branch is run as a command. At most 50 minutes, then
+# the branch is deleted. Use made-up data only: the repository is public.
 on:
   push:
     branches: ['mock/**']
@@ -55,3 +55,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 720x1600
           script: sh launcher/test/screens/run.sh boldly.apk mock-out "" && python3 launcher/test/screens/mock.py serve "$BRANCH" 50
+      # The branch holds only the session's scratch: it goes when the session ends.
+      - name: Delete the session branch
+        if: always()
+        run: git push origin --delete "$GITHUB_REF_NAME" || true
