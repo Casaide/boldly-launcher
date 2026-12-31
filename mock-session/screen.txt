@@ -1,5 +1,5 @@
-step 24
-done: 24 press Try it
+step 25
+done: 25 tap 534 1364
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -77,6 +77,8 @@ button 'Lists, numbers and words' at 359,1478
 text 'Lists' at 359,1471
 text '23 ' at 310,1487
 text '0' at 329,1487
+text 'A–Z' at 495,1470
+text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
 text '11:30' at 113,105
@@ -90,3 +92,7 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+text 'Set volume' at 360,1373
+button 'Level (0–100)' at 360,1419
+button 'Done' at 360,1486
+button 'Cancel' at 360,1531

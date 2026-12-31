@@ -23,3 +23,4 @@
 22 done: 22 type Radios found
 23 done: 23 press Done
 24 done: 24 press Try it
+25 done: 25 tap 534 1364
