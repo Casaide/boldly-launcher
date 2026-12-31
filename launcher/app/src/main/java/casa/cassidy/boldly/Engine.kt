@@ -181,7 +181,7 @@ class Engine private constructor(private val context: Context) {
         val r = if (verb == null) routine(name) ?: return Result(false, error = "Boldly has no action called $name") else null
         val need = (if (verb != null) listOf(verb) else calls(r!!, HashSet()).distinct().mapNotNull(::verb)).filter { !allowed(it) && (it.risky || it.name !in permitted) }
         // Started by the clock (start: every), nobody is there to ask: only what's already allowed runs.
-        if (need.isNotEmpty() && (cause == "every" || !ask(name, need, params, cause))) { record(name, params, cause, "not allowed"); return Result(false, error = "Not allowed", denied = true) }
+        if (need.isNotEmpty() && (cause in QUIET || !ask(name, need, params, cause))) { record(name, params, cause, "not allowed"); return Result(false, error = "Not allowed", denied = true) }
         used(name)
         return try {
             val v = if (verb != null) verb.run(params) else Runner(false).routine(r!!, params)
@@ -197,6 +197,11 @@ class Engine private constructor(private val context: Context) {
             record(name, params, cause, e.toString()); Result(false, error = e.message?.takeIf { !it.contains("android.permission") } ?: "That didn't work on this phone.")
         }
     }
+
+    // Causes with nobody there to ask (the clock, catch-up reading in the
+    // background): only what's already allowed runs.
+    private val QUIET = setOf("every", "catch-up")
+    fun allowedNow(name: String) = verb(name)?.let { allowed(it) || it.name in permitted } ?: false
 
     // Reads run for real, acts are held back and listed. Nothing is asked
     // for acts; reads still need the person's OK once.

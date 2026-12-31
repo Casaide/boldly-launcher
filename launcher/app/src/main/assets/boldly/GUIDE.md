@@ -145,6 +145,14 @@ sends them anywhere. It keeps the last three days in Boldly's own private
 storage, not in this folder, so the person can look back after clearing;
 older than three days goes by itself.
 
+An app that offers `message.since` and `message.read` (Ekho does, for saved
+contacts, machines and ntfy topics) can hand its messages to catch-up
+directly. They show as their own cards, with a title, a picture from the
+topic's own server, how urgent they are, a link, and Mark read, which marks
+them read in the app and clears its notification. Catch-up asks once per app,
+and runs `message.since` only after the person picks Always. While the app
+answers, its own notifications are left out of catch-up.
+
 ```cue
 hide: ["com.strava", "com.android.vending"]
 ```
