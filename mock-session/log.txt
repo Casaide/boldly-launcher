@@ -15,3 +15,4 @@
 14 done: 14 type radios
 15 done: 15 press Done
 16 done: 16 press Try it
+17 done: 17 tap 300 524

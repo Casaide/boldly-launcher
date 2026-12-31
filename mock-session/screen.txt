@@ -1,5 +1,5 @@
-step 16
-done: 16 press Try it
+step 17
+done: 17 tap 300 524
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
