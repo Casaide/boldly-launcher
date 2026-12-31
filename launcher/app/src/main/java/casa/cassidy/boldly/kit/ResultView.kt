@@ -189,6 +189,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private fun table(p: Picture): View {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         if (p.marks.isEmpty()) return small(p.says)
+        if (p.marks.all { it.item.optString("link").startsWith("https://") }) return stories(p)
         p.marks.take(40).forEachIndexed { i, m ->
             val rest = m.item.keys().asSequence().filter { k -> m.item.optString(k) != m.label && m.item.opt(k) !is JSONObject && m.item.opt(k) !is JSONArray }.take(2)
                 .joinToString(" · ") { k -> "${Picture.words(k).lowercase()} ${Picture.say(m.item.opt(k))}" }
@@ -202,6 +203,33 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         }
         if (p.marks.size > 40) col.addView(small("and ${p.marks.size - 40} more"), LayoutParams(-1, -2).apply { topMargin = dp(10) })
         return col
+    }
+
+    // Things to read (a feed's stories, a site's tasks): the title, a line
+    // of what it's about, where and when; a tap opens it.
+    private fun stories(p: Picture): View {
+        val col = LinearLayout(context).apply { orientation = VERTICAL }
+        p.marks.take(40).forEachIndexed { i, m ->
+            val o = m.item
+            val about = o.optString("summary").ifEmpty { null }?.takeIf { it != m.label }
+            val meta = listOfNotNull(o.optString("source").ifEmpty { o.optString("where") }.ifEmpty { null }, ago(o.optString("when")), o.optString("due").ifEmpty { null }?.let { "due $it" }).joinToString(" · ")
+            col.addView(LinearLayout(context).apply {
+                orientation = VERTICAL
+                addView(TextView(context).apply { text = m.label.ifEmpty { "Item ${i + 1}" }; textSize = 15f; setTextColor(look.ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+                about?.let { addView(TextView(context).apply { text = it; textSize = 13f; setTextColor(look.soft); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }) }
+                if (meta.isNotEmpty()) addView(TextView(context).apply { text = meta; textSize = 12f; setTextColor(look.soft); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+                setOnClickListener { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(o.optString("link"))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            }, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(14) })
+        }
+        if (p.marks.size > 40) col.addView(small("and ${p.marks.size - 40} more"), LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        return col
+    }
+
+    // "5 min ago", "3 h ago", "2 days ago"; null without a readable time.
+    private fun ago(iso: String): String? {
+        val t = runCatching { java.time.Instant.parse(iso) }.getOrNull() ?: return null
+        val m = java.time.Duration.between(t, java.time.Instant.now()).toMinutes()
+        return when { m < 1 -> "just now"; m < 60 -> "$m min ago"; m < 48 * 60 -> "${m / 60} h ago"; else -> "${m / (24 * 60)} days ago" }
     }
 
     // One item's every field, opened under its row (tap again to close).

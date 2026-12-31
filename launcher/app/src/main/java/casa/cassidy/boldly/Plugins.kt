@@ -115,7 +115,16 @@ class Plugins(private val context: Context) {
         val feeds = p.m.optJSONObject("reads")?.optJSONObject(verb)?.optJSONArray("feed")
         if (feeds != null && feeds.length() > 0) {
             val v = p.m.optJSONObject("reads")!!.optJSONObject(verb)!!
-            val stories = list(feeds).flatMap { url -> runCatching { Feeds.parse(Feeds.fetch(url), p.title) }.getOrElse { e -> if (feeds.length() == 1) throw Problem("${p.title}: ${e.message}") else emptyList() } }
+            var failed: Throwable? = null
+            val stories = list(feeds).flatMap { url -> runCatching { Feeds.parse(Feeds.fetch(url), p.title) }.getOrElse { e -> failed = e; emptyList() } }
+            // Every feed failed: say why in words, not the error's.
+            failed?.takeIf { stories.isEmpty() }?.let { e ->
+                throw Problem(when (e) {
+                    is Problem -> "${p.title}: ${e.message}"
+                    is java.io.IOException -> "Couldn't reach ${p.title}. Check the connection, then try again."
+                    else -> "${p.title} sent something Boldly can't read as a feed."
+                })
+            }
             return JSONObject().put("items", Feeds.pick(stories, list(v.optJSONArray("only")), list(v.optJSONArray("skip")), v.optInt("max", 20)))
         }
         if (p.site.isNotEmpty()) return sites.call(p, verb, params)
