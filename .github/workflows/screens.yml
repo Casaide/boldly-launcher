@@ -1,0 +1,117 @@
+name: Screens
+# Boldly used the way people use it, on an Android emulator
+# (launcher/test/screens): taps, flicks, slow and half-finished drags, drags
+# cut off by Home or the screen going off, leaving for another app and coming
+# back. After every step All apps must be open or closed (never stuck part
+# way), and after every way out home must be clean and the dock must open apps.
+#
+# Pull requests that change launcher/: the logic checks (launcher/test/*/check.sh)
+# and the quick part (core: All apps, the hold menu, the dock) plus old and
+# damaged folders. Before a release (launcher.yml calls this with full) or by
+# hand: every screen, and the personas, each a kind of person with a random
+# seed the report names, so a failure can be replayed.
+on:
+  pull_request:
+    paths: ['launcher/**', '.github/workflows/screens.yml']
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'What to run, e.g. walk or "persona fidget 80 1234" (empty: everything)'
+        required: false
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
+permissions: {}
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    name: Logic checks
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every launcher check
+        working-directory: launcher
+        run: |
+          command -v kotlinc > /dev/null || { echo "::error::kotlinc isn't on this runner"; exit 1; }
+          failed=""
+          for c in test/*/check.sh; do
+            echo "::group::$c"
+            sh "$c" || failed="$failed $c"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::Failed:$failed"; exit 1; }
+
+  parts:
+    runs-on: ubuntu-latest
+    name: What to run
+    permissions: {}
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        env:
+          WHAT: ${{ inputs.what }}
+          FULL: ${{ inputs.full }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          s=$(( $(date +%s) % 100000 ))
+          if [ -n "$WHAT" ]; then parts="[\"$WHAT\"]"
+          elif [ "$EVENT" = pull_request ]; then parts='["core,setups"]'
+          else parts="[\"walk\", \"setups,persona hurried 60 $s,persona fidget 60 $((s + 1))\", \"persona careful 40 $((s + 2)),persona tinkerer 60 $((s + 3))\"]"
+          fi
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  screens:
+    needs: parts
+    runs-on: ubuntu-latest
+    name: Screens (${{ matrix.part }})
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.parts.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        working-directory: launcher
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew --no-daemon -q assembleDebug -Pboldly.versionName=screens -Pboldly.abis=x86_64
+          cp app/build/outputs/apk/debug/*.apk ../boldly.apk
+      - name: Hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          PART: ${{ matrix.part }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          # Animations stay on: a sheet caught mid-move is what goes wrong.
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 720x1600
+          script: sh launcher/test/screens/run.sh boldly.apk screens-out "$PART"
+      - name: Report
+        if: always()
+        run: cat screens-out/report.md >> "$GITHUB_STEP_SUMMARY" 2> /dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ strategy.job-index }}
+          path: screens-out
