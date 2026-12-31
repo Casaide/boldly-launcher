@@ -62,6 +62,15 @@ class PlayerActivity : Activity() {
     private lateinit var tray: android.widget.HorizontalScrollView
     private lateinit var trayRow: LinearLayout
     private var counting: Runnable? = null
+    // The wait, as on the TV page: the picture blurred, its name and a moving
+    // line, until a frame really shows. Later waits (buffering, a seek) only dim.
+    private lateinit var wait: FrameLayout
+    private lateinit var waitArt: ImageView
+    private lateinit var waitName: TextView
+    private lateinit var waitWords: TextView
+    private lateinit var middle: View
+    private lateinit var foot: View
+    private var begun = false
     private lateinit var playPause: ImageView
     private lateinit var line: Scrub
     private lateinit var now: TextView
@@ -95,6 +104,8 @@ class PlayerActivity : Activity() {
 
     private fun open(id: String, fromStart: Boolean) {
         big.text = ""; big.visibility = View.GONE
+        begun = false; waitArt.setImageDrawable(null); waitName.text = ""
+        waiting(true, "Starting…")
         show(stay = true)
         Thread {
             val r = runCatching { jf.raw(id) }
@@ -104,6 +115,7 @@ class PlayerActivity : Activity() {
 
     private fun fail(why: String) {
         ready = false
+        waiting(false)
         big.text = why; big.textSize = 18f; big.visibility = View.VISIBLE
         show(stay = true)
     }
@@ -114,6 +126,13 @@ class PlayerActivity : Activity() {
         item = o; ready = false
         session = java.util.UUID.randomUUID().toString().replace("-", "")
         direct = jf.plays(o)
+        begun = false
+        val it = runCatching { jf.item(o) }.getOrNull()
+        waitName.text = it?.optString("heading").orEmpty().ifEmpty { o.optString("Name") }
+        (it?.optString("still")?.ifEmpty { null } ?: it?.optString("poster")?.ifEmpty { null })?.let { ref ->
+            Pictures.load(this, ref, 960) { b -> if (b != null && item === o) waitArt.setImageBitmap(b) }
+        }
+        waiting(true, if (direct) "Starting…" else "Getting it ready for this phone…")
         length = o.optLong("RunTimeTicks") / (Jellyfin.TICKS / 1000)
         title.text = if (o.optString("Type") == "Episode") "${jf.episodeName(o)} · ${o.optString("SeriesName")} · Season ${o.optInt("ParentIndexNumber")}, episode ${o.optInt("IndexNumber")}" else o.optString("Name")
         end.visibility = View.GONE
@@ -148,6 +167,14 @@ class PlayerActivity : Activity() {
             if (autoplay) { play(); hideSoon() } else { sync(); show(stay = true) }
         }
         view.setOnCompletionListener { finished() }
+        view.setOnInfoListener { _, what, _ ->
+            when (what) {
+                android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> { begun = true; waiting(false) }
+                android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START -> if (begun) waiting(true, "Loading…")
+                android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END -> if (begun) waiting(false)
+            }
+            false
+        }
         view.setOnErrorListener { _, _, _ -> fail(if (direct) "This film can't play on this phone" else "Jellyfin couldn't convert this one"); true }
         runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session)), jf.headers()) }.onFailure { fail(it.message ?: "This can't play right now") }
         lists(o)
@@ -232,6 +259,35 @@ class PlayerActivity : Activity() {
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val h = dp(12f).toInt(); setPadding(h, dp(10f).toInt(), h, dp(10f).toInt())
         setOnClickListener { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tap() }
+    }
+
+    private fun waiting(on: Boolean, words: String? = null) {
+        if (words != null) waitWords.text = words
+        wait.setBackgroundColor(if (begun) 0x5910142A else 0xFF10142A.toInt())
+        waitArt.visibility = if (begun) View.GONE else View.VISIBLE
+        waitName.visibility = if (begun) View.GONE else View.VISIBLE
+        wait.visibility = if (on) View.VISIBLE else View.GONE
+        // The time and buttons come once it really plays.
+        val first = on && !begun
+        middle.visibility = if (first) View.INVISIBLE else View.VISIBLE
+        foot.visibility = if (first) View.INVISIBLE else View.VISIBLE
+    }
+
+    // A soft light that runs along a thin line, again and again.
+    private inner class Flow : View(this@PlayerActivity) {
+        private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2EFFFFFF }
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val start = System.currentTimeMillis()
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat(); val r = h / 2
+            c.drawRoundRect(0f, 0f, w, h, r, r, track)
+            val t = ((System.currentTimeMillis() - start) % 1800) / 1800f
+            val e = if (t < .5f) 2 * t * t else 1 - (-2 * t + 2) * (-2 * t + 2) / 2
+            val bw = w * .4f; val x = -bw + e * (w + bw)
+            glow.shader = LinearGradient(x, 0f, x + bw, 0f, intArrayOf(0x00FFFFFF, Color.WHITE, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            c.save(); c.clipRect(0f, 0f, w, h); c.drawRoundRect(x, 0f, x + bw, h, r, r, glow); c.restore()
+            if (isShown) postInvalidateOnAnimation()
+        }
     }
 
     private fun cancelCount() { counting?.let(main::removeCallbacks); counting = null }
@@ -370,6 +426,22 @@ class PlayerActivity : Activity() {
         }
         root.addView(big, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
 
+        wait = FrameLayout(this).apply { visibility = View.GONE; isClickable = false }
+        waitArt = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.55f; scaleX = 1.06f; scaleY = 1.06f
+            if (android.os.Build.VERSION.SDK_INT >= 31) setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(6f), dp(6f), Shader.TileMode.CLAMP))
+        }
+        wait.addView(waitArt, FrameLayout.LayoutParams(-1, -1))
+        val words = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            waitName = TextView(context).apply { textSize = 26f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+            waitWords = TextView(context).apply { textSize = 15f; setTextColor(0xD9FFFFFF.toInt()); setPadding(0, dp(6f).toInt(), 0, dp(16f).toInt()) }
+            addView(waitName); addView(waitWords)
+            addView(Flow(), LinearLayout.LayoutParams(-1, dp(5f).toInt()))
+        }
+        wait.addView(words, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { val m = dp(32f).toInt(); leftMargin = m; rightMargin = m * 3; bottomMargin = dp(64f).toInt() })
+        root.addView(wait, FrameLayout.LayoutParams(-1, -1))
+
         controls = FrameLayout(this)
         // Soft dark at the top and bottom so the white words read on any picture.
         controls.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x99000000.toInt(), 0)) },
@@ -388,7 +460,7 @@ class PlayerActivity : Activity() {
         }
         controls.addView(head, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
 
-        val middle = LinearLayout(this).apply {
+        middle = LinearLayout(this).apply {
             gravity = Gravity.CENTER
             addView(round(R.drawable.g_back10, 52f, "Back 10 seconds") { jump(-10_000); show() })
             playPause = round(R.drawable.g_pause, 76f, "Pause") { toggle() }
@@ -398,6 +470,7 @@ class PlayerActivity : Activity() {
         controls.addView(middle, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
 
         val foot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        this.foot = foot
         end = LinearLayout(this).apply { gravity = Gravity.CENTER; visibility = View.GONE; setPadding(0, 0, 0, dp(14f).toInt()) }
         foot.addView(end, LinearLayout.LayoutParams(-1, -2))
         trayRow = LinearLayout(this)
