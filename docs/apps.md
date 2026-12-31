@@ -63,3 +63,47 @@ view: {
 ```
 
 Every part, action and live value is in [`GUIDE.md`](../launcher/app/src/main/assets/boldly/GUIDE.md#full-screen-apps).
+
+## Any answer as a widget
+
+Any read's answer opens in a view that fits it: a list, a chart, rings, bars, a number, a place. **Add to home as …** puts that view on home, and it keeps itself fresh while home is showing:
+
+```cue
+// widgets/space.cue
+title: "Space picture of the day"
+reading: {
+	call: "space.today"   // a plugin's read
+	with: {}
+	view: ""              // let the answer's shape decide
+	every: "2h"
+}
+```
+
+Hold it for other views or **Read it now**. `view` can be a full view, with the answer at `/reading`.
+
+### Rings
+
+**Rings** draws a list as dots round a centre: people by steps away, Bluetooth by signal, trains by minutes. Props pick the distance, colour and label:
+
+```cue
+{id: "r", component: "Rings", items: {path: "/trains"}, ring: "minutes", near: 0, far: 30, colour: "line", label: "to"}
+```
+
+## Pages beside home
+
+Swipe right on home for the page to its left. Each page is `pages/<name>.cue`; `home.cue` places them, up to three a side:
+
+```cue
+// home.cue
+pages: {left: ["left"]}
+
+// pages/left.cue
+items: [
+	{search: "web"},
+	{widget: "space", rows: 4},
+	{widget: "trains", rows: 4},
+	{android: "@weather"},   // the weather app's own widget
+]
+```
+
+Pages hold search, widgets (Boldly's or other apps'), rows of apps and text. Hold a block to drag it.

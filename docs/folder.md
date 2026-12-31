@@ -13,7 +13,10 @@ Your home screen is a folder of small text files. Boldly watches it, so saving a
 | `agents.cue` | Your agent apps, and which one is the default. |
 | `maps.cue` | Which map app gets directions. |
 | `catchup.cue` | What catch-up shows: who wrote, missed calls. |
-| `widgets/<name>.cue` | One widget each: a small live view on home. |
+| `widgets/<name>.cue` | One widget each: a small live view on home, or one capability's answer (a reading). |
+| `pages/<name>.cue` | A page beside home: search, widgets, apps. `home.cue` says which sit to the left and right. |
+| `plugins/<name>/` | A website or a feed turned into capabilities. See [Capabilities](capabilities.md#plugins-websites-and-feeds). |
+| `backgrounds/` | Your own pictures for the background. |
 | `routines/<name>.cue` | Your routines, in [Subroutine](routines.md). |
 | `apps/<name>/` | A full-screen [app made of files](apps.md). |
 | `apps.json` | Written by Boldly: every app on the phone and which fills each role. Read it, don't edit it. |
