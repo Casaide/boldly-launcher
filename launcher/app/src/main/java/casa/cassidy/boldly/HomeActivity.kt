@@ -1525,10 +1525,15 @@ class HomeActivity : Activity() {
         private fun begin(e: MotionEvent) {
             dragging = true
             menu.dismiss()
-            originY = e.y
-            start = sheet.translationY
+            // From where the finger went down, not where the drag was noticed:
+            // a quick flick can arrive as a few big moves, and none of that
+            // travel may be lost.
+            originY = downY
             sheet.animate().cancel()
+            start = sheet.translationY
             sheetMoving = false
+            // The move that started it counts too.
+            sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -1554,6 +1559,8 @@ class HomeActivity : Activity() {
                         paging = false
                     }
                     if (dragging) {
+                        // Where the finger let go, even if no move came after the last.
+                        if (e.actionMasked == MotionEvent.ACTION_UP) sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
                         tracker!!.computeCurrentVelocity(1000)
                         val v = tracker!!.yVelocity
                         val toOpen = when {
