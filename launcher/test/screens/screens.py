@@ -389,7 +389,8 @@ def open_all_apps():
     swipe(x, y, x, size[1] // 5, 150, "(flick up again)")
     pause(1)
     again = state().get("sheet", ["?"])[0] == "open"
-    fail("A flick up didn't open All apps" + (" (a second one, 3 s later, did)" if again else " (nor did a second one)"))
+    over = "; ".join(" ".join(l) for l in state()["layer"]) or "nothing over home"
+    fail("A flick up didn't open All apps" + (" (a second one, 3 s later, did)" if again else " (nor did a second one)") + "; " + over)
     return again
 
 
