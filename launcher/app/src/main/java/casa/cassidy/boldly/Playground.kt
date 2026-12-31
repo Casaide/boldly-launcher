@@ -203,7 +203,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             orientation = LinearLayout.VERTICAL
             addView(text("PLAYGROUND", 11f, look.accent, bold = true).apply { letterSpacing = 0.14f })
             name = EditText(act).apply {
-                hint = "Name it"; setText(named); textSize = 20f; isSingleLine = true
+                hint = "Name it"; setText(named); textSize = 20f; isSingleLine = true; setSelectAllOnFocus(true)
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
                 setOnEditorActionListener { _, _, _ -> hideKeys(); true }
                 addTextChangedListener(object : android.text.TextWatcher {
@@ -255,6 +255,14 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             canvas.addView(startBlock())
             canvas.addView(column(steps, root = true))
             if (steps.length() == 0) {
+                // Unsaved changes to one of yours are waiting: say so here too.
+                drafts.getString("file", "")?.takeIf { it.isNotEmpty() && it != editing && drafts.contains("steps") }?.let { f ->
+                    canvas.addView(text("Unsaved changes to “${engine.routine(f)?.optString("title", f) ?: f}” are waiting. Tap to open them.", 14f, look.accent, bold = true).apply {
+                        setPadding(px(16f), px(12f), px(16f), px(12f))
+                        background = GradientDrawable().apply { cornerRadius = dp(18f); setStroke(px(1.5f), Wash.alpha(look.accent, 0.5f)) }
+                        setOnClickListener { ui.playEdit(f) }
+                    }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) })
+                }
                 examples().forEach { (t, make) -> canvas.addView(exampleCard(t, make), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) }) }
                 val mine = engine.routines().toList().take(4)
                 if (mine.isNotEmpty() && editing == null) {
@@ -381,7 +389,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         words.addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
             addView(TierMark(act, look.dark, tier))
-            addView(text(" " + (if (routine) "one of yours" else if (tier == "read") "checks" else "does"), 12f, if (tier == "read") readInk else actInk, bold = true))
+            addView(text(" " + (if (routine) "one of yours" else if (call == "time.wait") "waits" else if (tier == "read") "checks" else "does"), 12f, if (tier == "read") readInk else actInk, bold = true))
             if (!narrow) addView(text(" · $state", 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this }, LinearLayout.LayoutParams(0, -2, 1f))
         })
         if (narrow) words.addView(text(state.replaceFirstChar { it.uppercase() }, 12f, look.soft).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this; tag = "own" })
