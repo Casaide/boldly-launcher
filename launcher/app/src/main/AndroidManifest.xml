@@ -239,6 +239,7 @@
         <!-- Home's moving lines as the phone's wallpaper; only set by the person in Android's preview. -->
         <service
             android:name=".StrandsWallpaper"
+            android:directBootAware="true"
             android:exported="true"
             android:label="Boldly lines"
             android:permission="android.permission.BIND_WALLPAPER">

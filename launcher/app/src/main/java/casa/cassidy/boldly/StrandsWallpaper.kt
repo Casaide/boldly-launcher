@@ -86,11 +86,28 @@ class StrandsWallpaper : WallpaperService() {
 
         override fun onComputeColors(): WallpaperColors? = picture?.let { WallpaperColors.fromBitmap(it) }
 
-        // The picture home shows now: theme background, light or dark.
+        // The picture home shows now: theme background, light or dark. After
+        // a restart, before the first unlock, the Boldly folder can't be read
+        // yet: then it's the copy kept from last time in storage Android opens
+        // at boot (or Boldly's own lines), never Android's default picture.
         private fun load() {
             val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            val folder = Folder(this@StrandsWallpaper)
-            val setup = runCatching { folder.read(night) }.getOrNull()
+            val early = getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == false
+            val kept = createDeviceProtectedStorageContext()
+            if (early) {
+                val look = kept.getSharedPreferences("wallpaper", MODE_PRIVATE)
+                val dark = look.getBoolean("dark", night)
+                flowing = look.getBoolean("flowing", true)
+                val key = "early $dark"
+                if (key == name && picture != null) return
+                picture = runCatching { BitmapFactory.decodeFile(File(kept.filesDir, "wallpaper-${if (dark) "dark" else "light"}.jpg").path) }.getOrNull()
+                    ?: assets.open(if (dark) "strands/flight-night.jpg" else "strands/flight.jpg").use { BitmapFactory.decodeStream(it) }
+                name = key
+                fit()
+                return
+            }
+            val folder = runCatching { Folder(this@StrandsWallpaper) }.getOrNull()
+            val setup = runCatching { folder?.read(night) }.getOrNull()
             val drift = setup?.theme?.opt("drift")
             val mode = (drift as? org.json.JSONObject)?.opt("mode") ?: drift
             flowing = mode != false && mode != "off"
@@ -98,10 +115,25 @@ class StrandsWallpaper : WallpaperService() {
             val dark = setup?.dark ?: night
             val key = want + if (dark) " dark" else ""
             if (key == name && picture != null) return
-            val bmp = Backgrounds.loadOr(this@StrandsWallpaper, want, folder.dir, dark)
+            val bmp = Backgrounds.loadOr(this@StrandsWallpaper, want, folder?.dir ?: filesDir, dark)
             picture = bmp; name = key
             fit()
             notifyColorsChanged()
+            keep(kept, bmp, dark)
+        }
+
+        // A copy for the next restart, as the screen shows it.
+        private fun keep(kept: Context, bmp: Bitmap, dark: Boolean) {
+            val flows = flowing
+            Thread {
+                runCatching {
+                    val f = File(kept.filesDir, "wallpaper-${if (dark) "dark" else "light"}.jpg")
+                    val tmp = File(f.path + ".tmp")
+                    tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                    tmp.renameTo(f)
+                    kept.getSharedPreferences("wallpaper", MODE_PRIVATE).edit().putBoolean("dark", dark).putBoolean("flowing", flows).apply()
+                }
+            }.start()
         }
 
         private val cover = Matrix()
