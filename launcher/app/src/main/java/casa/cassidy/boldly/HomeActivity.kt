@@ -209,7 +209,7 @@ class HomeActivity : Activity() {
             }
         }, android.content.IntentFilter(Intent.ACTION_USER_PRESENT))
         registerReceiver(noticeReceiver, android.content.IntentFilter(casa.cassidy.boldly.kit.Notices.CHANGED), android.content.Context.RECEIVER_NOT_EXPORTED)
-        if (folder.early) Thread({ folder.open(); settleFolder(); main.post { folderReady() } }, "boldly-folder").start()
+        if (folder.early) Thread({ runCatching { folder.open(); settleFolder() }; main.post { folderReady() } }, "boldly-folder").start()
         else afterFolder()
     }
 
