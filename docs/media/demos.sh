@@ -347,7 +347,13 @@ press "Allow" 6
 shot 9-$look-03-asked
 press "Torch off" 6
 shot 9-$look-04-then
-press "OTHERWISE" 4
+xy=$(adb shell cat /sdcard/ui.xml >/dev/null; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | python3 -c '
+import re,sys
+f=[b for t,b in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()) if t=="OTHERWISE"]
+if f:
+    a,b,c,d=map(int,re.findall(r"\d+",f[-1])); print((a+c)//2,(b+d)//2)')
+[ -n "$xy" ] && adb shell input tap $xy
+sleep 4
 shot 9-$look-05-otherwise
 press "Torch on" 6
 shot 9-$look-06-both
