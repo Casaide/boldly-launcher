@@ -1,6 +1,6 @@
 #!/bin/sh
 # Google Play pictures of Boldly on a running emulator, on a tall phone
-# screen, light and dark: home, the hold menu, Make something, the
+# screen, light and dark: home, the hold menu, Capabilities, the
 # Playground, the page beside home, an app made of files. Pictures and the
 # screen's layout (uiautomator) land in $1; frame.py fits them into Play's 9:16.
 #
@@ -48,6 +48,9 @@ adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
+# Boldly reads the battery itself: full, not charging.
+adb shell dumpsys battery set level 100
+adb shell dumpsys battery unplug
 
 uid=$(adb shell stat -c %u "/data/data/$app" | tr -d '\r')
 folder=/sdcard/Android/data/$app/files/boldly
@@ -190,15 +193,15 @@ hold
 shot 2-light-hold-menu
 back
 hold
-press 'Make something'
-adb shell input keyevent 111
-sleep 2
-shot 3-light-make-something
+press 'What Boldly can do' 6
+shot 3-light-capabilities
 back
 back
 playground() {
   adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
   sleep 6
+  # A draft from the last time comes back; start clean.
+  press 'Throw them away'
   press 'Tell me when the battery is low'
   press 'Try it'
   press 'Allow'
@@ -229,7 +232,5 @@ playground
 shot 8-dark-playground
 back
 back
-apps
-shot 9-dark-all-apps
 adb logcat -d -b crash | tail -40
 echo done
