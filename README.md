@@ -50,21 +50,21 @@ Then [Start here](docs/start-here.md): pick your agent, and make your first chan
 ### Ask your agent, then Try it
 
 <p align="center">
-  <img src="docs/media/agent.webp" width="300" alt="A recording: an agent's answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home; the coin is tossed and says which side">
+  <img src="docs/media/agent.webp" width="300" alt="A recording: an agent sends a work setup; the Try this sheet shows the new widget and Focus button as they will look; Try it turns home dark with work apps, Videos, Codes and Focus, adds a page to the left, and Focus turns the sound off">
 </p>
 
-Hold empty space, open **Add**, tap **Make something with** your agent, and say what you want. Your agent answers with whole files, each under a marker line, and you share the answer back:
+Hold empty space, open **Add**, tap **Make something with** your agent, and ask for what you want: "a work setup", "my cards in the hold menu", "an app for my films". The answer is whole files, each under a marker line, and you share it back:
 
 ````markdown
-<!-- boldly:file routines/coin.cue -->
+<!-- boldly:file routines/focus.cue -->
 ```subroutine
-title "Toss a coin"
-side = rand.pick in: [heads, tails]
-flow.give $side.value
+title "Focus"
+volume.set level: 0
+flow.give "Sound off. Back to it."
 ```
 ````
 
-Boldly checks each file and lists what would change. Nothing happens until you tap **Try it**, and **Undo** puts it all back. Nothing an agent sends runs by itself. [Try and Undo](docs/changes.md)
+Nothing happens until you tap **Try it**, and **Undo** puts it all back. [Try and Undo](docs/changes.md)
 
 
 ### Play with blocks
