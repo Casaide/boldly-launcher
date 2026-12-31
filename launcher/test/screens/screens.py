@@ -364,7 +364,15 @@ def open_all_apps():
     x, y = bottom()
     swipe(x, y, x, size[1] // 5, 150, "(flick up)")
     pause(1)
-    return state().get("sheet", ["?"])[0] == "open"
+    if state().get("sheet", ["?"])[0] == "open":
+        return True
+    # Ignored: say so, and whether a second try a moment later works.
+    pause(2)
+    swipe(x, y, x, size[1] // 5, 150, "(flick up again)")
+    pause(1)
+    again = state().get("sheet", ["?"])[0] == "open"
+    fail("A flick up didn't open All apps" + (" (a second one, 3 s later, did)" if again else " (nor did a second one)"))
+    return again
 
 
 def open_menu():
@@ -398,6 +406,10 @@ def all_apps_gestures():
         ("a slow drag two thirds of the way, let go", lambda: swipe(x, y, x, y - h * 2 // 3, 900)),
         ("a tiny nudge up", lambda: swipe(x, y, x, y - 40, 300)),
         ("a flick up then at once a flick down", lambda: (swipe(x, y, x, h // 5, 120), swipe(x, h // 4, x, h - 100, 120))),
+        # It depends on timing, so again, with the second flick a little later each time.
+        ("a flick up, a moment, a flick down", lambda: (swipe(x, y, x, h // 5, 120), pause(0.1), swipe(x, h // 4, x, h - 100, 120))),
+        ("a flick up, a longer moment, a flick down", lambda: (swipe(x, y, x, h // 5, 120), pause(0.25), swipe(x, h // 4, x, h - 100, 120))),
+        ("a flick down while it's still opening", lambda: (swipe(x, y, x, h // 2, 80), swipe(x, h // 2, x, h - 100, 80))),
         ("a drag up stopped by Home", lambda: drag_and_stop(x, y, y - h // 4, home_key)),
         ("a drag up stopped by the screen going off", lambda: drag_and_stop(x, y, y - h // 4, screen_off_on)),
         ("a drag up stopped by another app", lambda: drag_and_stop(x, y, y - h // 4, other_app)),
