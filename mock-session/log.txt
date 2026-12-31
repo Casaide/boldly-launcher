@@ -1,3 +1,4 @@
 0 ready
 1 done: 1 fresh
 2 done: 2 swipe 360 1300 360 500 300
+3 done: 3 swipe 360 1446 360 600 300
