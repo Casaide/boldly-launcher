@@ -48,7 +48,7 @@ status=0
 echo "$what" | tr ',' '\n' | while read -r one; do
   [ -n "$one" ] || continue
   # shellcheck disable=SC2086
-  SCREENS_OUT="$out" python3 "$here/screens.py" $one || echo 1 > "$out/.failed"
+  SCREENS_OUT="$out" python3 "$here/screens.py" $one < /dev/null || echo 1 > "$out/.failed"
 done
 adb logcat -d -b crash > "$out/crash.txt"
 [ -f "$out/.failed" ] && status=1

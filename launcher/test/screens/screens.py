@@ -304,7 +304,7 @@ def ways_out(name, show):
     ]
     for label, leave in exits:
         if show() is False:
-            fail("Couldn't open %s" % name)
+            fail("Couldn't open %s (sheet %s, menu %s)" % (name, " ".join(state().get("sheet", [])), " ".join(state().get("menu", []))))
             reset()
             return
         pause(1)
