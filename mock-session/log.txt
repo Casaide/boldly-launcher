@@ -38,3 +38,4 @@
 37 done: 37 tap 275 1022
 38 done: 38 fresh
 39 done: 39 tap 360 1446
+40 done: 40 tap 266 705
