@@ -96,6 +96,21 @@ class Offers(private val context: Context) {
         }
     }
 
+    // Someone to tell when an app's own event happens ("message.arrived").
+    // The news carries nothing: the listener reads it back through a verb.
+    private val heard = java.util.concurrent.ConcurrentHashMap<String, () -> Unit>()
+    fun listen(o: Offer, event: String, f: () -> Unit) {
+        heard["${o.pkg}|$event"] = f
+        main.post {
+            send(o.pkg) { to ->
+                to.send(Message.obtain(null, WATCH).apply {
+                    data = Bundle().apply { putInt("id", 0); putString("event", event); putString("verb", event) }
+                    replyTo = replies
+                })
+            }
+        }
+    }
+
     // One question and its answer, from a worker thread.
     private fun ask(pkg: String, what: Int, b: Bundle, seconds: Long): Pair<Int, Bundle>? {
         if (Looper.myLooper() == Looper.getMainLooper()) return null
@@ -130,7 +145,7 @@ class Offers(private val context: Context) {
             val params = v.optJSONObject("params")?.let { p -> p.keys().asSequence().associateWith { p.optString(it) } }.orEmpty()
             val role = v.optString("role")
             Verb("${o.name}.$k", v.optString("title", k), if (role == "private") "act" else v.optString("tier", "read"),
-                glyphs.optString(k, "app"), "${o.label}: ${v.optString("title", k)}" + if (role == "private") " (your own messages)" else "",
+                glyphs.optString(k, "app"), (v.optString("summary").ifEmpty { "From ${o.label}" }) + if (role == "private") " (your own messages)" else "",
                 params, risky = role == "send" || v.optBoolean("confirm")) { p -> if (o.pkg == Plugins.PKG) plugins.run(o, k, p) else call(o, k, p) }
         }.toList()
     }
@@ -154,7 +169,12 @@ class Offers(private val context: Context) {
     private val bound = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private val replies = guarded(Messenger(Handler(Looper.getMainLooper()) { m ->
         runCatching {
-            if (m.what == NEWS) { onChange?.invoke(); return@runCatching }
+            if (m.what == NEWS) {
+                val event = m.data?.getString("event").orEmpty()
+                if (event.isEmpty() || event == "plugins.changed") onChange?.invoke()
+                else context.packageManager.getPackagesForUid(m.sendingUid).orEmpty().forEach { pkg -> heard["$pkg|$event"]?.invoke() }
+                return@runCatching
+            }
             val id = m.data?.getInt("id") ?: 0
             val from = m.sendingUid
             synchronized(waiting) { waiting[id]?.takeIf { it.first == from }?.let { waiting.remove(id) } }?.second?.invoke(m.what, m.data ?: Bundle())

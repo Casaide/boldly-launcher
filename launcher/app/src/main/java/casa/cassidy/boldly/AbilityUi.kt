@@ -39,6 +39,8 @@ class AbilityUi(private val act: HomeActivity) {
     // Reads and anything run from the sheet open the result card at once;
     // one of yours tapped on home (torch on, quiet) just says what it did.
     private fun go(name: String, params: JSONObject, cause: String) {
+        // One of yours that is a reading on its own shows its answer.
+        engine.lone(name)?.let { (verb, with) -> card.run(verb, with, cause, title = engine.title(name)) { r -> other(verb, r) }; return }
         val v = engine.verb(name)
         if (cause == "home" && (v == null || !v.reads)) return quick(name, params, cause)
         card.run(name, params, cause) { r -> other(name, r) }
@@ -312,7 +314,7 @@ class AbilityUi(private val act: HomeActivity) {
                 orientation = LinearLayout.VERTICAL
                 setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
+                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2; if (text.isNullOrEmpty()) visibility = View.GONE })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             // Yours: the code, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
@@ -348,6 +350,7 @@ class AbilityUi(private val act: HomeActivity) {
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
             if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit)) { act.arrange.closeFolder(); edit(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
+            if (routine) add(MenuItem("Delete", act.menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { act.deleteRoutine(name, engine.title(name)) })
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })
@@ -361,6 +364,9 @@ class AbilityUi(private val act: HomeActivity) {
     // Placing one of the phone's own on home makes it one of yours first.
     fun putOnHome(name: String) {
         val verb = engine.verb(name)
+        // A reading (or one of yours that is just a reading) goes on as a widget showing its answer.
+        engine.lone(name)?.let { (call, with) -> act.addReading(call, with, "", engine.title(name)); act.arrange.closeFolder(); return }
+        if (verb != null && verb.reads && !name.endsWith(".watch")) { ask(verb.title, verb.params, JSONObject()) { p -> act.arrange.closeFolder(); act.addReading(name, p, "", verb.would(p)) }; return }
         if (verb == null) { place(name); return }
         ask(verb.title, verb.params, JSONObject()) { p ->
             work.execute {
