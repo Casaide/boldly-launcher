@@ -465,7 +465,7 @@ class HomeActivity : Activity() {
         if (app.routine) {
             menu.show(stage, r, app.label, listOf(
                 MenuItem("Run", menu.mark(R.drawable.g_play), engine.routine(app.cls)?.let(engine::says)) { runAbility(app.cls, org.json.JSONObject(), "home") },
-                MenuItem("Change it", menu.mark(R.drawable.g_edit), "In Put together") { abilities.edit(app.cls) },
+                MenuItem("Change it", menu.mark(R.drawable.g_edit), "In the Playground") { abilities.edit(app.cls) },
                 MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(app.label, "routine", app.cls) },
                 if (arrange.has(app, false)) MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.toggle(app, false) } else MenuItem("Put on home", menu.mark(R.drawable.g_home)) { abilities.place(app.cls) },
                 MenuItem("Hide from All apps", menu.mark(R.drawable.g_remove)) { showInAllApps(app.cls, false) },
@@ -778,7 +778,7 @@ class HomeActivity : Activity() {
         val says = engine.routine(t.name)?.let(engine::says)
         menu.show(stage, r, t.title, listOfNotNull(
             MenuItem("Run", menu.mark(R.drawable.g_play), says) { runAbility(t.name, org.json.JSONObject(), "home") },
-            MenuItem("Change it", menu.mark(R.drawable.g_edit), "In Put together") { abilities.edit(t.name) },
+            MenuItem("Change it", menu.mark(R.drawable.g_edit), "In the Playground") { abilities.edit(t.name) },
             MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(t.title, "routine", t.name) },
             abilities.timed(true)[t.name]?.let { e -> val on = e.optBoolean("on"); MenuItem(if (on) "Stop starting by itself" else "Start by itself again", menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(this, t.name, !on) } },
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },

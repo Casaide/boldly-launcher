@@ -401,6 +401,11 @@ class AbilityUi(private val act: HomeActivity) {
             act.ask.pick(title, apps.map { it.label }) { i -> done(JSONObject(given.toString()).put("app", apps[i].pkg)) }
             return
         }
+        val choices = params.entries.singleOrNull()?.takeIf { !given.has(it.key) }?.let { (k, c) -> Regex("^\\s*\"[^\"]+\"(\\s*\\|\\s*\"[^\"]+\")+\\s*$").takeIf { it.matches(c) }?.let { k to Regex("\"([^\"]+)\"").findAll(c).map { m -> m.groupValues[1] }.toList() } }
+        if (choices != null) {
+            act.ask.pick(title, choices.second.map { it.replaceFirstChar { c -> c.uppercase() } }) { i -> done(JSONObject(given.toString()).put(choices.first, choices.second[i])) }
+            return
+        }
         val fields = LinkedHashMap<String, View>()
         val form = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
@@ -455,7 +460,7 @@ class AbilityUi(private val act: HomeActivity) {
     // One of yours, opened again to change it; saving keeps its file.
     fun edit(name: String) {
         val r = engine.routine(name) ?: return
-        composer.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name, r.optJSONObject("start"))
+        playground.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name, r.optJSONObject("start"))
     }
 
     fun compose(steps: JSONArray, title: String, first: String? = null) {
