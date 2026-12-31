@@ -344,8 +344,7 @@ sleep 2
 adb shell input keyevent 111
 sleep 1
 press "Screen" 3
-press Always 2
-press "Just this once" 4
+press Allow 4
 shot result-card
 press Documents 3
 shot result-tapped-through
