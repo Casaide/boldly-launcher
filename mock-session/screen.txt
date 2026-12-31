@@ -1,5 +1,5 @@
-step 15
-done: 15 press Done
+step 16
+done: 16 press Try it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -28,7 +28,6 @@ text 'Radios around' at 386,432
 text ' reads' at 106,453
 text ' · No radios' at 408,453
 text ' acts' at 102,535
-text ' · waits' at 384,535
 button '×' at 674,524
 text 'Next goes here' at 360,596
 text 'Adds the end' at 317,1269
@@ -82,7 +81,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:27' at 113,105
+text '11:28' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
