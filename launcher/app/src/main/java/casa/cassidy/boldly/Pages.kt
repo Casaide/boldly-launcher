@@ -65,7 +65,10 @@ class Pages(
     private var bottom = 0
     private val ease = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-    private class Page(val name: String, val key: String, val root: FrameLayout, val column: LinearLayout, val made: List<View>, val header: (() -> Unit)?)
+    // A block is what a page shows for one item of its file, or for a run of
+    // apps (one row): span is where its items sit in the file.
+    private class Block(val view: View, val span: IntRange)
+    private class Page(val name: String, val key: String, val root: FrameLayout, val scroll: ScrollView, val column: LinearLayout, val made: List<View>, val header: (() -> Unit)?, val blocks: List<Block>)
 
     val showing get() = at != 0f
     // Whether there's a page that way: -1 left, 1 right.
@@ -228,17 +231,20 @@ class Pages(
         val header = if (spec.optBoolean("header", true)) header(title, look) else null
         header?.let { (v, _) -> add(v) }
         val made = ArrayList<View>()
+        val blocks = ArrayList<Block>()
         val run = ArrayList<String>()
-        fun flush() { if (run.isNotEmpty()) { appsRow(run.toList(), cell, icons, store)?.let { add(it) }; run.clear() } }
+        var runFrom = 0
+        fun flush() { if (run.isNotEmpty()) { appsRow(run.toList(), cell, icons, store, name)?.let { add(it); blocks += Block(it, runFrom until runFrom + run.size) }; run.clear() } }
         val items = (spec.optJSONArray("items") ?: JSONArray()).list()
         if (items.size > 24) notes += "pages/$name.cue has ${items.size} items; the first 24 are shown."
         items.take(24).forEachIndexed { i, o ->
-            if (o is String) { run += o; return@forEachIndexed }
+            if (o is String) { if (run.isEmpty()) runFrom = i; run += o; return@forEachIndexed }
             flush()
             val v = (o as? JSONObject)?.let { runCatching { item(name, i, it, look, cell, icons, store) }.onFailure { e -> notes += "pages/$name.cue item ${i + 1} couldn't be shown: ${e.message}" }.getOrNull() }
             if (o !is JSONObject) notes += "pages/$name.cue item ${i + 1} isn't an app or a {…} item."
             if (v != null) {
                 add(v.view, v.height)
+                blocks += Block(v.view, i..i)
                 if (v.made != null) made += v.made
             }
         }
@@ -254,13 +260,13 @@ class Pages(
             setPadding(p, p, p, p)
             setOnClickListener { addWidget(name) }
         })
-        return Page(name, key, root, column, made, header?.second)
+        return Page(name, key, root, scroll, column, made, header?.second, blocks)
     }
 
     private class Built(val view: View, val height: Int = -2, val made: View? = null)
 
     private fun item(page: String, i: Int, o: JSONObject, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Built? = when {
-        o.has("search") -> Built(search(o, look))
+        o.has("search") -> Built(holder(page, i, o, search(o, look)))
         o.has("widget") -> {
             val name = o.optString("widget")
             val v = made(name)
@@ -272,23 +278,25 @@ class Pages(
             }
         }
         o.has("android") -> android(page, i, o, look, cell, icons, store)
-        o.has("apps") -> appsRow((o.optJSONArray("apps") ?: JSONArray()).list().filterIsInstance<String>(), cell, icons, store)?.let { Built(it) }
-        o.has("text") -> Built(Card(act, look, o.optString("title").ifBlank { null }, o.optString("text").take(280)) {})
+        o.has("apps") -> appsRow((o.optJSONArray("apps") ?: JSONArray()).list().filterIsInstance<String>(), cell, icons, store, page)?.let { Built(it) }
+        o.has("text") -> Built(holder(page, i, o, Card(act, look, o.optString("title").ifBlank { null }, o.optString("text").take(280)) {}))
         else -> { notes += "pages/$page.cue item ${i + 1}: a kind Boldly doesn't know yet (${o.keys().asSequence().joinToString()})."; null }
     }
 
     private fun rows(o: JSONObject, default: Int) = (if (o.has("rows")) o.optInt("rows", default) else o.optJSONArray("size")?.optInt(1, default) ?: default).coerceIn(1, 6)
 
     // Apps in rows of four, opened with a tap; holding one gives its menu.
-    private fun appsRow(refs: List<String>, cell: CellPaint, icons: IconStore, store: AppStore): View? {
+    private fun appsRow(refs: List<String>, cell: CellPaint, icons: IconStore, store: AppStore, page: String): View? {
         val apps = refs.mapNotNull { r -> store.resolve(r).also { if (it == null && store.apps.isNotEmpty()) notes += "$r isn't on the phone, so it isn't on its page." } }.distinctBy { it.key }.take(16)
         if (apps.isEmpty()) return null
-        val grid = HomeGrid(act, icons, cell, 4, true) { t ->
+        lateinit var grid: HomeGrid
+        grid = HomeGrid(act, icons, cell, 4, true) { t ->
             (t as? Tile.AppTile)?.let { at -> AppTileView(act, icons, cell, at, true).also { v ->
+                // Holding an app gives its menu; moved on, the whole row moves.
                 v.press = HoldDrag(v,
                     tap = { act.launch(v.tile.app, screen(v, v.iconRect())) },
-                    hold = { act.holdApp(v.tile.app, screen(v, v.iconRect()), Source.All) },
-                    lift = { _, _ -> false }, move = { _, _ -> }, drop = { _, _ -> }, cancel = {}, pressed = v::pressed)
+                    hold = { act.holdApp(v.tile.app, screen(v, v.iconRect()), Source.All, moves(page, grid, "row")) },
+                    lift = { _, y -> lift(page, grid, y) }, move = { _, y -> moving?.to(y) }, drop = { _, _ -> moving?.drop() }, cancel = { moving?.cancel() }, pressed = v::pressed)
             } }
         }
         grid.show(apps.mapIndexed { i, a -> Tile.AppTile(a, i) })
@@ -305,8 +313,13 @@ class Pages(
     private fun frame(page: String, i: Int, o: JSONObject, content: View, rows: Int, title: String?, wrap: Boolean = false): WidgetFrame =
         WidgetFrame(act, Tile.WidgetTile(o, i, 4, rows, "page:$page:$i"), content).also { f ->
             if (wrap) (content.layoutParams as? FrameLayout.LayoutParams)?.height = FrameLayout.LayoutParams.WRAP_CONTENT
+            f.onLift = { _, y -> lift(page, f, y) }
+            f.onMove = { _, y -> moving?.to(y) }
+            f.onDrop = { _, _ -> moving?.drop() }
+            f.onCancel = { moving?.cancel() }
             f.onHold = { r ->
                 val items = buildList {
+                    addAll(moves(page, f, "widget"))
                     if (!wrap && rows < 6) add(MenuItem("Taller") { edit(page) { it[i] = o.put("rows", rows + 1).apply { remove("size") } } })
                     if (!wrap && rows > 1) add(MenuItem("Shorter") { edit(page) { it[i] = o.put("rows", rows - 1).apply { remove("size") } } })
                     add(MenuItem("Remove from this page") {
@@ -317,6 +330,145 @@ class Pages(
                 act.menu.show(act.stage, Rect(r.centerX(), r.top, r.centerX(), r.top), title, items)
             }
         }
+
+    // Search, a card: held, they offer Move up and Move down; moved on, they lift.
+    private fun holder(page: String, i: Int, o: JSONObject, content: View): WidgetFrame =
+        WidgetFrame(act, Tile.WidgetTile(o, i, 4, 1, "page:$page:$i"), content).also { f ->
+            (content.layoutParams as? FrameLayout.LayoutParams)?.height = FrameLayout.LayoutParams.WRAP_CONTENT
+            f.onLift = { _, y -> lift(page, f, y) }
+            f.onMove = { _, y -> moving?.to(y) }
+            f.onDrop = { _, _ -> moving?.drop() }
+            f.onCancel = { moving?.cancel() }
+            f.onHold = { r ->
+                val items = moves(page, f, when { o.has("search") -> "search"; o.has("android") -> "widget"; else -> "card" })
+                if (items.isNotEmpty()) act.menu.show(act.stage, Rect(r.centerX(), r.top, r.centerX(), r.top), null, items)
+            }
+        }
+
+    // ---- Moving things on a page ---------------------------------------------
+
+    private fun pageNamed(name: String) = built.values.firstOrNull { it.name == name && it.root.parent != null }
+
+    // Move up and Move down for a hold menu, where there's room that way.
+    private fun moves(page: String, v: View, what: String): List<MenuItem> {
+        val p = pageNamed(page) ?: return emptyList()
+        val k = p.blocks.indexOfFirst { it.view === v }
+        if (k < 0) return emptyList()
+        return buildList {
+            if (k > 0) add(MenuItem("Move $what up") { reorder(p, k, k - 1) })
+            if (k < p.blocks.size - 1) add(MenuItem("Move $what down") { reorder(p, k, k + 1) })
+        }
+    }
+
+    // Saves the page in the new order and offers Undo.
+    private fun reorder(p: Page, from: Int, to: Int) {
+        val before = (folder.page(p.name)?.optJSONArray("items") ?: JSONArray()).list()
+        val after = Reorder.move(before, p.blocks.map { it.span }, from, to)
+        if (after == before) return
+        edit(p.name) { it.clear(); it.addAll(after) }
+        act.notice("Moved", "Undo" to { edit(p.name) { it.clear(); it.addAll(before) } })
+    }
+
+    private var moving: Move? = null
+
+    // A hold moved on: the block lifts and follows the finger.
+    private fun lift(page: String, v: View, y: Float): Boolean {
+        val p = pageNamed(page) ?: return false
+        val k = p.blocks.indexOfFirst { it.view === v }
+        if (k < 0 || p.blocks.size < 2) return false
+        act.menu.dismiss()
+        moving?.cancel()
+        moving = Move(p, k, y)
+        return true
+    }
+
+    // One block being dragged up or down its page: the others make room,
+    // the page scrolls near its edges, and it drops into its place.
+    private inner class Move(val p: Page, val from: Int, val y0: Float) {
+        val v = p.blocks[from].view
+        private val s0 = p.scroll.scrollY
+        private val steps = p.blocks.map { b -> b.view.height + ((b.view.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin + it.bottomMargin } ?: 0) }
+        private val mids = p.blocks.map { it.view.top + it.view.height / 2f }
+        private var slot = from
+        private var lastY = y0
+        private var speed = 0
+        private val edge = object : Runnable {
+            override fun run() {
+                if (speed == 0 || moving !== this@Move) return
+                p.scroll.scrollBy(0, speed)
+                follow()
+                p.scroll.postOnAnimation(this)
+            }
+        }
+
+        init {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            v.translationZ = act.dp(8f)
+            v.animate().scaleX(1.03f).scaleY(1.03f).alpha(0.94f).setDuration(120).start()
+        }
+
+        fun to(y: Float) {
+            lastY = y
+            follow()
+            // Near the top or bottom of the page: it scrolls, faster nearer the edge.
+            val loc = IntArray(2).also { p.scroll.getLocationOnScreen(it) }
+            val zone = act.dp(88f)
+            val topEdge = loc[1] + top + zone
+            val bottomEdge = loc[1] + p.scroll.height - bottom - zone
+            val was = speed
+            speed = when {
+                y < topEdge -> -(((topEdge - y) / zone).coerceIn(0f, 1f) * act.dp(14f)).toInt().coerceAtLeast(2)
+                y > bottomEdge -> (((y - bottomEdge) / zone).coerceIn(0f, 1f) * act.dp(14f)).toInt().coerceAtLeast(2)
+                else -> 0
+            }
+            if (was == 0 && speed != 0) p.scroll.postOnAnimation(edge)
+        }
+
+        private fun follow() {
+            v.translationY = lastY - y0 + (p.scroll.scrollY - s0)
+            val s = Reorder.slot(mids, from, mids[from] + v.translationY)
+            if (s == slot) return
+            slot = s
+            p.blocks.forEachIndexed { j, b ->
+                if (j == from) return@forEachIndexed
+                val t = when {
+                    j in (from + 1)..slot -> -steps[from].toFloat()
+                    j in slot until from -> steps[from].toFloat()
+                    else -> 0f
+                }
+                if (b.view.translationY != t) b.view.animate().translationY(t).setDuration(180).setInterpolator(ease).start()
+            }
+        }
+
+        fun drop() {
+            speed = 0
+            moving = null
+            val land = when {
+                slot > from -> (from + 1..slot).sumOf { steps[it] }.toFloat()
+                slot < from -> -(slot until from).sumOf { steps[it] }.toFloat()
+                else -> 0f
+            }
+            v.animate().translationY(land).scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).setInterpolator(ease).withEndAction {
+                v.translationZ = 0f
+                if (slot == from) return@withEndAction
+                // Put the views in their new order at once, so nothing jumps
+                // while the page is saved and built again.
+                val at = p.column.indexOfChild(p.blocks[slot].view)
+                val lp = v.layoutParams
+                p.column.removeView(v)
+                p.column.addView(v, at, lp)
+                p.blocks.forEach { it.view.animate().cancel(); it.view.translationY = 0f }
+                reorder(p, from, slot)
+            }.start()
+        }
+
+        fun cancel() {
+            speed = 0
+            if (moving === this) moving = null
+            p.blocks.forEach { it.view.animate().translationY(0f).setDuration(160).setInterpolator(ease).start() }
+            v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).withEndAction { v.translationZ = 0f }.start()
+        }
+    }
 
     // Another app's widget. With an id it's set up and shows; without one
     // (written by hand or by an agent) the page offers to add it, because
@@ -359,17 +511,17 @@ class Pages(
             val kind = ref.removePrefix("@")
             val p = ofKind(kind)
             if (p == null) { notes += "pages/$page.cue: no app on the phone offers a $kind widget, so that space is left out."; return null }
-            return Built(offer(look, icons, store, kind.replaceFirstChar { it.uppercase() }, p, listOf(p)) { bind(page, i, o, it) })
+            return Built(holder(page, i, o, offer(look, icons, store, kind.replaceFirstChar { it.uppercase() }, p, listOf(p)) { bind(page, i, o, it) }))
         }
         val pkg = ref.substringBefore('/')
         val providers = providers(ref)
         if (providers.isEmpty()) {
             // No widget to offer: the app itself, so its news or weather is one tap away.
-            val row = appsRow(listOf(pkg), cell, icons, store)
+            val row = appsRow(listOf(pkg), cell, icons, store, page)
             if (row == null) notes += "pages/$page.cue: $pkg isn't on the phone." else notes += "pages/$page.cue: $pkg has no widget, so the app is shown instead."
             return row?.let { Built(it) }
         }
-        return Built(offer(look, icons, store, null, best(providers, null), providers) { bind(page, i, o, it) })
+        return Built(holder(page, i, o, offer(look, icons, store, null, best(providers, null), providers) { bind(page, i, o, it) }))
     }
 
     // One line offering an app's widget: its icon, what it is, and Add. With
