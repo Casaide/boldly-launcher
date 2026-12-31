@@ -22,10 +22,11 @@ class Picture(
     val place: JSONObject? = null,
     val raw: String = "",
     val says: String = "",
+    val time: String = "",            // the field holding each item's time, for a chart over time
 ) {
     class Mark(val label: String, val value: Double?, val state: String?, val item: JSONObject)
 
-    fun asKind(k: String) = if (k in views) Picture(k, views, field, unit, good, marks, series, number, fields, place, raw, says) else this
+    fun asKind(k: String) = if (k in views) Picture(k, views, field, unit, good, marks, series, number, fields, place, raw, says, time) else this
 
     // How a field is known: by its name, as the entities type them.
     private class Kind(val kind: String, val unit: String, val good: String = "")
@@ -52,6 +53,7 @@ class Picture(
         private val PERCENT = setOf("percent", "level", "battery", "volume")
         private val STATE = setOf("status", "state", "health")
         private val NAME = listOf("name", "title", "label", "ssid", "id", "address")
+        private val TIME = listOf("time", "at", "when", "timestamp", "ts", "date", "t")
 
         fun of(verb: String, v: Any?): Picture {
             if (v == null || v == JSONObject.NULL || v == Unit) return Picture("", emptyList(), says = "Done")
@@ -110,24 +112,38 @@ class Picture(
                     ?: keys.firstOrNull { it in STATE }?.let { it to Kind("state", "", "ok") }
                     ?: ("" to null)
             }
-            val marks = items.map { o -> Mark(label(o), (o.opt(f) as? Number)?.toDouble(), (o.opt(f) as? String), o) }
+            // Any other field that is a number in most items can be drawn as bars.
+            val number = f.ifEmpty { keys.filter { key -> key !in TIME && key != "id" && items.count { it.opt(key) is Number } * 2 > items.size }.firstOrNull { it !in NAME }.orEmpty() }
+            val marks = items.map { o -> Mark(label(o), (o.opt(number) as? Number)?.toDouble(), (o.opt(f) as? String), o) }
             val what = noun.ifEmpty { "items" }.let { if (items.size == 1) it.removeSuffix("s") else it }
             if (items.isEmpty()) return Picture("table", listOf("table", "raw"), raw = raw, says = "No ${noun.ifEmpty { "items" }}")
+            // Items that each carry a time and a number are a line over time, shown first.
+            val time = TIME.firstOrNull { t -> items.count { it.has(t) && whenOf(it.opt(t)) != null } * 2 > items.size }.orEmpty()
+            val chart = if (time.isNotEmpty() && number.isNotEmpty() && marks.count { it.value != null } >= 2) listOf("chart") else emptyList()
             return when (k?.kind) {
                 "signal" -> {
                     val top = marks.filter { it.value != null }.maxByOrNull { it.value!! }
-                    Picture("plot", listOf("plot", "bars", "table", "raw"), f, k.unit, marks = marks.sortedByDescending { it.value ?: -999.0 }, raw = raw,
+                    Picture((chart + "plot").first(), chart + listOf("plot", "nearby", "table", "raw"), f, k.unit, marks = if (chart.isEmpty()) marks.sortedByDescending { it.value ?: -999.0 } else marks, raw = raw, time = time,
                         says = "${items.size} $what" + (top?.let { ", strongest ${it.label} at ${say(it.value!!)} ${k.unit}" } ?: ""))
                 }
-                "percent" -> Picture("meters", listOf("meters", "table", "raw"), f, k.unit, marks = marks, raw = raw, says = "${items.size} $what")
+                "percent" -> Picture((chart + "meters").first(), chart + listOf("meters", "table", "raw"), f, k.unit, marks = marks, raw = raw, time = time, says = "${items.size} $what")
                 "state" -> {
                     val bad = marks.count { it.state != null && it.state != k.good }
                     Picture("board", listOf("board", "table", "raw"), f, good = k.good, marks = marks, raw = raw,
                         says = if (items.size == 1) "${marks[0].label} is ${marks[0].state}" else if (bad == 0) "All ${items.size} $what ${k.good}" else "$bad of ${items.size} $what not ${k.good}")
                 }
-                else -> Picture("table", listOf("table", "raw"), marks = marks, raw = raw,
+                else -> Picture((chart + "table").first(), chart + listOf("table") + (if (number.isNotEmpty() && chart.isEmpty()) listOf("bars") else emptyList()) + "raw", number, unitOf(number), marks = marks, raw = raw, time = time,
                     says = "${items.size} $what" + marks.take(3).joinToString(", ", ": ") { it.label }.takeIf { marks.any { m -> m.label.isNotEmpty() } }.orEmpty())
             }
+        }
+
+        // A time as milliseconds: epoch seconds or milliseconds, or an ISO date ("2026-12-31T10:00:00Z").
+        fun whenOf(v: Any?): Long? = when (v) {
+            is Number -> v.toDouble().let { if (it > 1e11) it.toLong() else if (it > 1e8) (it * 1000).toLong() else null }
+            is String -> runCatching { java.time.OffsetDateTime.parse(v).toInstant().toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.Instant.parse(v).toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.LocalDateTime.parse(v).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
+            else -> null
         }
 
         private fun isPlace(o: JSONObject) = (o.has("lat") || o.has("latitude")) && (o.has("lon") || o.has("lng") || o.has("longitude"))

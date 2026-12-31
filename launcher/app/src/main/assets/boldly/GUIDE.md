@@ -519,7 +519,7 @@ view: {
 }
 ```
 
-- `view`: what shows on home. Needed.
+- `view`: what shows on home. Needed, unless it is a reading (below).
 - `full`: a bigger view, opened by a tap on the widget as one solid sheet.
   Optional; written the same way as `view`.
 - `tap`: `"full"` (the default when there is a `full` view), or an app to
@@ -540,6 +540,45 @@ each item of a list in the data:
 paths inside the template without a leading `/` read the item (`{ "path": "title" }`).
 Any part takes `"show"` or `"hide"` with a path, to appear only when the
 value is true (or false).
+
+### A reading
+
+A widget can be one capability's answer instead of a `view`: Boldly reads
+it and draws the answer the way the person picked. **Add to home** on an
+answer writes one of these.
+
+```cue
+title: "Radio status"
+reading: {
+	call: "ekho.lora.status"
+	with: {}
+	view: "fields"
+	every: "15m"
+}
+```
+
+- `call`: a capability that only reads (not one of the person's routines,
+  and not a `.watch` stream). `with`: what it's given.
+- `view`: how the answer looks. Leave it `""` to let the answer's shape
+  decide. One that doesn't fit the answer falls back the same way.
+  - `table`: a list.
+  - `chart`: a line over time, for items that each have a time and a number.
+  - `plot`: signal strength as bars.
+  - `nearby`: things heard around the phone as dots on rings, nearer the
+    middle for a stronger signal. It never shows direction.
+  - `bars`, `meters`, `board`: numbers, percents, states.
+  - `readout`: one number. On home it also draws how the number has moved
+    since it was put there.
+  - `place`, `fields`: where something is, or one thing's details.
+- `every`: how old the answer may get, as `"30s"`, `"15m"` or `"2h"`.
+  Scans default to `"30m"`, anything else to `"15m"`, and it's never under
+  a minute. Boldly reads again only while home is on screen, one reading
+  at a time. It never asks the person when it reads by itself. A reading
+  that needs their OK says so, and a tap asks.
+
+The widget shows how old its answer is, and a tap opens the whole answer.
+Holding it offers the other views that fit and **Read it now**. Sizes:
+`[2, 2]` for a number, `[4, 3]` for `nearby`, `[4, 2]` for the rest.
 
 ### Parts
 

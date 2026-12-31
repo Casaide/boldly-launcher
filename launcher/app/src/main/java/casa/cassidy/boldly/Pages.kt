@@ -113,7 +113,7 @@ class Pages(
     private fun pad(c: LinearLayout) = c.setPadding(act.dp(16f).toInt(), top + act.dp(28f).toInt(), act.dp(16f).toInt(), bottom + act.dp(32f).toInt())
 
     // Live values changed: Boldly's widgets on pages redraw.
-    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh() }; p.header?.invoke() }
+    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh(); (it as? ReadingWidget)?.refresh() }; p.header?.invoke() }
 
     // ---- Moving between pages ---------------------------------------------
 
