@@ -273,6 +273,7 @@ items: [
 	{do: "open-file"},
 	{app: "@terminal"},
 	{do: "capabilities"},
+	{do: "playground"},
 	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-folder"}, {do: "make"}]},
 	{menu: "Background and look", icon: "look", items: [{do: "look"}]},
 	{menu: "Your home", icon: "home", items: [
@@ -327,6 +328,10 @@ dev: false
   - `{"do": "capabilities"}`: the capabilities sheet, called "What Boldly
     can do" on screen. Keep it near the top. It is added anyway unless
     menu.cue says `"capabilities": false`.
+  - `{"do": "playground"}`: the Playground, where capabilities join as live
+    blocks into a routine. It sits right under What Boldly can do; it is
+    added there anyway unless menu.cue places it. The Playground is also in
+    All apps, and home.cue or dock.cue can name it as `{tool: "playground"}`.
   Any item can have a `label`. Whatever Boldly offers that the menu doesn't
   place anywhere (Make something, Add a folder, Your files, What Boldly can do,
   Link) is added at the top level, so nothing is lost. A menu with no

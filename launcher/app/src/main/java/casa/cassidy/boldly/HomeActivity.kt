@@ -257,6 +257,8 @@ class HomeActivity : Activity() {
 
     // Closes menus, folders and All apps, as a drag starts.
     fun closeAll(keepPage: Boolean = false) {
+        // A question sheet left open must not stay dimmed over home.
+        if (ask.showing) ask.close(now = true)
         catchup.close(now = true)
         if (abilities.card.showing) abilities.card.close(now = true)
         // Unsaved code stays open: Home never throws away someone's typing.
@@ -356,6 +358,7 @@ class HomeActivity : Activity() {
     fun launch(app: App, r: Rect) {
         usage.opened(app)
         if (app.routine) { runAbility(app.cls, org.json.JSONObject(), "home"); return }
+        if (app.tool) { abilities.play(); return }
         if (app.made) { casa.cassidy.boldly.kit.AppView.open(this, app.cls); return }
         val launcher = getSystemService(LauncherApps::class.java)
         val opts = android.app.ActivityOptions.makeClipRevealAnimation(stage, r.left, r.top, r.width(), r.height()).toBundle()
@@ -457,10 +460,21 @@ class HomeActivity : Activity() {
     fun inAllApps(name: String) = name in allAppsList()
 
     private fun holdMade(app: App, r: Rect, from: Source) {
+        if (app.tool) {
+            menu.show(stage, r, listOf(Part.Heading(app.label.uppercase()),
+                Part.Row(MenuItem("Open", menu.mark(R.drawable.g_playground), "Join what Boldly can do, live") { abilities.play() }),
+                Part.Line,
+                Part.Buttons(buildList {
+                    if (from is Source.All && !arrange.has(app, false)) add(MenuItem("To home", context().getDrawable(R.drawable.g_home)) { arrange.toggle(app, false) })
+                    if (from !is Source.Dock && !arrange.has(app, true)) add(MenuItem("To dock", context().getDrawable(R.drawable.g_dock)) { arrange.toggle(app, true) })
+                    if (from !is Source.All) add(MenuItem("Remove", context().getDrawable(R.drawable.g_remove)) { arrange.remove(from) })
+                })), under = false)
+            return
+        }
         if (app.routine) {
             menu.show(stage, r, app.label, listOf(
                 MenuItem("Run", menu.mark(R.drawable.g_play), engine.routine(app.cls)?.let(engine::says)) { runAbility(app.cls, org.json.JSONObject(), "home") },
-                MenuItem("Change it", menu.mark(R.drawable.g_edit), "In Put together") { abilities.edit(app.cls) },
+                MenuItem("Change it", menu.mark(R.drawable.g_edit), "In the Playground") { abilities.edit(app.cls) },
                 MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(app.label, "routine", app.cls) },
                 if (arrange.has(app, false)) MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.toggle(app, false) } else MenuItem("Put on home", menu.mark(R.drawable.g_home)) { abilities.place(app.cls) },
                 MenuItem("Hide from All apps", menu.mark(R.drawable.g_remove)) { showInAllApps(app.cls, false) },
@@ -839,7 +853,7 @@ class HomeActivity : Activity() {
         val says = engine.routine(t.name)?.let(engine::says)
         menu.show(stage, r, t.title, listOfNotNull(
             MenuItem("Run", menu.mark(R.drawable.g_play), says) { runAbility(t.name, org.json.JSONObject(), "home") },
-            MenuItem("Change it", menu.mark(R.drawable.g_edit), "In Put together") { abilities.edit(t.name) },
+            MenuItem("Change it", menu.mark(R.drawable.g_edit), "In the Playground") { abilities.edit(t.name) },
             MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(t.title, "routine", t.name) },
             abilities.timed(true)[t.name]?.let { e -> val on = e.optBoolean("on"); MenuItem(if (on) "Stop starting by itself" else "Start by itself again", menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(this, t.name, !on) } },
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
@@ -928,6 +942,8 @@ class HomeActivity : Activity() {
         val after = { label: String -> rows.indexOfFirst { it is Part.Row && it.item.label == label }.let { if (it < 0) rows.size else it + 1 } }
         if (placed.none { it == "capabilities" || it == "abilities" } && spec.optBoolean("capabilities", spec.optBoolean("abilities", true)))
             rows.add(after("Add widget"), menuDo("capabilities", null, r)!!)
+        // The Playground sits right under What Boldly can do.
+        if ("playground" !in placed) rows.add(after("What Boldly can do"), menuDo("playground", null, r)!!)
         if ("add-folder" !in placed) rows.add(after("Add widget"), menuDo("add-folder", null, r)!!)
         if ("your-files" !in placed) rows.add(after("Add a folder"), menuDo("your-files", null, r)!!)
         // The background picker is always here, also in menus made before it.
@@ -1034,6 +1050,7 @@ class HomeActivity : Activity() {
         "make" -> Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
         "use-copied" -> Part.Row(MenuItem(label ?: "Use what you copied", menu.mark(R.drawable.g_edit)) { maker.useCopied() })
         "capabilities", "abilities" -> Part.Row(MenuItem(label ?: "What Boldly can do", menu.mark(R.drawable.g_spark), "Torch, timers, your apps and more") { abilities.open() })
+        "playground" -> Part.Row(MenuItem(label ?: "Playground", menu.mark(R.drawable.g_playground), "Join what Boldly can do and watch it work") { abilities.play() })
         "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
         "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
         // Only while the last change is recent (a day); older ones stay in Your files' history.
@@ -1127,7 +1144,7 @@ class HomeActivity : Activity() {
             .filter { folder.file(it.first).exists() }.map { (s, t, g) -> row(t, "$s.cue", g, "file", "$s.cue") }
         val widgets = widgets.names().map { n -> row(widgets.spec(n)?.optString("title")?.ifEmpty { null } ?: n, "widgets/$n.cue", R.drawable.g_widget, "widget", n) }
         val routines = engine.routines().map { (n, r) -> row(r.optString("title", n), "routines/$n.cue", R.drawable.g_routine, "routine", n) }
-        val apps = store.made.filter { it.made }.map { a -> row(a.label, "apps/${a.cls}/", R.drawable.g_app, "app", a.cls) }
+        val apps = store.made.filter { it.made && !it.tool }.map { a -> row(a.label, "apps/${a.cls}/", R.drawable.g_app, "app", a.cls) }
         ask.groups("Your files", "What this home is made of. Tap one to see it, change it, or give it to ${agentName()}.",
             listOf("Home and look" to own, "Widgets" to widgets, "Routines" to routines, "Apps" to apps))
     }

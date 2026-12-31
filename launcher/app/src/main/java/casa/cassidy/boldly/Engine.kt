@@ -231,8 +231,12 @@ class Engine private constructor(private val context: Context) {
     // goes: "did" with a read's real answer, "held" for an act not done,
     // "yes"/"no" for which way an if went.
     // args: what it is given, such as a pretend event's reading.
-    fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
-        val runner = Runner(true).also { it.seen = seen }
+    // Says a step's answer in words, for "${x_says}" in what comes after.
+    @Volatile var sayer: ((String, Any?) -> String?)? = null
+
+    // quiet: nothing asks; a read not allowed yet is skipped and seen as "needs".
+    fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), quiet: Boolean = false, seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
+        val runner = Runner(true).also { it.seen = seen; it.quiet = quiet }
         return try { Result(true, runner.routine(JSONObject().put("steps", steps), args), held = runner.held) }
         catch (e: Exception) { Result(false, error = e.message, held = runner.held) }
     }
@@ -302,7 +306,9 @@ class Engine private constructor(private val context: Context) {
         val held = JSONArray()
         var budget = 2000
         var seen: ((JSONObject, String, Any?) -> Unit)? = null
+        var quiet = false
         private var wasHeld = false
+        private var wasNeeds = false
 
         fun call(v: Verb, with: JSONObject): Any? {
             if (--budget < 0) throw Problem("This routine ran too many steps")
@@ -312,6 +318,8 @@ class Engine private constructor(private val context: Context) {
                 held.put(JSONObject().put("verb", v.name).put("title", v.would(with)).put("params", with))
                 return null
             }
+            wasNeeds = false
+            if (trying && !allowed(v) && quiet) { wasNeeds = true; return null }
             if (trying && !allowed(v) && !ask(v.name, listOf(v), with, "try")) throw Problem("Not allowed")
             return v.run(with).also { if (!v.reads) did += v.would(with) }
         }
@@ -339,8 +347,8 @@ class Engine private constructor(private val context: Context) {
                 s.has("call") -> {
                     val v = verb(s.getString("call")) ?: throw Problem("Boldly has no verb ${s.getString("call")}")
                     val out = call(v, with)
-                    seen?.invoke(s, if (wasHeld) "held" else "did", if (wasHeld) v.would(with) else out)
-                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out }
+                    seen?.invoke(s, if (wasHeld) "held" else if (wasNeeds) "needs" else "did", if (wasHeld) v.would(with) else out)
+                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out; if (out != null && v.reads) scope[it + "_says"] = runCatching { sayer?.invoke(v.name, out) ?: v.says(out) }.getOrNull() }
                 }
                 s.has("run") -> {
                     val r = routine(s.getString("run")) ?: throw Problem("Boldly has no routine ${s.getString("run")}")
@@ -434,6 +442,7 @@ class Engine private constructor(private val context: Context) {
         var cur: Any? = scope[parts[0]]
         for (k in parts.drop(1)) cur = when {
             k == "*" -> (cur as? JSONArray)
+            k == "count" && cur is JSONArray -> cur.length()
             cur is JSONObject -> cur.opt(k)
             cur is JSONArray -> k.toIntOrNull()?.let { cur.opt(it) } ?: JSONArray(cur.list().mapNotNull { (it as? JSONObject)?.opt(k) })
             else -> null

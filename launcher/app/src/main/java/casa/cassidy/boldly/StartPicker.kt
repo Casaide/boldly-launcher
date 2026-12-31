@@ -77,8 +77,17 @@ class StartPicker(private val act: HomeActivity, private val ui: AbilityUi) {
 
     // ---- Questions after the pick -------------------------------------------
 
-    private fun atTime(done: (Picked) -> Unit) {
-        val field = act.ask.field("7:30", "7:30")
+    // "10 pm", "22", "7.30", "10:15am" -> "22:00", "22:00", "7:30", "10:15".
+    private fun clock(raw: String): String? {
+        val m = Regex("^\\s*(\\d{1,2})(?:[:.](\\d{2}))?\\s*([ap])?\\.?\\s*m?\\.?\\s*$", RegexOption.IGNORE_CASE).find(raw) ?: return null
+        var h = m.groupValues[1].toInt(); val min = m.groupValues[2].ifEmpty { "00" }.toInt()
+        when (m.groupValues[3].lowercase()) { "p" -> if (h < 12) h += 12; "a" -> if (h == 12) h = 0 }
+        if (h > 23 || min > 59) return null
+        return "$h:${min.toString().padStart(2, '0')}"
+    }
+
+    private fun atTime(done: (Picked) -> Unit, typed: String = "7:30") {
+        val field = act.ask.field("7:30 or 10 pm", typed).apply { setSelectAllOnFocus(true) }
         val days = listOf("Every day" to "", "Weekdays" to "weekdays", "Weekends" to "weekends")
         var chosen = 0
         val seg = LinearLayout(act).apply {
@@ -93,8 +102,9 @@ class StartPicker(private val act: HomeActivity, private val ui: AbilityUi) {
         }
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(field); addView(seg) }
         act.ask.form("At what time?", box, "Use this time") {
-            val t = field.text.toString().trim().replace('.', ':')
-            if (!Syntax.AT.matches(t)) { act.notice("Write the time like 7:30 or 18:45", null); return@form }
+            val typedNow = field.text.toString()
+            val t = clock(typedNow)?.takeIf { Syntax.AT.matches(it) }
+            if (t == null) { act.notice("Write the time like 7:30 or 10 pm", null); act.main.post { atTime(done, typedNow) }; return@form }
             done(Picked(JSONObject().put("at", t).apply { days[chosen].second.takeIf { it.isNotEmpty() }?.let { put("days", it) } }))
         }
     }

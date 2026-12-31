@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 // on home.
 class AbilityUi(private val act: HomeActivity) {
     private val engine get() = act.engine
+    init { act.main.post { runCatching { engine.sayer = { n, v -> say(n, v) } } } }
     private val look get() = act.setup.look
     private val work = Executors.newCachedThreadPool()
 
@@ -101,13 +102,8 @@ class AbilityUi(private val act: HomeActivity) {
             setPadding(c.dp(16f).toInt(), c.dp(10f).toInt(), c.dp(16f).toInt(), c.dp(10f).toInt())
         }
         sheet.addView(search, LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(8f).toInt()) })
-        sheet.addView(TextView(c).apply {
-            text = "Play with them in the Playground"; textSize = 14f; setTextColor(look.accent)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(c.dp(16f).toInt(), c.dp(10f).toInt(), c.dp(16f).toInt(), c.dp(10f).toInt())
-            background = GradientDrawable().apply { cornerRadius = c.dp(20f); setStroke(c.dp(1.5f).toInt(), Wash.alpha(look.accent, 0.4f)) }
-            setOnClickListener { act.arrange.closeFolder(); play() }
-        }, LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(8f).toInt()) })
+        sheet.addView(PlayCard(c, look).apply { setOnClickListener { act.arrange.closeFolder(); play() } },
+            LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(10f).toInt()) })
         val chips = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(18f).toInt(), 0, c.dp(18f).toInt(), c.dp(6f).toInt()) }
         sheet.addView(android.widget.HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -317,11 +313,11 @@ class AbilityUi(private val act: HomeActivity) {
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
                 addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2; if (text.isNullOrEmpty()) visibility = View.GONE })
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            // Yours: the code, one tap away.
+            // Yours: change it, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
-                setImageDrawable(act.getDrawable(R.drawable.g_code)?.mutate()?.apply { setTint(look.accent) }); contentDescription = "See the code"
+                setImageDrawable(act.getDrawable(R.drawable.g_edit)?.mutate()?.apply { setTint(look.accent) }); contentDescription = "Change it"
                 setPadding(act.dp(10f).toInt(), act.dp(10f).toInt(), act.dp(10f).toInt(), act.dp(10f).toInt())
-                setOnClickListener { act.arrange.closeFolder(); act.code.open(o.optString("title"), "routine", name) }
+                setOnClickListener { act.arrange.closeFolder(); edit(name) }
             }, LinearLayout.LayoutParams(act.dp(42f).toInt(), act.dp(42f).toInt()))
             if (every != null) addView(android.widget.Switch(act).apply {
                 isChecked = every.optBoolean("on"); contentDescription = "Starts by itself"
@@ -334,7 +330,8 @@ class AbilityUi(private val act: HomeActivity) {
                 setOnClickListener { act.arrange.closeFolder(); act.openTile(name) }
                 setOnLongClickListener { act.arrange.closeFolder(); place(name.removePrefix("view:"), view = true); true }
             } else {
-                setOnClickListener { act.arrange.closeFolder(); run(name, JSONObject(), "menu") }
+                // Yours: a tap offers Run, Change it and the rest; the phone's own run.
+                if (routine) setOnClickListener { v -> hold(name, true, v) } else setOnClickListener { act.arrange.closeFolder(); run(name, JSONObject(), "menu") }
                 setOnLongClickListener { v -> hold(name, routine, v); true }
             }
         }
@@ -347,9 +344,10 @@ class AbilityUi(private val act: HomeActivity) {
         val loc = IntArray(2).also { v.getLocationOnScreen(it) }
         val r = Rect(loc[0] + v.width / 2, loc[1], loc[0] + v.width / 2, loc[1] + v.height)
         val items = buildList {
+            if (routine) add(MenuItem("Run it now", act.menu.mark(R.drawable.g_play)) { act.arrange.closeFolder(); run(name, JSONObject(), "menu") })
+            if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit), "In the Playground") { act.arrange.closeFolder(); edit(name) })
             add(MenuItem("Put on home", act.menu.mark(R.drawable.g_home)) { putOnHome(name) })
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
-            if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit)) { act.arrange.closeFolder(); edit(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
             if (routine) add(MenuItem("Delete", act.menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { act.deleteRoutine(name, engine.title(name)) })
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
@@ -417,11 +415,16 @@ class AbilityUi(private val act: HomeActivity) {
 
     // Asks for a verb's inputs: a switch for yes/no, numbers, words, a list
     // of apps for "app". Defaults ("*5") come filled in.
-    fun ask(title: String, params: Map<String, String>, given: JSONObject, done: (JSONObject) -> Unit) {
+    fun ask(title: String, params: Map<String, String>, given: JSONObject, change: Boolean = false, done: (JSONObject) -> Unit) {
         if (params.isEmpty()) { done(JSONObject(given.toString())); return }
         if (params.size == 1 && params.keys.first() == "app" && !given.has("app")) {
             val apps = engine.store.apps.sortedBy { it.label.lowercase() }
             act.ask.pick(title, apps.map { it.label }) { i -> done(JSONObject(given.toString()).put("app", apps[i].pkg)) }
+            return
+        }
+        val choices = params.entries.singleOrNull()?.takeIf { change || !given.has(it.key) }?.let { (k, c) -> Regex("^\\s*\"[^\"]+\"(\\s*\\|\\s*\"[^\"]+\")+\\s*$").takeIf { it.matches(c) }?.let { k to Regex("\"([^\"]+)\"").findAll(c).map { m -> m.groupValues[1] }.toList() } }
+        if (choices != null) {
+            act.ask.pick(title, choices.second.map { it.replaceFirstChar { c -> c.uppercase() } }) { i -> done(JSONObject(given.toString()).put(choices.first, choices.second[i])) }
             return
         }
         val fields = LinkedHashMap<String, View>()
@@ -430,7 +433,7 @@ class AbilityUi(private val act: HomeActivity) {
             setPadding(0, 0, 0, 0)
         }
         params.forEach { (k, c) ->
-            val def = Regex("\\*\\s*(\"[^\"]*\"|[^|&\\s]+)").find(c)?.groupValues?.get(1)?.trim('"')
+            val def = Regex("\\|\\s*\\*\\s*(\"[^\"]*\"|[^|&\\s]+)").find(c)?.groupValues?.get(1)?.trim('"')
             val v: View = when {
                 c.startsWith("bool") -> Switch(act).apply { text = words(k); isChecked = given.optBoolean(k, true) }
                 c.startsWith("int") || c.startsWith("number") -> EditText(act).apply {
@@ -440,7 +443,7 @@ class AbilityUi(private val act: HomeActivity) {
                 }
                 else -> act.ask.field(words(k), given.optString(k, def ?: ""))
             }
-            if (given.has(k) && v !is Switch) return@forEach
+            if (given.has(k) && v !is Switch && !change) return@forEach
             fields[k] = v
             form.addView(v)
         }
@@ -451,9 +454,9 @@ class AbilityUi(private val act: HomeActivity) {
                     val c = params[k] ?: ""
                     when (v) {
                         is Switch -> p.put(k, v.isChecked)
-                        is EditText -> v.text.toString().trim().takeIf { it.isNotEmpty() }?.let { t ->
+                        is EditText -> { if (change) p.remove(k); v.text.toString().trim().takeIf { it.isNotEmpty() }?.let { t ->
                             p.put(k, if (c.startsWith("int")) t.toIntOrNull() ?: 0 else if (c.startsWith("number")) t.toDoubleOrNull() ?: 0.0 else t)
-                        }
+                        } }
                     }
                 }
                 done(p)
@@ -478,7 +481,7 @@ class AbilityUi(private val act: HomeActivity) {
     // One of yours, opened again to change it; saving keeps its file.
     fun edit(name: String) {
         val r = engine.routine(name) ?: return
-        composer.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name, r.optJSONObject("start"))
+        playground.open(r.optJSONArray("steps") ?: JSONArray(), r.optString("title", name), name, r.optJSONObject("start"))
     }
 
     fun compose(steps: JSONArray, title: String, first: String? = null) {
