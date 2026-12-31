@@ -194,14 +194,25 @@ shot 2-light-hold-menu
 back
 hold
 press 'What Boldly can do' 6
+# Past the examples that name other companies' sites, to the phone's own.
+for _ in 1 2 3 4 5 6; do
+  [ -n "$(at 'LIGHT AND SCREEN')" ] && break
+  adb shell input swipe 540 1900 540 1100 500
+  sleep 1
+done
+where=$(at 'LIGHT AND SCREEN')
+[ -z "$where" ] || adb shell input swipe 540 ${where#* } 540 600 800
+sleep 3
 shot 3-light-capabilities
 back
 back
 playground() {
+  # A fresh Playground each time: its welcome and examples, no old draft.
+  adb shell am force-stop $app
+  adb shell rm -f /data/data/$app/shared_prefs/boldly-playground.xml
+  home 8
   adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
   sleep 6
-  # A draft from the last time comes back; start clean.
-  press 'Throw them away'
   press 'Tell me when the battery is low'
   press 'Try it'
   press 'Allow'
