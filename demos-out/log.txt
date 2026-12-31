@@ -1,0 +1,565 @@
++ out=demos-out
++ apk=boldly.apk
++ extra=extra
++ app=casa.cassidy.boldly
++ dirname docs/media/demos.sh
++ here=docs/media/scenes
++ mkdir -p demos-out
++ seq 10
++ adb root
++ break
++ seq 30
++ adb shell id -u
++ tr -d \r
++ [ 0 = 0 ]
++ break
++ adb install -r boldly.apk
+Performing Streamed Install
+Success
++ [ -n extra ]
++ find extra -name *.apk
++ read -r f
++ adb install -r extra/firefox.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb install -r extra/ekho/ekho-v0.103.0.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb shell pm grant casa.cassidy.boldly android.permission.POST_NOTIFICATIONS
++ adb shell cmd package set-home-activity casa.cassidy.boldly/.HomeActivity
+Success
++ adb shell cmd uimode night no
+Night mode: no
++ adb shell wm density 280
++ adb shell settings put global window_animation_scale 1
++ adb shell settings put global transition_animation_scale 1
++ adb shell settings put global animator_duration_scale 1
++ adb shell pm list packages
++ tr -d \r
++ + sed -n s/^package://p
+tr \n  
++ grep -i ekho
++ keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
++ + adbgrep shell / cmd
+ package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
++ + trcut -d -d/ \r -f1
+
++ sort -u
++ adb shell pm disable-user --user 0 com.android.chrome
++ adb shell pm disable-user --user 0 com.android.stk
++ adb shell pm disable-user --user 0 com.google.android.apps.docs
++ adb shell pm disable-user --user 0 com.google.android.apps.maps
++ adb shell pm disable-user --user 0 com.google.android.apps.photos
++ adb shell pm disable-user --user 0 com.google.android.apps.safetyhub
++ adb shell pm disable-user --user 0 com.google.android.apps.youtube.music
++ adb shell pm disable-user --user 0 com.google.android.calendar
++ adb shell pm disable-user --user 0 com.google.android.deskclock
++ adb shell pm disable-user --user 0 com.google.android.gm
++ adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox
++ adb shell pm disable-user --user 0 com.google.android.youtube
++ adb shell settings put global auto_time 0
++ adb shell settings put secure immersive_mode_confirmations confirmed
++ adb shell settings put global sysui_demo_allowed 1
++ adb shell am broadcast -a com.android.systemui.demo -e command enter
++ adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
++ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
++ adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
++ adb shell dumpsys battery set level 100
++ adb shell dumpsys battery unplug
++ adb shell date 123009412026.00
++ adb shell stat -c %u /data/data/casa.cassidy.boldly
++ tr -d \r
++ uid=10209
++ folder=/sdcard/Android/data/casa.cassidy.boldly/files/boldly
++ home 15
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 15
++ adb shell am force-stop casa.cassidy.boldly
++ adb shell mkdir -p /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="asked" value="true" /></map>' > /data/data/casa.cassidy.boldly/shared_prefs/boldly-agents.xml
++ adb shell chown -R 10209:10209 /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell restorecon -R /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell sed -i 's/^drift: .*/drift: "gentle"\nlook: "light"\nicons: "ring"/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
++ put home-start.cue home.cue
++ adb push docs/media/scenes/home-start.cue /data/local/tmp/put
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.1 MB/s (91 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ put battery-check.cue routines/battery-check.cue
++ adb push docs/media/scenes/battery-check.cue /data/local/tmp/put
+docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.8 MB/s (189 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue
++ adb shell pm list packages
++ sed -n s/^package://p
++ tr -d \r
++ grep -i ekho
++ head -1
++ ekho=casa.cassidy.ekho
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/dock.cue
++ adb shell rm -rf /sdcard/Android/data/casa.cassidy.boldly/files/boldly/apps/scanner
++ home 4
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 4
++ ready
++ seq 30
++ at Wednesday
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Wednesday
++ [ -n 212 283 ]
++ break
++ sleep 20
++ shot 0-start
++ adb exec-out screencap -p
++ want 0
++ [ -z 11 ]
++ return 1
++ want 1
++ [ -z 11 ]
++ return 1
++ want 2
++ [ -z 11 ]
++ return 1
++ want 3
++ [ -z 11 ]
++ return 1
++ want 4
++ [ -z 11 ]
++ return 1
++ want 5
++ [ -z 11 ]
++ return 1
++ want 6
++ [ -z 11 ]
++ return 1
++ want 11
++ [ -z 11 ]
++ return 0
++ put home-start.cue home.cue
++ adb push docs/media/scenes/home-start.cue /data/local/tmp/put
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.6 MB/s (91 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ home 6
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 6
++ demo people.none
++ adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name people.none -n casa.cassidy.boldly/.HomeActivity
++ sleep 5
++ press Always 2
++ at Always
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Always
++ where=
++ [ -n  ]
++ echo nothing says Always
+nothing says Always
++ return 0
++ press Allow 2
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ adb shell cat /sdcard/ui.xml
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 2
++ press Just this once 2
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ sleep 3
++ shot 11-01-nobody
++ adb exec-out screencap -p
++ demo people.one
++ adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name people.one -n casa.cassidy.boldly/.HomeActivity
++ sleep 5
++ press Always 2
++ at Always
++ adb shell uiautomator dump /sdcard/ui.xml
++ + python3 -cadb 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ shell Always cat
+ /sdcard/ui.xml
++ where=
++ [ -n  ]
++ echo nothing says Always
+nothing says Always
++ return 0
++ press Allow 2
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 2
++ press Just this once 2
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ sleep 3
++ shot 11-02-one
++ adb exec-out screencap -p
++ demo people.few
++ adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name people.few -n casa.cassidy.boldly/.HomeActivity
++ sleep 5
++ press Always 2
++ at Always
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Always
++ where=
++ [ -n  ]
++ echo nothing says Always
+nothing says Always
++ return 0
++ press Allow 2
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 2
++ press Just this once 2
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ sleep 3
++ shot 11-03-few
++ adb exec-out screencap -p
++ demo people.many
++ adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name people.many -n casa.cassidy.boldly/.HomeActivity
++ sleep 5
++ press Always 2
++ at Always
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Always
++ where=
++ [ -n  ]
++ echo nothing says Always
+nothing says Always
++ return 0
++ press Allow 2
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Allow
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 2
++ press Just this once 2
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ sleep 3
++ shot 11-04-many
++ adb exec-out screencap -p
++ press Add to home as rings 6
++ at Add to home as rings
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Add to home as rings
++ where=304 1300
++ [ -n 304 1300 ]
++ adb shell input tap 304 1300
++ sleep 6
++ shot 11-05-home-people
++ adb exec-out screencap -p
++ demo bluetooth.near
++ adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name bluetooth.near -n casa.cassidy.boldly/.HomeActivity
++ sleep 5
++ press Always 2
++ at Always
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Always
++ where=
++ [ -n  ]
++ echo nothing says Always
+nothing says Always
++ return 0
++ press Allow 2
++ at Allow
++ adb shell uiautomator dump /sdcard/ui.xml
++ + python3adb shell -c cat 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ /sdcard/ui.xml Allow
+
++ where=600 1488
++ [ -n 600 1488 ]
++ adb shell input tap 600 1488
++ sleep 2
++ press Just this once 2
++ at Just this once
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Just this once
++ where=
++ [ -n  ]
++ echo nothing says Just this once
+nothing says Just this once
++ return 0
++ sleep 3
++ press Nearby 4
++ at Nearby
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Nearby
++ where=208 923
++ [ -n 208 923 ]
++ adb shell input tap 208 923
++ sleep 4
++ shot 11-06-bt-nearby
++ adb exec-out screencap -p
++ put trains.cue widgets/trains.cue
++ adb push docs/media/scenes/trains.cue /data/local/tmp/put
+docs/media/scenes/trains.cue: 1 file pushed, 0 skipped. 7.7 MB/s (613 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/trains.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/trains.cue
++ put power-own.cue widgets/power-own.cue
++ adb push docs/media/scenes/power-own.cue /data/local/tmp/put
+docs/media/scenes/power-own.cue: 1 file pushed, 0 skipped. 5.0 MB/s (357 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/power-own.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/power-own.cue
++ put rings-home.cue home.cue
++ adb push docs/media/scenes/rings-home.cue /data/local/tmp/put
+docs/media/scenes/rings-home.cue: 1 file pushed, 0 skipped. 1.6 MB/s (141 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ home 10
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 10
++ adb shell input keyevent 4
++ sleep 6
++ shot 11-07-trains-power
++ adb exec-out screencap -p
++ adb shell sed -i 's/^look: .*/look: "dark"/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 8
++ shot 11-08-dark
++ adb exec-out screencap -p
++ adb shell sed -i 's/^look: .*/look: "light"/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb logcat -d -b crash
++ tail -60
++ cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/status.json
++ head -20
++ adb shell cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/status.json
++ head -30
+{
+  "at": 1798623839814,
+  "problems": {},
+  "notes": [
+    "pages\/glance.cue: no app on the phone offers a weather widget, so that space is left out.",
+    "pages\/glance.cue: no app on the phone offers a news widget, so that space is left out."
+  ],
+  "agents": {
+    "default": null,
+    "agents": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "qvac",
+        "name": "QV.AC",
+        "installed": false,
+        "takes": []
+      }
+    ]
+  }
++ echo done
+done
