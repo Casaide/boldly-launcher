@@ -331,4 +331,38 @@ stop
 shot 6-videos-end
 fi
 
+# 9. The Playground (check only, not for the README).
+if want 9; then
+home
+adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
+sleep 8
+shot 9-1-empty
+press "If…" 4
+shot 9-2-ifwhat
+press "Battery" 6
+shot 9-3-if
+press "Light" 3
+shot 9-4-light
+press "Torch on" 6
+shot 9-5-then
+press "OTHERWISE" 3
+press "Torch off" 6
+shot 9-6-else
+press "‹ Light" 3
+hold_on "Sound"
+shot 9-7-ring
+adb shell input tap 360 1450
+sleep 3
+adb shell input tap 60 300
+sleep 3
+press "A–Z" 4
+shot 9-8-az
+press "‹ All" 3
+xy=$(at "PRETEND")
+if [ -n "$xy" ]; then y=${xy#* }; adb shell input swipe 600 $y 330 $y 800; sleep 6; fi
+shot 9-9-pretend
+press "Code" 4
+shot 9-10-code
+fi
+
 echo done
