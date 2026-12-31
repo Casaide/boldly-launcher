@@ -890,7 +890,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         }
         // Acts on the same thing as the step before.
         val last = here.getOrNull(at - 1)?.let { engine.verb(it.optString("call")) }
-        if (last != null) engine.verbs.filter { it.entity == last.entity && it.name != last.name && it.reads != last.reads && fresh(it) }.take(1).forEach { add(keyOf(it, "also ${last.noun ?: "for " + last.title.lowercase()}")) }
+        if (last != null && last.reads) engine.verbs.filter { it.entity == last.entity && !it.reads && fresh(it) }.take(1).forEach { add(keyOf(it, "also ${last.noun ?: "for " + last.title.lowercase()}")) }
         if (before.isEmpty()) add(Key("If…", "check something first", flowInk, "flow", "logic") { addIf() })
         engine.recent().mapNotNull(engine::verb).filter(::fresh).take(3).forEach { add(keyOf(it, "used lately")) }
         listOf("torch.get", "battery.get", "notice.tell", "media.now", "volume.set", "timer.start").mapNotNull(engine::verb).filter(::fresh).forEach { add(keyOf(it, "a good start")) }
