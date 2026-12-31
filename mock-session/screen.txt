@@ -1,5 +1,5 @@
-step 53
-done: 53 press Ringer
+step 54
+done: 54 tap 360 1410
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -60,7 +60,7 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'Ringer' at 360,1365
-button 'mode' at 360,1410
-button 'Done' at 360,1486
-button 'Cancel' at 360,1531
+text 'Ringer' at 360,1045
+button 'mode' at 360,1090
+button 'Done' at 360,1166
+button 'Cancel' at 360,1211

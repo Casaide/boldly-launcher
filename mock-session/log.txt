@@ -52,3 +52,4 @@
 51 done: 51 press Take it away
 52 done: 52 press Sound
 53 done: 53 press Ringer
+54 done: 54 tap 360 1410
