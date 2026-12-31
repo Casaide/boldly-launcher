@@ -1,1 +1,1 @@
-27 tap 385 120
+28 press Battery runs low
