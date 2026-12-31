@@ -90,7 +90,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
-        steps = JSONArray(from.toString())
+        steps = if (from.length() == 0 && named.isEmpty() && file == null) example() else JSONArray(from.toString())
         editing = file
         start = starts?.takeIf { it.length() > 0 }
         sample = JSONObject()
@@ -464,6 +464,20 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             val options = checks(st)
             if (options.isNotEmpty()) insert(JSONObject().put("if", options[0].cond).put("title", options[0].label).put("then", JSONArray()).put("else", JSONArray()), into = true)
         }
+    }
+
+    // Never an empty canvas: a small working routine to change, made of a
+    // read, a check and two acts, so every kind of block is there to see.
+    private fun example(): JSONArray {
+        val out = JSONArray()
+        val battery = engine.verb("battery.get") ?: return out
+        val tell = engine.verb("notice.tell")
+        val st = stepOf(battery, JSONObject())
+        out.put(st)
+        val check = checks(st).firstOrNull() ?: return out
+        val say = { t: String -> JSONArray().apply { if (tell != null) put(stepOf(tell, JSONObject().put("title", t))) } }
+        out.put(JSONObject().put("if", check.cond).put("title", check.label).put("then", say("Time to charge")).put("else", say("The battery is fine")))
+        return out
     }
 
     // ---- Adding --------------------------------------------------------------

@@ -6,6 +6,7 @@ items: [
 	{do: "open-file"},
 	{app: "@terminal"},
 	{do: "capabilities"},
+	{do: "playground"},
 	{menu: "Add", icon: "plus", items: [
 		{do: "add-widget"},
 		{do: "add-folder"},

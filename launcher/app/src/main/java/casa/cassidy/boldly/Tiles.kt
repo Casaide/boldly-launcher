@@ -239,6 +239,7 @@ object Glyphs {
         "link" -> R.drawable.g_link
         "folder" -> R.drawable.g_folder
         "if" -> R.drawable.g_if
+        "playground" -> R.drawable.g_playground
         // The kit's capabilities
         "bluetooth" -> R.drawable.g_bluetooth
         "calendar" -> R.drawable.g_calendar
