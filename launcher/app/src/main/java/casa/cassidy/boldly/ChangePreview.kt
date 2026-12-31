@@ -19,6 +19,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
     private val look = setup.look
     private val strands = Wash.colours(setup)
     private val engine = Engine.of(c)
+    private val cell by lazy { CellPaint(c, px(58f), look) }
     val shows = HashSet<String>()
 
     private fun px(v: Float) = c.dp(v).toInt()
@@ -65,7 +66,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         drawn.forEach { panel.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) }) }
         if (tiles.isNotEmpty()) panel.addView(HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false
-            addView(LinearLayout(c).apply { tiles.forEach { addView(it, LinearLayout.LayoutParams(px(84f), -2)) } })
+            addView(LinearLayout(c).apply { tiles.forEach { addView(it, LinearLayout.LayoutParams(px(84f), cell.height(true))) } })
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(2f) })
 
         return LinearLayout(c).apply {
@@ -95,7 +96,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
     }
 
     private fun tile(name: String, title: String, glyph: String) =
-        RoutineTileView(c, CellPaint(c, px(58f), look), Tile.RoutineTile(name, title, glyph, 0), true, strands)
+        RoutineTileView(c, cell, Tile.RoutineTile(name, title, glyph, 0), true, strands)
 
     // What one of yours does when tapped, in words, acts first.
     private fun can(r: JSONObject): String {
@@ -103,7 +104,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         val acts = used.filter { !it.reads }
         val risky = acts.filter { it.risky }
         return when {
-            acts.isEmpty() -> "Only looks things up. It changes nothing on your phone."
+            acts.isEmpty() -> "It only shows you an answer. It changes nothing on your phone."
             else -> "When you tap it, it can " + acts.joinToString(", ") { it.title.replaceFirstChar { ch -> ch.lowercase() } } + "." +
                 (if (risky.isNotEmpty()) " Boldly asks you every time before it " + risky.joinToString(" or ") { it.title.replaceFirstChar { ch -> ch.lowercase() } } + "." else " Boldly asks you the first time.")
         }
