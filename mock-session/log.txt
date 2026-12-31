@@ -35,3 +35,4 @@
 34 done: 34 press Turn it on
 35 done: 35 home
 36 done: 36 hold 360 800 900
+37 done: 37 tap 275 1022
