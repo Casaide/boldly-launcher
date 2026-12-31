@@ -1,5 +1,5 @@
 title: "Morning"
-size: [4, 2]
+size: [4, 1]
 live: ["time"]
 view: {
 	root: "c"

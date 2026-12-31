@@ -392,11 +392,11 @@ home 3
 adb shell input swipe 360 600 360 600 1000
 sleep 3
 press 'What Boldly can do' 5
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  [ -n "$(at 'Space picture of the day')" ] && break
-  adb shell input swipe 360 1250 360 650 400
-  sleep 1
-done
+press 'Search all' 2
+adb shell input text space
+sleep 3
+adb shell input keyevent 111
+sleep 2
 press 'Space picture of the day' 3
 press 'Allow' 3
 sleep 12

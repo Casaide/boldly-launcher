@@ -3,7 +3,7 @@ date: true
 catchup: false
 pages: {left: ["left"]}
 items: [
-	{widget: "morning", size: [4, 2]},
+	{widget: "morning", size: [4, 1]},
 	{view: "videos"},
 	{view: "codes"},
 	{routine: "focus"},

@@ -16,7 +16,7 @@ motion: {install: "burst", morning: "gentle", unlock: "none"}
 <!-- boldly:file widgets/work.cue -->
 ```cue
 title: "Work"
-size: [4, 2]
+size: [4, 1]
 live: ["time"]
 view: {
 	root: "c"
@@ -55,7 +55,7 @@ date: true
 catchup: false
 pages: {left: ["work"]}
 items: [
-	{widget: "work", size: [4, 2]},
+	{widget: "work", size: [4, 1]},
 	{view: "videos"},
 	{view: "codes"},
 	{routine: "focus"},
