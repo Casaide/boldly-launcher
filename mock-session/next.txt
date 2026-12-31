@@ -1,1 +1,1 @@
-4 tap 266 575
+5 press Allow
