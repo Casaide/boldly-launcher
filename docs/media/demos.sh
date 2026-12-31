@@ -332,7 +332,7 @@ shot 6-videos-end
 fi
 
 if want 11; then
-# 11. Rings for any list: Who's around by steps (0, 1, 6, 30 people), Bluetooth
+# 11. Rings for any list (run 2): Who's around by steps (0, 1, 6, 30 people), Bluetooth
 # by signal, trains by minutes, and a reading drawn by its own view.
 demo() { adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name "$1" -n $app/.HomeActivity > /dev/null; sleep 5; press 'Always' 2; press 'Allow' 2; press 'Just this once' 2; sleep 3; }
 put home-start.cue home.cue
