@@ -156,6 +156,7 @@ class ShellActivity : Activity() {
                         }
                         arm(); return
                     }
+                    if (onScreen) term.toBottom()
                     if (s.isNotEmpty() && ctrl) { val t = s.toString(); s.clear(); send(t); return }
                     if (s.contains('\n')) { guard = true; field.setText(s.toString().replace("\n", "")); guard = false; submit(); return }
                     suggest()
@@ -339,7 +340,7 @@ class ShellActivity : Activity() {
         return if ((line == ">>>" || line == "...") && st[3] == 4) "python" else null
     }
 
-    private fun hist(s: Session) = reading?.let { s.lineHistory.getOrPut(it) { mutableListOf() } } ?: s.history
+    private fun hist(s: Session) = reading?.let { s.lineHistory(it) } ?: s.history
 
     private fun live(): Boolean { val s = session ?: return false; val st = IntArray(7); Native.state(s.handle, st); return st[6] == 1 }
 
@@ -349,7 +350,7 @@ class ShellActivity : Activity() {
         if (direct) arm()
         val h = hist(s)
         if (!direct && t.isNotBlank()) {
-            if (h.lastOrNull() != t) h.add(t)
+            History.add(h, t)
             if (reading == null) s.sentAt = s.title
         }
         histPos = h.size
@@ -640,7 +641,9 @@ class ShellActivity : Activity() {
         val x = term.cursorX(); val w = (term.width - x - term.side).toInt().coerceAtLeast(dpi(40f))
         if (field.layoutParams.width != w) { field.layoutParams.width = w; field.requestLayout() }
         field.translationX = x
-        field.translationY = minOf(term.cursorY(), term.height - term.bottom - field.height).coerceAtLeast(0f)
+        // Scrolled up to read, the line goes down with the prompt instead of sitting over the text.
+        val y = term.cursorY()
+        field.translationY = if (y > term.height - term.bottom - term.lineH / 2) y else minOf(y, term.height - term.bottom - field.height).coerceAtLeast(0f)
     }
 
     /** Typing on the screen: no box, one row of keys with the capabilities and keyboard buttons. */

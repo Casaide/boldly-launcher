@@ -179,12 +179,26 @@ func list(filter string) {
 		fmt.Println(dim + "Nothing matches." + reset)
 		return
 	}
+	// Side by side when every line fits the screen; on a narrow one the line
+	// to type goes under its name, so it is never split.
+	width := columns(int(realOut.Fd()))
+	side := true
+	for _, c := range r.Caps {
+		if width > 0 && 25+visible("boldly "+c.Name+args(c.Params)) > width {
+			side = false
+		}
+	}
 	// Boldly's own order and colours, so both apps match.
 	for _, n := range order {
 		col := hues[n]
 		fmt.Printf("%s%s%s%s\n", col, bold, strings.ToUpper(n), reset)
 		for _, c := range groups[n] {
-			fmt.Printf("  %s●%s %-20s %sboldly %s%s%s\n", col, reset, or(c.Title, c.Name), dim, c.Name, args(c.Params), reset)
+			line := "boldly " + c.Name + args(c.Params)
+			if side {
+				fmt.Printf("  %s●%s %-20s %s%s%s\n", col, reset, or(c.Title, c.Name), dim, line, reset)
+			} else {
+				fmt.Printf("  %s●%s %s\n    %s%s%s\n", col, reset, or(c.Title, c.Name), dim, line, reset)
+			}
 		}
 	}
 	fmt.Println(dim + "Run one by typing its line. boldly try <name> shows what it would do first." + reset)
