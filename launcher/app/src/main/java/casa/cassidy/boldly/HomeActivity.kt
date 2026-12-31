@@ -363,7 +363,7 @@ class HomeActivity : Activity() {
 
     // Hold an app: its shortcuts, lines menu.json adds for it, then small
     // buttons to place it, see its info and remove it.
-    fun holdApp(app: App, r: Rect, from: Source) {
+    fun holdApp(app: App, r: Rect, from: Source, more: List<MenuItem> = emptyList()) {
         if (app.made) return holdMade(app, r, from)
         val agentList = agents.here()
         val isAgent = agentList.any { it.app == app.pkg }
@@ -396,6 +396,8 @@ class HomeActivity : Activity() {
                     o.has("app") -> store.resolve(o.optString("app"))?.let { a -> add(Part.Row(MenuItem(o.optString("label").ifEmpty { a.label }, icons[a]?.let { menu.small(it) }) { launch(a, r) })) }
                 }
             }
+            // Moving its row on a page beside home.
+            more.forEach { add(Part.Row(it)) }
             if (size > 1) add(Part.Line)
             add(Part.Buttons(buildList {
                 if (from is Source.All && !arrange.has(app, false)) add(MenuItem("To home", context().getDrawable(R.drawable.g_home)) { arrange.toggle(app, false) })
