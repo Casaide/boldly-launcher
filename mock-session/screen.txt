@@ -1,5 +1,5 @@
-step 9
-done: 9 press Allow
+step 10
+done: 10 wait 2
 in front: com.google.android.permissioncontroller
 screen: 720x1600
 all apps: open
