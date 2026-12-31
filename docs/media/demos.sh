@@ -331,4 +331,21 @@ stop
 shot 6-videos-end
 fi
 
+if want result; then
+# An answer card, then a tap outside closes it and still works.
+adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+home 10
+adb shell input swipe 360 900 360 900 900
+sleep 4
+press "What Boldly can do" 8
+press "Battery check" 4
+shot result-card
+press "Light and screen" 3
+shot result-tapped-through
+press "Battery check" 2
+shot result-done
+sleep 5
+shot result-gone-by-itself
+fi
+
 echo done
