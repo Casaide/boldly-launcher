@@ -1038,11 +1038,11 @@ class HomeActivity : Activity() {
         add(backgroundRow())
         add(Part.Row(MenuItem(label ?: "Look", menu.mark(R.drawable.g_look)) {}, Segments(listOf("Auto", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(setup.mode), ::setLook)))
         add(Part.Row(MenuItem("Moving lines", menu.mark(R.drawable.g_flow), if (matches) "Also your phone's wallpaper" else null) {}, Segments(listOf("Off", "Gentle", "Lively"), listOf("off", "gentle", "lively").indexOf(background.mode), ::setDrift)))
-        if (!matches) {
-            add(Part.Row(MenuItem("Use as phone wallpaper", menu.mark(R.drawable.g_screen), "Same lines behind apps and on the lock screen") { useWallpaper() }))
-            add(if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
-                else Part.Row(MenuItem("Match lock screen", menu.mark(R.drawable.g_lock), "Same picture as home") { matchLock() }))
-        }
+        if (!matches) add(Part.Row(MenuItem("Use as phone wallpaper", menu.mark(R.drawable.g_screen), "Same lines behind apps and on the lock screen") { useWallpaper() }))
+        // Offered with Boldly's wallpaper too: a lock screen with its own
+        // picture keeps it, whatever the home-screen wallpaper is.
+        add(if (lock.matching) Part.Row(MenuItem("Lock screen matches", menu.mark(R.drawable.g_lock), "Tap to put back the old one") { unmatchLock() })
+            else Part.Row(MenuItem("Match lock screen", menu.mark(R.drawable.g_lock), "Same picture as home") { matchLock() }))
     }
 
     // A plain {do: …} row.
@@ -1164,7 +1164,7 @@ class HomeActivity : Activity() {
     private fun matchLock() {
         val back = if (lock.canKeep) "Your current lock picture is kept, and you can put it back from this menu."
             else "Android doesn't let Boldly keep a copy of your current lock picture. Putting it back later shows your home-screen wallpaper there instead."
-        ask.confirm("Match your lock screen?", "Your lock screen gets the same moving-lines picture as home, light or dark with Look.\n\n$back", "Match") {
+        ask.confirm("Match your lock screen?", "Your lock screen gets the same picture as home, light or dark with Look.\n\n$back", "Match") {
             io.execute { runCatching { lock.match(setup.background, folder.dir, setup.dark) }.onSuccess { main.post { notice("Lock screen matches home", "Undo" to { unmatchLock() }) } }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } } }
         }
     }
@@ -1214,7 +1214,7 @@ class HomeActivity : Activity() {
                 .onFailure { main.post { notice("Couldn't set the phone's wallpaper: ${it.message}", null) } }
         }
         if (lockToo && !lock.matching) io.execute {
-            runCatching { lock.match(shown, folder.dir, dark) }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } }
+            runCatching { lock.match(shown, folder.dir, dark) }.onSuccess { main.post { notice("Lock screen matches home", "Undo" to { unmatchLock() }) } }.onFailure { main.post { notice("Couldn't set the lock screen: ${it.message}", null) } }
         } else if (!lockToo && lock.matching) unmatchLock()
     }
 
