@@ -274,7 +274,7 @@ items: [
 	{app: "@terminal"},
 	{do: "capabilities"},
 	{do: "playground"},
-	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-folder"}, {do: "make"}]},
+	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-page"}, {do: "add-folder"}, {do: "make"}]},
 	{menu: "Background and look", icon: "look", items: [{do: "look"}]},
 	{menu: "Your home", icon: "home", items: [
 		{do: "your-files"}, {do: "link"}, {do: "share-setup"}, {do: "edit-menu"},
@@ -317,7 +317,7 @@ dev: false
   - `{"do": ...}`: `open-file` (a tile: open any file in the app that opens
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
     `look` (Background, Auto, Light, Dark, moving lines and the phone's wallpaper), `background` (just the picker),
-    `add-widget`, `add-folder`, `make` (make something with your agent),
+    `add-widget`, `add-page` (a new page beside home), `add-folder`, `make` (make something with your agent),
     `your-files`, `link` (Link with Claude Code on a computer, while not
     linked), `undo` (only for a change in the last day), `share-setup`,
     `apply-setup` (review and apply a Boldly setup file), `edit-menu`.
@@ -514,7 +514,8 @@ items: [
     icon instead. Don't invent an `id`.
   - `{android: "@weather"}`, `{android: "@news"}`: whichever weather or
     news app is on the phone (by its name, or a list of well-known ones),
-    offered the same way. Left out when there's none.
+    offered the same way. When there's none, the spot says so and offers
+    Choose, which puts any widget picked in its place.
   - `{widget: "<name>"}`: one of yours from `widgets/`.
   - `rows`: how tall a widget is, 1 to 6 (each about an app's height).
     Your widgets are as tall as they need without it; another app's
@@ -524,7 +525,12 @@ items: [
     share rows of four. `{apps: [...]}` is a row too.
   - `{title, text}`: a card (text up to 280 characters).
 - At the bottom of every page, Add a widget lists your widgets and every
-  app with widgets; what's picked is added to the end of `items`.
+  app with widgets; what's picked is added to the end of `items`. Under
+  it, Remove this page takes the page off home.cue `pages` (its file stays).
+- Add a page in the home hold menu (Add) makes `pages/page-2.cue` (the
+  next free number) on the side picked and lists it in home.cue `pages`.
+- Small dots by the swipe-up mark on home show how many pages sit on each
+  side.
 - Holding a widget on a page gives Taller, Shorter and Remove from this
   page. Those, Add widget and Add a widget all write into the page's file,
   keeping your other keys and comments. Read it again before editing it.
@@ -707,7 +713,7 @@ Nothing else can be done from a widget.
 ### Live values
 
 - `time`: `hm` ("14:05"), `day` ("Tuesday"), `date` ("29 December").
-- `battery`: `percent`, `level` (0 to 1), `charging`, `text` ("82%, charging").
+- `battery`: `percent`, `level` (0 to 1), `charging`, `text` ("82%, charging"), `says` ("Battery, charging").
 - `calendar`: the next 24 hours. `events` (each `title`, `when`, `where`), `next`
   (the first one), `soon` (the first two), `empty`.
 - `music`: `playing`, `title`, `artist`, `app`, `none` (nothing playing).

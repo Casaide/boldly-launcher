@@ -122,7 +122,7 @@ class HomeActivity : Activity() {
         }
         pages.home = home
         pages.onSettled = { on -> backCallback(on || open) }
-        pages.onMove = { at, l, r -> background.pan(at, l, r) }
+        pages.onMove = { at, l, r -> background.pan(at, l, r); home.hint.pages = l to r }
         // Still while anything covers home: All apps, a menu, a drag, a sheet.
         background = StrandsView(this) { !resumed || sheet.translationY < stage.height || arrange.busy || menu.showing || moment.playing }.apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0f }
         usage = Usage(this)
@@ -972,6 +972,7 @@ class HomeActivity : Activity() {
     // Testing tools only with "dev": true.
     private fun holdHome(x: Float, y: Float) {
         val spec = folder.menu()
+        pageUnderWidget(spec)
         val items = menuItems(spec)
         val r = Rect(x.toInt(), y.toInt(), x.toInt(), y.toInt())
         val tiles = ArrayList<MenuItem>()
@@ -1018,6 +1019,23 @@ class HomeActivity : Activity() {
     }
 
     private fun menuItems(o: org.json.JSONObject) = (o.optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>().take(8)
+
+    // Add a page goes right under Add widget, in menus made before it too,
+    // unless the menu places it already.
+    private fun pageUnderWidget(spec: org.json.JSONObject) {
+        fun lists(o: org.json.JSONObject): List<org.json.JSONArray> = o.optJSONArray("items")?.let { a -> listOf(a) + a.list().filterIsInstance<org.json.JSONObject>().flatMap(::lists) }.orEmpty()
+        val all = lists(spec)
+        if (all.any { a -> a.list().any { (it as? org.json.JSONObject)?.optString("do") == "add-page" } }) return
+        for (a in all) {
+            val k = a.list().indexOfFirst { (it as? org.json.JSONObject)?.optString("do") == "add-widget" }
+            if (k < 0) continue
+            val l = a.list().toMutableList().apply { add(k + 1, org.json.JSONObject().put("do", "add-page")) }
+            while (a.length() > 0) a.remove(a.length() - 1)
+            l.forEach { a.put(it) }
+            return
+        }
+        spec.optJSONArray("items")?.put(org.json.JSONObject().put("do", "add-page"))
+    }
 
     // One level of the menu: tiles (top level only) and rows.
     private fun menuRows(items: List<org.json.JSONObject>, r: Rect, tiles: ArrayList<MenuItem>?): ArrayList<Part> {
@@ -1093,6 +1111,7 @@ class HomeActivity : Activity() {
         "playground" -> Part.Row(MenuItem(label ?: "Playground", menu.mark(R.drawable.g_playground), "Join what Boldly can do and watch it work") { abilities.play() })
         "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
         "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
+        "add-page" -> Part.Row(MenuItem(label ?: "Add a page", menu.mark(R.drawable.g_screen), "Beside home, for widgets") { pages.addPage() })
         // Only while the last change is recent (a day); older ones stay in Your files' history.
         "undo" -> if (folder.canUndo && folder.undoAge < 24 * 3600_000L) Part.Row(MenuItem(label ?: "Undo last change", menu.mark(R.drawable.g_undo), folder.undoNote) { undo() }) else null
         "share-setup" -> Part.Row(MenuItem(label ?: "Share my setup", menu.mark(R.drawable.g_share)) { share() })

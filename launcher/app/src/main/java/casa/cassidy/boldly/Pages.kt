@@ -33,6 +33,12 @@ import kotlin.math.round
 // The title the first builds wrote into pages/glance.cue.
 private const val SEEDED_TITLE = "Glance"
 
+// A page made with Add a page.
+private const val NEW_PAGE = """// A page you added. "Add a widget" at the bottom of the page fills it;
+// hold anything on it to move it. GUIDE.md ("Pages") explains every field.
+items: []
+"""
+
 // Pages beside home, the way most launchers have a page to the left: swipe
 // right from home to see it, swipe back, Back or Home to return. Each page
 // is a file, pages/<name>.cue, and home.cue "pages" says which sit on each
@@ -202,6 +208,32 @@ class Pages(
         f.clearFocus()
     }
 
+    // ---- Adding and removing pages ----------------------------------------
+
+    // Add a page (hold menu on home): which side, then a new empty page
+    // there, shown at once. Up to three each side.
+    fun addPage() {
+        val ways = buildList { if (left.size < 3) add("On the left" to "left"); if (right.size < 3) add("On the right" to "right") }
+        if (ways.isEmpty()) { act.notice("Three pages each side is the most", null); return }
+        act.ask.pick("Add a page", ways.map { it.first }, "Swipe to it from home") { k ->
+            val side = ways[k].second
+            val name = generateSequence(2) { it + 1 }.map { "page-$it" }.first { !folder.file("pages/$it").exists() }
+            folder.addPage(name, side, NEW_PAGE, "Added a page")
+            act.reload()
+            val to = if (side == "left") -left.size.toFloat() else right.size.toFloat()
+            act.main.post { go(to) }
+            act.notice("New page. Add widgets to it from the bottom", "Undo" to { home(now = true); act.undoLast() })
+        }
+    }
+
+    private fun removePage(name: String) =
+        act.ask.confirm("Remove this page?", "Everything on it goes too. You can undo this right after.", "Remove") {
+            home(now = true)
+            folder.removePage(name, "Removed a page")
+            act.reload()
+            act.notice("Page removed", "Undo" to { act.undoLast() })
+        }
+
     // ---- Building a page ----------------------------------------------------
 
     private fun build(name: String, spec: JSONObject, key: String, look: Look, cell: CellPaint, icons: IconStore, store: AppStore): Page {
@@ -262,6 +294,15 @@ class Pages(
             val p = act.dp(12f).toInt()
             setPadding(p, p, p, p)
             setOnClickListener { addWidget(name) }
+        })
+        add(TextView(act).apply {
+            text = "Remove this page"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(look.soft)
+            val p = act.dp(10f).toInt()
+            setPadding(p, 0, p, p)
+            setOnClickListener { removePage(name) }
         })
         return Page(name, key, root, scroll, column, made, header?.second, blocks)
     }
@@ -513,7 +554,8 @@ class Pages(
         if (ref.startsWith("@")) {
             val kind = ref.removePrefix("@")
             val p = ofKind(kind)
-            if (p == null) { notes += "pages/$page.cue: no app on the phone offers a $kind widget, so that space is left out."; return null }
+            // None on the phone yet: say so where it would be, with a way to pick one.
+            if (p == null) return Built(holder(page, i, o, missing(look, kind) { addWidget(page, i) }))
             return Built(holder(page, i, o, offer(look, icons, store, kind.replaceFirstChar { it.uppercase() }, p, listOf(p)) { bind(page, i, o, it) }))
         }
         val pkg = ref.substringBefore('/')
@@ -593,16 +635,45 @@ class Pages(
         if (id != null) edit(page) { it[i] = o.put("android", p.provider.flattenToShortString()).put("id", id) }
     }
 
-    // Add a widget from the page itself: an app that has widgets, then which one.
-    private fun addWidget(page: String) {
+    // In place of a weather or news widget when no app on the phone has one:
+    // what would be here, and Choose a widget, which puts the pick in its place.
+    private fun missing(look: Look, kind: String, choose: () -> Unit): View = LinearLayout(act).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val p = act.dp(14f).toInt()
+        setPadding(p, p, act.dp(10f).toInt(), p)
+        background = GradientDrawable().apply {
+            cornerRadius = act.dp(22f); setColor(look.glass)
+            if (look.dark) setStroke(act.dp(1f).toInt(), Wash.alpha(look.ink, 0.10f))
+        }
+        elevation = act.dp(1f)
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(act).apply {
+                text = kind; isAllCaps = true; textSize = 12f; letterSpacing = 0.12f; setTextColor(look.accent)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            addView(TextView(act).apply {
+                text = "No $kind app with a widget yet"; textSize = 15f; setTextColor(look.ink)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            addView(TextView(act).apply { text = "Install one, or pick any widget for here"; textSize = 13f; setTextColor(look.soft) })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(pill(look, "Choose", choose), LinearLayout.LayoutParams(-2, -2).apply { marginStart = act.dp(8f).toInt() })
+    }
+
+    // Add a widget from the page itself: an app that has widgets, then which
+    // one. With at, the pick takes that item's place.
+    private fun addWidget(page: String, at: Int? = null) {
         // The same picker as home's, with every widget shown at its size;
         // on a page it fits its content, so no size is kept.
         val on = (folder.page(page)?.optJSONArray("items") ?: JSONArray()).list().filterIsInstance<JSONObject>()
             .mapNotNull { o -> o.optString("widget").takeIf { it.isNotEmpty() }?.let { "g:$it" } }.toSet()
         act.openWidgetPicker("Add a widget to this page", on) { item, info ->
             item.remove("size")
-            if (info == null) edit(page) { it += item }
-            else widgets.bind(info) { id -> if (id != null) edit(page) { it += item.put("id", id) } }
+            val put = { list: MutableList<Any>, o: JSONObject -> if (at != null && at < list.size) list[at] = o else list += o }
+            if (info == null) edit(page) { put(it, item) }
+            else widgets.bind(info) { id -> if (id != null) edit(page) { put(it, item.put("id", id)) } }
         }
     }
 
