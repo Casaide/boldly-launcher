@@ -5,8 +5,8 @@
 <h1 align="center">Boldly</h1>
 
 <p align="center">
-  <b>Your phone, made of plain files your agent can change.</b><br>
-  An Android launcher where home, dock, look, menu and routines are small text files in one folder.
+  <b>The last home screen you'll install.</b><br>
+  A desktop actually made for your phone.
 </p>
 
 <p align="center">
@@ -28,9 +28,9 @@
   <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines into a full home with an app strip, apps made of files and a routine, then the page to its left with search and trains drawn as rings">
 </p>
 
-- **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
-- **Ask, then Try it, or Undo.** Claude, ChatGPT, QVAC or whichever agent you use writes the files; Boldly shows you what would change, and one tap puts it back.
-- **Everything is a capability.** The phone's sensors, radios and settings, other apps, and Boldly itself are over a hundred named capabilities, and plugins add any website or feed. Routines, widgets and small apps made of files combine them, and Boldly Terminal calls them from a shell.
+- **Rebuild it by asking.** Ask your agent for a work setup, an app or a new page. Try it, and Undo puts it back.
+- **Real power.** Over a hundred capabilities: sensors, radios, other apps, any website. Build with blocks, files or a shell.
+- **Still your phone.** Your apps, your wallpaper, nothing new to learn on day one.
 
 ## Get it
 
