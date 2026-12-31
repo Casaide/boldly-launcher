@@ -73,7 +73,7 @@ Boldly checks each file and lists what would change. Nothing happens until you t
   <img src="docs/media/playground.webp" width="300" alt="A recording: the Playground starts from the example Tell me when the battery is low; its blocks show the real battery level as they're built; Code shows the same routine as text">
 </p>
 
-The **Playground** puts routines together from live blocks joined by moving strands, no agent needed. Checks show their real answer as you build, things it would do only say what they'd do, and the keys underneath offer what fits next. **Code** shows the same routine as text, because it is the same routine, and **Keep it** saves it as a file. It's in the hold menu and All apps. [Playground](docs/routines.md#playground)
+The **Playground** builds routines from blocks, no agent needed. Checks show real answers as you go; actions only say what they'd do until you tap **Try it**. **Code** shows it as text. [Playground](docs/routines.md#playground)
 
 ### Any website or feed, as capabilities
 
@@ -81,7 +81,7 @@ The **Playground** puts routines together from live blocks joined by moving stra
   <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent's answer adds a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; the read shows stories with big pictures; Add to home puts it on home as a widget">
 </p>
 
-Ask your agent for a plugin and the answer is one small folder: which feeds or site to read, and what to keep. Boldly shows you everything it reaches before you turn it on. A feed needs no sign-in; a website plugin uses the site signed in as you, with no API key, for the tools whose mobile site nags you to install their app.
+Ask your agent for a plugin and you get one folder:
 
 ```cue
 // plugins/space/plugin.cue
@@ -94,7 +94,7 @@ reads: today: {
 }
 ```
 
-Its reads work everywhere the phone's own do: in routines, the Playground, and on home. Any answer can go on home as a widget in the view you picked, a list, a chart, rings or one big number. [Plugins](docs/capabilities.md#plugins-websites-and-feeds) · [Any answer as a widget](docs/apps.md#any-answer-as-a-widget)
+You see every site it reaches before it's on. Sites you sign in to work too, without an API key. Any answer can go on home as a widget. [Plugins](docs/capabilities.md#plugins-websites-and-feeds) · [Widgets from answers](docs/apps.md#any-answer-as-a-widget)
 
 ### A page beside home
 
@@ -102,7 +102,7 @@ Its reads work everywhere the phone's own do: in routines, the Playground, and o
   <img src="docs/media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings round a centre">
 </p>
 
-Swipe right for a page with search, widgets and apps, like the one many launchers keep to the left of home. Each page is a file, there can be three a side, and holding any block lets you drag it somewhere else. The trains here are **Rings**, one part that draws any list round a centre: people by steps away, Bluetooth by signal, trains by minutes. [Pages beside home](docs/apps.md#pages-beside-home)
+Swipe right for search, widgets and apps. Each page is a file; hold a block to move it. The trains are **Rings**, one part for any list round a centre. [Pages](docs/apps.md#pages-beside-home)
 
 ### Your loyalty cards, in the hold menu
 
@@ -204,7 +204,7 @@ Everything you make in Boldly is a file, so it travels. **Share my setup** puts 
 
 It shows in Boldly as `radio.lora.heard`, off until the person has seen your signing certificate and every verb. Or write one as a script in Boldly Terminal with `boldly plugin new`. [Capabilities](docs/capabilities.md)
 
-**A plugin** is one folder, `plugins/<name>/`, like the one above. Send it, and the other phone shows what it reads and reaches before anyone turns it on.
+**A plugin** is one folder, `plugins/<name>/`. Whoever gets it sees what it reaches before turning it on.
 
 **A routine**, in `routines/bedtime.cue`:
 

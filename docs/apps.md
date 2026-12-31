@@ -66,7 +66,7 @@ Every part, action and live value is in [`GUIDE.md`](../launcher/app/src/main/as
 
 ## Any answer as a widget
 
-Run any capability that reads, from What Boldly can do, the Playground or a plugin, and its answer opens in the view that fits its shape: a list, a chart over time, rings, bars, one big number, a place. Pick another view if you like, then **Add to home as …** puts that view on home as a widget that reads again by itself while home is on screen. It's a file like any other:
+Any read's answer opens in a view that fits it: a list, a chart, rings, bars, a number, a place. **Add to home as …** puts that view on home, and it keeps itself fresh while home is showing:
 
 ```cue
 // widgets/space.cue
@@ -79,11 +79,11 @@ reading: {
 }
 ```
 
-Hold the widget for its other views and **Read it now**. `view` can also be a whole view of its own with the answer at `/reading`, so any part can draw it.
+Hold it for other views or **Read it now**. `view` can be a full view, with the answer at `/reading`.
 
 ### Rings
 
-**Rings** draws any list as dots round a centre: who's around by steps away, Bluetooth by signal, trains by minutes. What sets the distance, colour and label are its props, so the same part fits each list:
+**Rings** draws a list as dots round a centre: people by steps away, Bluetooth by signal, trains by minutes. Props pick the distance, colour and label:
 
 ```cue
 {id: "r", component: "Rings", items: {path: "/trains"}, ring: "minutes", near: 0, far: 30, colour: "line", label: "to"}
@@ -91,7 +91,7 @@ Hold the widget for its other views and **Read it now**. `view` can also be a wh
 
 ## Pages beside home
 
-Swipe right on home for the page to its left, the way many launchers have one. Each page is `pages/<name>.cue`, and `home.cue` says where they sit, up to three a side:
+Swipe right on home for the page to its left. Each page is `pages/<name>.cue`; `home.cue` places them, up to three a side:
 
 ```cue
 // home.cue
@@ -106,4 +106,4 @@ items: [
 ]
 ```
 
-A page holds a search box, Boldly's widgets, other apps' widgets, rows of apps and plain text. Hold any block and drag it to move it, or use Move up and Move down; **Add a widget** sits at the bottom of every page.
+Pages hold search, widgets (Boldly's or other apps'), rows of apps and text. Hold a block to drag it.

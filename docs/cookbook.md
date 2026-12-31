@@ -86,7 +86,7 @@ The whole app is in [`apps/videos/`](../launcher/app/src/main/assets/boldly/apps
 
 > "Make a plugin for NASA's picture of the day and put it on a page to the left of home, under a search box."
 
-Three files come back. The plugin says what it reads and every site it reaches; Boldly shows that and waits for you to turn it on:
+Three files come back. The plugin, which Boldly shows you before it's on:
 
 ```cue
 // plugins/space/plugin.cue
@@ -100,7 +100,7 @@ reads: today: {
 }
 ```
 
-A widget that is that read's answer, drawn the way its shape suggests (stories with a big first picture), read again every two hours while home is on screen:
+A widget showing its answer:
 
 ```cue
 // widgets/space.cue
@@ -108,7 +108,7 @@ title: "Space picture of the day"
 reading: {call: "space.today", with: {}, view: "", every: "2h"}
 ```
 
-And the page, placed by one line in `home.cue`, `pages: {left: ["left"]}`:
+And the page, with `pages: {left: ["left"]}` in `home.cue`:
 
 ```cue
 // pages/left.cue
@@ -118,7 +118,7 @@ items: [
 ]
 ```
 
-You don't have to write the widget yourself: run the read from What Boldly can do and tap **Add to home as …** on its answer. The trains in the recording are a widget with made-up times, drawn by the general **Rings** part ([Rings](apps.md#rings)). **Underneath:** feeds and pictures are read by Boldly's plugin support, which only goes to hosts the plugin lists. A plugin for a website you sign in to adds a small script ([Plugins](capabilities.md#plugins-websites-and-feeds)).
+**Add to home as …** on any answer writes the widget for you. The trains are made up, drawn with [Rings](apps.md#rings). **Underneath:** Boldly's plugin support, which only goes to the listed hosts. A signed-in site adds a small script ([Plugins](capabilities.md#plugins-websites-and-feeds)).
 
 ## The torch that knows when it's dark
 
