@@ -338,7 +338,8 @@ home 10
 adb shell input swipe 360 900 360 900 900
 sleep 4
 press "What Boldly can do" 8
-press "Battery check" 4
+press "Battery check" 3
+press Always 4
 shot result-card
 press "Light and screen" 3
 shot result-tapped-through
