@@ -6,3 +6,4 @@
 5 done: 5 press Allow
 6 done: 6 press Is the torch on?
 7 done: 7 press Allow
+8 done: 8 press Torch off

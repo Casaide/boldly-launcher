@@ -1,5 +1,5 @@
-step 7
-done: 7 press Allow
+step 8
+done: 8 press Torch off
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -24,18 +24,21 @@ text ' acts' at 102,354
 text 'Waits' at 211,371
 button 'OTHERWISE' at 535,282
 text ' acts' at 452,354
-text 'If the torch is on' at 366,432
-text ' The torch is off · so Otherwise' at 372,453
-button '×' at 674,442
+text 'If the torch is on' at 386,432
+text ' The torch is off · so Otherwise' at 392,453
 button 'THEN' at 185,494
-text 'Next goes here' at 185,545
+text 'Turn the torch off' at 191,545
+text ' acts' at 102,566
+text 'Waits' at 191,583
+button '×' at 324,563
+text 'Next goes here' at 185,644
 button 'OTHERWISE' at 535,494
 button '+' at 535,545
-button '+' at 360,597
+button '+' at 360,696
 text 'Adds under Then' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
-text 'Torch off' at 192,1302
+text 'Torch on' at 192,1302
 text ' acts' at 56,1319
 text ' for the torch' at 101,1319
 text 'Tell me' at 534,1302
@@ -43,7 +46,7 @@ text ' acts' at 398,1319
 text ' tell you what it found' at 464,1319
 text 'Is the torch on?' at 192,1358
 text ' reads' at 59,1375
-text ' a good start' at 107,1375
+text ' also the torch' at 111,1375
 text 'Battery' at 534,1358
 text ' reads' at 401,1375
 text ' a good start' at 449,1375
@@ -83,7 +86,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:25' at 113,105
+text '11:26' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
