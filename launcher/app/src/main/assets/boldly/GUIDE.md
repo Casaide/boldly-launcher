@@ -337,6 +337,17 @@ which Boldly writes on every start: each entry's `name`, `title`, `tier`,
 result field means: `kind` bool/percent/number/text, `yes`/`no` words). The
 hold menu, Put together and Terminal all show that same list.
 
+Some built-in sets can be turned off in What Boldly can do: Videos
+(`media.*` from Jellyfin, off until the person turns it on or links a
+server), Maps and directions (`maps.*`) and Saved codes (`code.*`). One
+that is off is left out of `capabilities.json` and can't run, and its
+example apps (Videos; Codes and Scanner) are hidden. Ask the person to
+turn it on there rather than working around it.
+
+When an installed app starts offering capabilities, Boldly tells the
+person once and shows what it offers. Nothing from it runs until they
+turn it on.
+
 Routines (the person's own, shown as "Yours") are files in `routines/`,
 `<name>.cue`. People and agents write them in Subroutine's one syntax, one
 step a line, and Boldly keeps them in the stored CUE form:

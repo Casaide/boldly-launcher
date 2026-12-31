@@ -30,10 +30,22 @@ class Engine private constructor(private val context: Context) {
     // One list: the phone's own, then the kit's (those only where the names are
     // new), then maps (handed to the map app until Boldly draws its own),
     // then films and series from Jellyfin, then saved codes.
-    private val own: List<Verb> by lazy {
+    // Each with the pack it belongs to (Packs.kt), or none for ones that are always on.
+    private val builtIn: List<Pair<String?, Verb>> by lazy {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
-        phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } } + Maps(context).verbs(locate = { Maps.here(kit) }) + Jellyfin.of(context).verbs +
-            casa.cassidy.boldly.codes.Codes.of(context).verbs + Remember.verbs(context)
+        (phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } }).map { null to it } +
+            Maps(context).verbs(locate = { Maps.here(kit) }).map { "maps" to it } + Jellyfin.of(context).verbs.map { "videos" to it } +
+            casa.cassidy.boldly.codes.Codes.of(context).verbs.map { "codes" to it } + Remember.verbs(context).map { null to it }
+    }
+    val packs = Packs(context)
+    private val own: List<Verb> get() = builtIn.filter { (p, _) -> p == null || packs.on(p) }.map { it.second }
+    // A pack's verbs, on or off, for searching What Boldly can do.
+    fun packVerbs(id: String) = builtIn.filter { it.first == id }.map { it.second }
+
+    // Turns a pack on or off, logged like any other change.
+    fun setPack(id: String, on: Boolean, cause: String) {
+        packs.set(id, on)
+        record("pack.${if (on) "on" else "off"}", JSONObject().put("pack", id), cause, "done")
     }
     // Other apps' capabilities, once the person turned each app on.
     val offers = Offers(context).apply { runCatching { find() } }
