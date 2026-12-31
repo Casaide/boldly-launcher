@@ -257,6 +257,8 @@ class HomeActivity : Activity() {
 
     // Closes menus, folders and All apps, as a drag starts.
     fun closeAll(keepPage: Boolean = false) {
+        // A question sheet left open must not stay dimmed over home.
+        if (ask.showing) ask.close(now = true)
         catchup.close(now = true)
         if (abilities.card.showing) abilities.card.close(now = true)
         // Unsaved code stays open: Home never throws away someone's typing.

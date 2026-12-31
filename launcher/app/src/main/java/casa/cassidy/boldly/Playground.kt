@@ -58,11 +58,19 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private var lastAdded: JSONObject? = null
     // The example it opened with, until it's changed or cleared.
     private var exampleShown = false
+    // Changed since it was opened or kept: the draft is kept if it closes.
+    private var dirty = false
+    private var waitOk = false
+    private val drafts get() = act.getSharedPreferences("boldly-playground", android.content.Context.MODE_PRIVATE)
+    private fun saveDraft() {
+        if (!dirty) { if (drafts.getString("file", "") == (editing ?: "")) drafts.edit().clear().apply(); return }
+        drafts.edit().putString("steps", steps.toString()).putString("start", start?.toString()).putString("name", name.text.toString()).putString("file", editing ?: "").apply()
+    }
     // Where the next one goes, and whether to bring it into view on the next refresh.
     private var hereView: View? = null
     private var follow = false
     private lateinit var undoButton: TextView
-    private fun remember() { history += steps.toString() to start?.toString(); if (history.size > 40) history.removeAt(0); exampleShown = false }
+    private fun remember() { history += steps.toString() to start?.toString(); if (history.size > 40) history.removeAt(0); exampleShown = false; dirty = true }
     private fun startEmpty() {
         remember()
         steps = JSONArray(); into = steps; at = 0; lastAdded = null
@@ -117,6 +125,16 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
         act.abilities.card.close(now = true)
         exampleShown = false
+        // Unsaved work from last time, for this one (or for a new one), comes back.
+        val d = drafts
+        val back = d.contains("steps") && d.getString("file", "") == (file ?: "") && (file != null || from.length() == 0)
+        var from = from; var named = named; var starts = starts
+        if (back) {
+            from = runCatching { JSONArray(d.getString("steps", "[]")) }.getOrDefault(from)
+            named = d.getString("name", named) ?: named
+            starts = d.getString("start", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        }
+        dirty = back; waitOk = false
         steps = JSONArray(from.toString())
         editing = file
         start = starts?.takeIf { it.length() > 0 }
@@ -165,7 +183,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         root.addView(page, FrameLayout.LayoutParams(-1, -1))
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = startFlow()
-            override fun onViewDetachedFromWindow(v: View) { flow?.cancel(); flow = null }
+            override fun onViewDetachedFromWindow(v: View) { flow?.cancel(); flow = null; saveDraft() }
         })
     }
 
@@ -188,6 +206,11 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
                 hint = "Name it"; setText(named); textSize = 20f; isSingleLine = true
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
                 setOnEditorActionListener { _, _, _ -> hideKeys(); true }
+                addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+                    override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+                    override fun afterTextChanged(e: android.text.Editable?) { if (hasFocus()) dirty = true }
+                })
                 setTextColor(look.ink); setHintTextColor(look.soft); background = null; setPadding(0, 0, 0, 0)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }
@@ -228,6 +251,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             canvas.addView(act.code.view(Syntax.lines(runCatching { RoutineText.line(engine.syntax, r) }.getOrDefault("")), routine = true))
             canvas.addView(text("The blocks and the text are the same routine.", 12f, look.soft).apply { setPadding(px(4f), px(10f), 0, 0) })
         } else {
+            if (dirty && history.isEmpty()) canvas.addView(draftBar())
             canvas.addView(startBlock())
             canvas.addView(column(steps, root = true))
             if (steps.length() == 0) {
@@ -248,6 +272,24 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     // ---- Blocks ------------------------------------------------------------
+
+    // Shown when unsaved work came back from last time.
+    private fun draftBar() = LinearLayout(act).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setPadding(px(14f), px(4f), px(6f), px(10f))
+        addView(text("Your unsaved changes are back.", 13f, look.soft), LinearLayout.LayoutParams(0, -2, 1f))
+        addView(text("Throw them away", 13f, look.accent, bold = true).apply {
+            gravity = Gravity.CENTER; setPadding(px(12f), 0, px(12f), 0)
+            setOnClickListener {
+                drafts.edit().clear().apply(); dirty = false
+                val file = editing; val r = file?.let(engine::routine)
+                steps = r?.optJSONArray("steps")?.let { JSONArray(it.toString()) } ?: JSONArray()
+                start = r?.optJSONObject("start"); name.setText(r?.optString("title", file) ?: "")
+                into = steps; at = steps.length(); live.clear(); pretend.clear(); history.clear(); lastAdded = null
+                changed()
+            }
+        }, LinearLayout.LayoutParams(-2, px(34f)))
+    }
 
     // On an empty page: ready-made starts to tap and change.
     private fun exampleCard(title: String, make: () -> JSONArray) = LinearLayout(act).apply {
@@ -334,7 +376,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val head = shell(chosen, if (tier == "act" && found?.first == "held") keyBack("act") else card)
         head.addView(ui.icon(if (routine) engine.routine(s.optString("run"))?.let(engine::glyphOf) ?: "routine" else v?.glyph ?: "spark", routine, 40f, colour))
         val words = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(px(12f), 0, 0, 0) }
-        words.addView(text(s.optString("title").ifEmpty { v?.title ?: engine.title(s.optString("run")) }, 15f, look.ink, bold = true))
+        words.addView(text(s.optString("title").ifEmpty { v?.title ?: engine.title(s.optString("run")) }.replace(Regex("\\$\\{\\w+_says\\}"), "what it found"), 15f, look.ink, bold = true))
         val state = stateText(s)
         words.addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
@@ -666,7 +708,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         if (v.params.isEmpty()) { insert(stepOf(v, JSONObject())); return }
         settings(v, JSONObject()) { p -> insert(stepOf(v, p)) }
     }
-    private fun stepOf(v: Verb, p: JSONObject) = JSONObject().put("call", v.name).put("with", p).put("title", if (v.name.endsWith(".toggle")) "Switch ${v.noun.ifEmpty { v.title.lowercase() }} over" else v.would(p)).apply { if (v.reads) put("as", nameFor(v)) }
+    private fun stepOf(v: Verb, p: JSONObject) = JSONObject().put("call", v.name).put("with", p).put("title", if (v.name.endsWith(".toggle")) "Switch ${v.noun.ifEmpty { v.title.lowercase() }} over" else if (v.name == "time.wait") "Wait ${p.optString("for")}" else v.would(p)).apply { if (v.reads) put("as", nameFor(v)) }
 
     private fun nameFor(v: Verb): String {
         val base = mapOf("media" to "music", "notification" to "notes", "app" to "apps")[v.entity] ?: v.entity
@@ -769,6 +811,12 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         if (steps.length() == 0) { act.notice("Add a step first", null); return }
         val empty = find(steps) { it.has("if") && (it.optJSONArray("then")?.length() ?: 0) == 0 && (it.optJSONArray("else")?.length() ?: 0) == 0 }
         if (empty != null) { act.notice("“${empty.optString("title")}” has nothing under Then or Otherwise yet", null); return }
+        var longWait: String? = null
+        walk(steps) { x -> if (x.optString("call") == "time.wait") x.optJSONObject("with")?.optString("for")?.let { f -> val n = f.dropLast(1).toIntOrNull() ?: 0; if ((f.endsWith("h") && n > 0) || (f.endsWith("m") && n > 15)) longWait = f } }
+        if (longWait != null && !waitOk) {
+            act.ask.confirm("A wait of $longWait may not happen", "If the phone restarts or Android closes Boldly while it waits, the rest never runs. For a time of day, use “When you tap it” at the top and pick At a time.", "Keep it anyway", no = "Change it") { waitOk = true; keep() }
+            return
+        }
         var silences = false
         walk(steps) { x -> if (x.optString("call") == "sound.mode" && x.optJSONObject("with")?.optString("mode") == "silent") silences = true }
         val nm = act.getSystemService(android.app.NotificationManager::class.java)
@@ -811,7 +859,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
                 val made = engine.save(t, saved, was, null)
                 act.main.post {
                     close()
-                    if (was != null) { act.reload(); act.notice("“$t” saved", null) }
+                    if (was != null) { dirty = false; drafts.edit().clear().apply(); act.reload(); act.notice("“$t” saved", null) }
                     else { act.addToMenu(made, t); kept(made, t, "") {} }
                 }
             }
@@ -822,6 +870,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
 
     // Says where a kept one is, with Put on home right there (not a note that fades).
     private fun kept(made: String, t: String, first: String, then: () -> Unit) {
+        dirty = false; drafts.edit().clear().apply()
         act.ask.confirm("Kept “$t”", first + "To run or change it later, open the Playground and pick it under “Change one of yours”.", "Put on home", no = "Done") { ui.place(made); act.closeAll() }
         act.main.postDelayed(then, 600)
     }

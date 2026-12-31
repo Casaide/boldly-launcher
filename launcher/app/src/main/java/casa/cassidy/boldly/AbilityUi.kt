@@ -433,7 +433,7 @@ class AbilityUi(private val act: HomeActivity) {
             setPadding(0, 0, 0, 0)
         }
         params.forEach { (k, c) ->
-            val def = Regex("\\*\\s*(\"[^\"]*\"|[^|&\\s]+)").find(c)?.groupValues?.get(1)?.trim('"')
+            val def = Regex("\\|\\s*\\*\\s*(\"[^\"]*\"|[^|&\\s]+)").find(c)?.groupValues?.get(1)?.trim('"')
             val v: View = when {
                 c.startsWith("bool") -> Switch(act).apply { text = words(k); isChecked = given.optBoolean(k, true) }
                 c.startsWith("int") || c.startsWith("number") -> EditText(act).apply {
