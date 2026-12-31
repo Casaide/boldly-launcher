@@ -346,7 +346,8 @@ sleep 1
 press "Screen" 3
 press Allow 4
 shot result-card
-press Firefox 5
+adb shell input tap 276 1500
+sleep 6
 shot result-tapped-through
 adb shell input keyevent 4
 sleep 2
