@@ -5,5 +5,5 @@ export const RELEASES = `${REPO}/releases`
 export const ISSUES = `${REPO}/issues`
 export const SHARE = `${REPO}/issues/new?template=share.yml`
 export const TITLE = 'Boldly'
-export const TAGLINE = 'Change your phone by asking.'
-export const DESCRIPTION = 'Boldly is a free, open source Android launcher. Ask for a widget, a new look or a whole app. Like it? It stays. Don\'t? Undo.'
+export const TAGLINE = 'A home screen for Android.'
+export const DESCRIPTION = 'Boldly is a free, open source home screen for Android. Ask your AI app for a widget, a new look or an app, and it appears on your home screen.'

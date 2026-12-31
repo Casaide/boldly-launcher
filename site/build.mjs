@@ -128,45 +128,45 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede">Ask for a widget, a new look or a whole app. Like it? It stays. Don’t? Undo.</p>
+    <p class="lede">Ask your AI app for a widget, a new look or an app, and it appears on your home screen. Don’t like it? Tap Undo.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
-    <p class="small">A free, open source Android launcher. Works with Claude, ChatGPT or QVAC.</p>
+    <p class="small">Free and open source. Works with Claude, ChatGPT and QVAC.</p>
   </div>
 </section>
 
-${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home', 'Ask, and it’s on your home screen', '<p class="ask">“The time and my battery across the top, and a coin to toss.”</p><p>Share your agent’s answer to Boldly, tap <strong>Try it</strong>, and there it is.</p>')}
+${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home', 'Ask for something new', '<p class="ask">“Put the time and my battery at the top, and a coin to toss.”</p><p>Send the answer to Boldly and tap <strong>Try it</strong>.</p>')}
 
-${show(to, 'codes.webp', 'A recording: holding home and tapping Codes lists the saved cards; tapping one shows its code full screen', 'Loyalty cards, one hold away', '<p>Hold home, tap a card, show it at the till. No app to open.</p>', true)}
+${show(to, 'codes.webp', 'A recording: holding home and tapping Codes lists the saved cards; tapping one shows its code full screen', 'Your loyalty cards', '<p>Hold your home screen, tap a card, and show it at the till.</p>', true)}
 
-${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Your own films app', '<p>Your Jellyfin films and series, with carry on watching first. Want different shelves? Ask.</p>')}
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Your films and series', '<p>Watch from your own Jellyfin server, and carry on where you stopped.</p>')}
 
-${show(to, 'app.webp', 'A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again', 'A torch that turns on in the dark', '<p>Drag where dark starts. Then ask for something of your own: anything the phone can sense or do.</p>', true)}
+${show(to, 'app.webp', 'A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again', 'A torch that turns on in the dark', '<p>It uses the light sensor. You choose how dark.</p>', true)}
 
-${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Still a normal launcher', '<p>Your wallpaper, your apps, your dock. Every app works as it did, and the lines move when you touch them.</p>')}
+${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Works like a normal home screen', '<p>Your wallpaper, your apps and your dock, as they were.</p>')}
 
 <section class="band">
-  <h2>Share what you make</h2>
-  <p>Your whole home is one file. Send it to a friend and they can try it.</p>
+  <h2>Share your home</h2>
+  <p>Your whole home is one file. Send it to a friend.</p>
   <p class="actions"><a class="button main" href="${to('gallery/')}">Things to try</a><a class="button" href="${SHARE}" rel="noopener">Share yours</a></p>
 </section>
 
 <section class="band tinker">
-  <h2>Like to tinker?</h2>
-  <p>It’s all plain text files. Edit them on the phone, from Boldly Terminal or from your computer.</p>
+  <h2>Edit it yourself</h2>
+  <p>Everything is plain text files.</p>
   <p><a href="${to('docs/')}">Read the docs</a></p>
 </section>
 
 <section class="get" id="get-it">
   <h2>Get it</h2>
-  <p>Install it with <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a> and it keeps itself up to date.</p>
+  <p>Install it with <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a> to get updates.</p>
   <p class="actions"><a class="button main" href="${esc(getBoldly)}" rel="noopener">Add Boldly to Obtainium</a><a class="button" href="${esc(getTerminal)}" rel="noopener">Add Boldly Terminal</a></p>
   <p>Or download the APK from <a href="${RELEASES}" rel="noopener">GitHub</a>. Then <a href="${to('docs/start-here/')}">start here</a>.</p>
 </section>
 
 <section class="row os-teaser">
   <div class="say">
-    <h2>Next: BoldlyOS</h2>
-    <p>The whole phone, changed by asking. <a href="${to('os/')}">Coming later</a>.</p>
+    <h2>BoldlyOS</h2>
+    <p>A whole phone that works the same way. <a href="${to('os/')}">Coming later</a>.</p>
   </div>
 </section>
 `,
@@ -194,7 +194,7 @@ page('gallery/', {
   body: (to) => `
 <div class="intro">
   <h1>Things to try</h1>
-  <p>On your phone, tap <strong>Try on my phone</strong> and open it with Boldly. Nothing changes until you tap <strong>Try it</strong>.</p>
+  <p>On your phone, tap <strong>Try on my phone</strong> and choose Boldly. Nothing changes until you tap <strong>Try it</strong>.</p>
   <p class="small">Or tap <strong>Copy</strong>, then <strong>Use what you copied</strong> in Boldly.</p>
 </div>
 <section class="cards" aria-label="Small things to try">
@@ -202,7 +202,7 @@ ${tryThese.map((it) => tryCard(to, it)).join('\n')}
 </section>
 <div class="intro">
   <h2>Already in Boldly</h2>
-  <p>Change any of these by asking.</p>
+  <p>You can change any of these by asking.</p>
 </div>
 <section class="built">
 ${builtIn
@@ -293,12 +293,12 @@ page('os/', {
   </div>
   <div class="hero-text">
     <h1>BoldlyOS</h1>
-    <p class="lede">The whole phone, changed by asking.</p>
+    <p class="lede">A whole phone that works the same way as Boldly.</p>
   </div>
 </section>
 <section class="prose">
-  <p>Calls, messages, notifications and settings, all changed the same way as home, with your agent running on the phone itself.</p>
-  <p>Built on /e/OS, no Google services, Fairphone 6 first. What you make in Boldly carries over.</p>
+  <p>Ask for changes to calls, messages, notifications and settings, the same way you change your home screen.</p>
+  <p>It runs on /e/OS with no Google services, on the Fairphone 6 first. Everything you make in Boldly works there too.</p>
   <h2>Coming later</h2>
   <p>Watch the releases on GitHub to hear when.</p>
   <p class="actions"><a class="button main" href="${REPO}" rel="noopener">GitHub</a><a class="button" href="${to('#get-it')}">Get Boldly</a></p>
