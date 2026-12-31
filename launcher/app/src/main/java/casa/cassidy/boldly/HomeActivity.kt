@@ -1269,7 +1269,7 @@ class HomeActivity : Activity() {
         writer.println("arrange ${arrange.sheetOpen} ${arrange.busy}")
         (stage.indexOfChild(sheet) + 1 until stage.childCount).map { stage.getChildAt(it) }
             .filter { it !== meter && it.visibility == View.VISIBLE && it.alpha > 0f && it.width > 0 }
-            .forEach { writer.println("layer ${it.javaClass.simpleName.ifEmpty { it.javaClass.name.substringAfterLast('.') }} ${it.width}x${it.height} clickable=${it.isClickable}") }
+            .forEach { writer.println("layer ${it.javaClass.simpleName.ifEmpty { it.javaClass.name.substringAfterLast('.') }} ${it.width}x${it.height} clickable=${it.isClickable} \"${firstWords(it).take(40)}\"") }
         val at = IntArray(2)
         fun tiles(where: String, grid: HomeGrid) {
             grid.getLocationOnScreen(at)
@@ -1281,6 +1281,13 @@ class HomeActivity : Activity() {
         }
         tiles("dock", arrange.dock)
         tiles("home", arrange.home)
+    }
+
+    // The first words in a view, so a layer in the state says what it is.
+    private fun firstWords(v: View): String = when (v) {
+        is android.widget.TextView -> v.text?.toString().orEmpty().replace('\n', ' ')
+        is android.view.ViewGroup -> (0 until v.childCount).asSequence().map { firstWords(v.getChildAt(it)) }.firstOrNull { it.isNotBlank() }.orEmpty()
+        else -> ""
     }
 
     // Pressing Home while Boldly is showing closes whatever is open.

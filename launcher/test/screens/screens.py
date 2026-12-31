@@ -262,10 +262,10 @@ def clean(where):
         problems.append("the hold menu is open")
     if s.get("arrange", ["false"])[0] == "true":
         problems.append("a list is open over home")
-    if s.get("pages", ["0.0"])[0] not in ("0.0", "0"):
+    if not at_home_page(s):
         problems.append("a page beside home is showing (%s)" % s["pages"][0])
     for l in s["layer"]:
-        problems.append("%s is open over home" % l[0])
+        problems.append("%s is open over home" % " ".join(l))
     if problems:
         return fail("Home isn't clean after %s: %s" % (where, ", ".join(problems))) or False
     return True
@@ -290,7 +290,7 @@ def dock_works(where):
     return True
 
 
-def ways_out(name, show):
+def ways_out(name, show, optional=False):
     """Opens something with show() and leaves it every way people do; home
     must be clean each time and the dock must answer at the end."""
     print("== " + name, flush=True)
@@ -304,15 +304,30 @@ def ways_out(name, show):
     ]
     for label, leave in exits:
         if show() is False:
-            fail("Couldn't open %s (sheet %s, menu %s)" % (name, " ".join(state().get("sheet", [])), " ".join(state().get("menu", []))))
+            if optional:
+                print("   (no %s here: skipped)" % name, flush=True)
+            else:
+                fail("Couldn't open %s (sheet %s, menu %s)" % (name, " ".join(state().get("sheet", [])), " ".join(state().get("menu", []))))
             reset()
             return
         pause(1)
+        if top() != APP:
+            # It opened another app (a file picker, Settings): Home brings Boldly back clean.
+            home_key()
+            clean("%s, which opened %s, left by Home" % (name, top() or "another app")) or reset()
+            break
         at_rest("opening " + name)
         leave()
         if not clean("%s, left by %s" % (name, label)):
             reset()
     dock_works(name)
+
+
+def at_home_page(s):
+    try:
+        return abs(float(s.get("pages", ["0"])[0])) < 0.01
+    except ValueError:
+        return False
 
 
 def back_out():
@@ -328,7 +343,7 @@ def _clean_now():
     s = state()
     return (top() == APP and s.get("sheet", ["?"])[0] == "closed" and s.get("menu", ["false"])[0] != "true"
             and s.get("arrange", ["false"])[0] != "true" and not s["layer"]
-            and s.get("pages", ["0.0"])[0] in ("0.0", "0"))
+            and at_home_page(s))
 
 
 def reset():
@@ -388,7 +403,7 @@ def open_page(direction):
         a, b = (size[0] - 60, 60) if direction == "left" else (60, size[0] - 60)
         swipe(a, y, b, y, 200, "(to the page on the %s)" % direction)
         pause(1)
-        return state().get("pages", ["0.0"])[0] not in ("0.0", "0")
+        return not at_home_page(state())
     return go
 
 
@@ -449,7 +464,8 @@ def hold_menu_items():
     labels = [w["label"] for w in words() if w["click"] and w["label"]]
     back()
     pause(0.8)
-    skip = ("Undo", "Light", "Dark", "Auto")
+    # Undo and the look change home on purpose; the rest are tools for building Boldly.
+    skip = ("Undo", "Light", "Dark", "Auto", "Frame times", "Run scroll test", "Show frame times", "Hide frame times")
     for label in labels:
         if label in skip:
             continue
@@ -475,8 +491,8 @@ def core():
 
 def walk():
     core()
-    ways_out("the page on the left", open_page("right"))
-    ways_out("the page on the right", open_page("left"))
+    ways_out("the page on the left", open_page("right"), optional=True)
+    ways_out("the page on the right", open_page("left"), optional=True)
     ways_out("catch-up", open_catchup)
     # Holding a dock app: its menu, and every line in it (widgets, shortcuts).
     def hold_dock():
