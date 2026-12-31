@@ -39,6 +39,8 @@ class AbilityUi(private val act: HomeActivity) {
     // Reads and anything run from the sheet open the result card at once;
     // one of yours tapped on home (torch on, quiet) just says what it did.
     private fun go(name: String, params: JSONObject, cause: String) {
+        // One of yours that is a reading on its own shows its answer.
+        engine.lone(name)?.let { (verb, with) -> card.run(verb, with, cause, title = engine.title(name)) { r -> other(verb, r) }; return }
         val v = engine.verb(name)
         if (cause == "home" && (v == null || !v.reads)) return quick(name, params, cause)
         card.run(name, params, cause) { r -> other(name, r) }
@@ -351,6 +353,9 @@ class AbilityUi(private val act: HomeActivity) {
     // Placing one of the phone's own on home makes it one of yours first.
     fun putOnHome(name: String) {
         val verb = engine.verb(name)
+        // A reading (or one of yours that is just a reading) goes on as a widget showing its answer.
+        engine.lone(name)?.let { (call, with) -> act.addReading(call, with, "", engine.title(name)); act.arrange.closeFolder(); return }
+        if (verb != null && verb.reads && !name.endsWith(".watch")) { ask(verb.title, verb.params, JSONObject()) { p -> act.arrange.closeFolder(); act.addReading(name, p, "", verb.would(p)) }; return }
         if (verb == null) { place(name); return }
         ask(verb.title, verb.params, JSONObject()) { p ->
             work.execute {
