@@ -670,7 +670,7 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
         val lines = acts.filter { !it.risky }.joinToString("\n") { "• ${it.title}" }
         val note = (if (lines.isNotEmpty()) "Each time, ${startWords().replaceFirstChar { it.lowercase() }.let { w -> if (st.has("when")) "when ${w}" else w }}, it will do this without asking:\n$lines\n\n" else "")
             .plus(if (risky.isNotEmpty()) "${risky.joinToString(", ") { it.title }} reaches other people, so it waits for your tap each time.\n\n" else "")
-            .plus("Turn it off any time, from its card on home or Capabilities.")
+            .plus("Turn it off any time, from its card on home or What Boldly can do.")
         act.ask.confirm("Turn on “$t”?", note, "Turn it on") {
             work.execute {
                 engine.allowAlways(r)

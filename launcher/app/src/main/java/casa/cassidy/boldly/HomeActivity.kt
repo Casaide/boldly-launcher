@@ -767,7 +767,7 @@ class HomeActivity : Activity() {
             MenuItem("See the code", menu.mark(R.drawable.g_code)) { code.open(t.title, "routine", t.name) },
             abilities.timed(true)[t.name]?.let { e -> val on = e.optBoolean("on"); MenuItem(if (on) "Stop starting by itself" else "Start by itself again", menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(this, t.name, !on) } },
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
-            MenuItem("Capabilities", menu.mark(R.drawable.g_spark)) { abilities.open() },
+            MenuItem("What Boldly can do", menu.mark(R.drawable.g_spark)) { abilities.open() },
             MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.remove(Source.Home(t.index)) },
         ))
     }
@@ -940,7 +940,7 @@ class HomeActivity : Activity() {
     private fun menuDo(what: String, label: String?, r: Rect): Part? = when (what) {
         "make" -> Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
         "use-copied" -> Part.Row(MenuItem(label ?: "Use what you copied", menu.mark(R.drawable.g_edit)) { maker.useCopied() })
-        "capabilities", "abilities" -> Part.Row(MenuItem(label ?: "Capabilities", menu.mark(R.drawable.g_spark), "What this phone can do") { abilities.open() })
+        "capabilities", "abilities" -> Part.Row(MenuItem(label ?: "What Boldly can do", menu.mark(R.drawable.g_spark), "Torch, timers, your apps and more") { abilities.open() })
         "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
         "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
         // Only while the last change is recent (a day); older ones stay in Your files' history.
