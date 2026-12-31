@@ -1,1 +1,1 @@
-10 press Cancel
+11 hold 386 200 900
