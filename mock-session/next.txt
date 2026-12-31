@@ -1,1 +1,1 @@
-45 press Keep it
+46 hold 360 800 800
