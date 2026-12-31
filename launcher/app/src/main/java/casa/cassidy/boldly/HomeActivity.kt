@@ -121,7 +121,7 @@ class HomeActivity : Activity() {
         arrange.bindAndInsert = { info, item, pos -> widgets.bind(info) { id -> if (id != null) arrange.insert(item.put("id", id), pos) } }
         widgets.live.onChange { main.post { refreshWidgets() } }
         pages = Pages(this, folder, widgets) { name ->
-            widgets.spec(name)?.let { spec -> MadeWidget(this, name, spec, render, widgets.live, ::askFor).apply { setOnClickListener { tapWidget(name, spec) } } }
+            widgets.spec(name)?.let { spec -> madeWidget(name, spec).apply { setOnClickListener { tapWidget(name, spec, this) } } }
         }
         pages.home = home
         pages.onSettled = { on -> backCallback(on || open) }
@@ -577,8 +577,8 @@ class HomeActivity : Activity() {
             item.has("widget") -> {
                 val name = item.optString("widget")
                 val spec = widgets.spec(name) ?: return null
-                MadeWidget(this, name, spec, render, widgets.live, ::askFor).apply {
-                    setOnClickListener { tapWidget(name, spec) }
+                madeWidget(name, spec).apply {
+                    setOnClickListener { tapWidget(name, spec, this) }
                 }
             }
             item.has("android") -> widgets.hostView(item) ?: return null
@@ -594,8 +594,30 @@ class HomeActivity : Activity() {
         }
     }
 
+    // A widget file drawn: a reading (Readings.kt) or a made view.
+    private fun madeWidget(name: String, spec: org.json.JSONObject): View =
+        if (spec.has("reading")) ReadingWidget(this, name, spec) else MadeWidget(this, name, spec, render, widgets.live, ::askFor)
+
+    // A reading opened whole in the result card, in the view it was picked
+    // in; on home (widget set) picking another view changes the widget too.
+    fun openReading(call: String, with: org.json.JSONObject, view: String, title: String, widget: String?) =
+        abilities.card.run(call, with, "widget", view = view, title = title, widget = widget)
+
+    // A capability's answer put on home as a widget, in the view picked.
+    fun addReading(call: String, with: org.json.JSONObject, view: String, title: String, value: Any? = null) = io.execute {
+        val item = Readings.add(this, call, with, view, title, value)
+        main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }
+    }
+
+    // A reading on home shown another way: its file changes, then home.
+    fun setReadingView(name: String, view: String) = io.execute {
+        Readings.setView(this, name, view)
+        main.post { reload() }
+    }
+
     // A Claude-made widget made for this screen: its full view, or an app.
-    private fun tapWidget(name: String, spec: org.json.JSONObject) {
+    private fun tapWidget(name: String, spec: org.json.JSONObject, v: View? = null) {
+        if (v is ReadingWidget) { v.open(); return }
         val tap = spec.optString("tap", if (spec.has("full")) "full" else "")
         when {
             tap == "full" && spec.has("full") -> openFull(spec)
@@ -667,7 +689,7 @@ class HomeActivity : Activity() {
     }
 
     private fun refreshWidgets() {
-        for (i in 0 until arrange.home.childCount) ((arrange.home.getChildAt(i) as? WidgetFrame)?.content as? MadeWidget)?.refresh()
+        for (i in 0 until arrange.home.childCount) ((arrange.home.getChildAt(i) as? WidgetFrame)?.content)?.let { (it as? MadeWidget)?.refresh(); (it as? ReadingWidget)?.refresh() }
         pages.refresh()
     }
 
@@ -677,6 +699,14 @@ class HomeActivity : Activity() {
             if (t.h > 1) add(MenuItem("Shorter") { arrange.resize(t.index, t.w, t.h - 1) })
             if (t.w < 4) add(MenuItem("Wider") { arrange.resize(t.index, t.w + 1, t.h) })
             if (t.w > 1) add(MenuItem("Narrower") { arrange.resize(t.index, t.w - 1, t.h) })
+            // A reading: the other views its answer fits, and reading it now.
+            (widgetContent(t) as? ReadingWidget)?.let { r ->
+                val kept = Readings.kept(this@HomeActivity, r.name)
+                kept?.value?.let { v -> casa.cassidy.boldly.kit.Picture.of(r.call, v).views.filter { it != "raw" && it != r.view }.forEach { k ->
+                    add(MenuItem("Show as ${casa.cassidy.boldly.kit.ResultView.viewName(k).lowercase()}") { setReadingView(r.name, k) })
+                } }
+                add(MenuItem("Read it now") { Readings.read(this@HomeActivity, r.name, r.call, r.with, "widget") { refreshWidgets() } })
+            }
             if (t.item.has("widget")) add(MenuItem("See the code") { code.open(widgets.spec(t.item.optString("widget"))?.optString("title") ?: t.item.optString("widget"), "widget", t.item.optString("widget")) })
             add(MenuItem("Remove") { arrange.remove(Source.Home(t.index)) })
         }
@@ -685,12 +715,15 @@ class HomeActivity : Activity() {
         menu.show(stage, Rect(r.centerX(), r.top, r.centerX(), r.top), title, items)
     }
 
+    private fun widgetContent(t: Tile.WidgetTile): View? = (0 until arrange.home.childCount).map { arrange.home.getChildAt(it) }
+        .filterIsInstance<WidgetFrame>().firstOrNull { it.tile.key == t.key }?.content
+
     // The Add widget picker.
     private fun openPicker() {
         val onHome = arrange.homeTiles().filterIsInstance<Tile.WidgetTile>().map { it.key.removePrefix("widget:") }.toSet()
         lateinit var picker: Picker
         picker = Picker(this, widgets, icons, store, setup.look, Wash.colours(setup), wall, arrange.home.cellWidth(), arrange.home.cellHeight,
-            made = { name -> widgets.spec(name)?.let { MadeWidget(this, name, it, render, widgets.live, ::askFor) } ?: View(this) },
+            made = { name -> widgets.spec(name)?.let { madeWidget(name, it) } ?: View(this) },
             add = { item, info ->
                 arrange.closeFolder()
                 if (info == null) arrange.insert(item, arrange.homeSize())
@@ -732,7 +765,7 @@ class HomeActivity : Activity() {
         // question or list still open over it. Not while Boldly itself asked
         // Android for something (a photo, a widget, a file) and waits for it.
         // The page you were on stays (the screen going off stops home too).
-        if (!waiting) { ask.close(now = true); closeAll(keepPage = true) }
+        if (!waiting) { ask.close(now = true); firstRun.left(); closeAll(keepPage = true) }
     }
 
     // Boldly opened another screen for an answer and is waiting for it.
@@ -785,6 +818,8 @@ class HomeActivity : Activity() {
     fun capabilityIcon(glyph: String, colour: Int): View = abilities.icon(glyph, false, 26f, colour)
     fun aboveDock() = home.dock.height + home.paddingBottom + dp(14f).toInt()
     fun putOnHome(verb: String) = io.execute {
+        // A reading goes on as a widget showing its answer, not a button.
+        if (engine.verb(verb)?.reads == true) { val item = Readings.add(this, verb, org.json.JSONObject(), "", engine.title(verb)); main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }; return@execute }
         val made = engine.save(engine.title(verb), org.json.JSONArray().put(org.json.JSONObject().put("call", verb)))
         main.post { abilities.place(made) }
     }
@@ -1409,6 +1444,7 @@ class HomeActivity : Activity() {
         main.postDelayed({ showNotice() }, 600)
         main.postDelayed({ maker.resumed() }, 400)
         catchup.resumed()
+        firstRun.back()
     }
 
     // A change that came over the link with Claude: home reloads by itself

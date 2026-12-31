@@ -54,6 +54,16 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private var picture: Picture? = null
     private var verbName = ""
 
+    // The view showing now (plot, table, nearby…), and told when the person picks another.
+    var kind = ""; private set
+    var onPicked: ((String) -> Unit)? = null
+    // The view picked before the answer came (a widget's), used if it fits.
+    var prefer = ""
+
+    // For a widget on home: no tabs, nothing to tap inside, at most `rows` rows.
+    var compact = false
+    var rows = 24
+
     init { orientation = VERTICAL }
 
     // ---- Running ------------------------------------------------------------------
@@ -118,7 +128,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     fun show(verb: String, value: Any?) {
         spinner?.cancel(); spinner = null
         verbName = verb
-        val p = Picture.of(verb, value)
+        val p = Picture.of(verb, value).let { if (prefer.isNotEmpty()) it.asKind(prefer) else it }
         picture = p
         draw(p)
         onShown?.invoke(p.says, value, p.place)
@@ -126,16 +136,21 @@ class ResultView(context: Context, private val look: Look, private val strands: 
 
     private fun draw(p: Picture) {
         removeAllViews()
+        kind = p.kind
         val shown = p.views.filter { it != "raw" || p.views.size > 1 }
-        if (shown.size > 1) addView(tabs(shown, p.kind) { k -> picture?.let { draw(it.asKind(k)) } }, LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-        addView(body(p), LayoutParams(-1, -2))
+        if (shown.size > 1 && !compact) addView(tabs(shown, p.kind) { k -> picture?.let { draw(it.asKind(k)); onPicked?.invoke(k) } }, LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        addView(body(p), LayoutParams(-1, if (compact) -1 else -2))
     }
 
     private fun body(p: Picture): View = when (p.kind) {
-        "readout" -> column(big(Picture.say(p.number) + if (p.unit.isNotEmpty()) " ${p.unit}" else ""), small(Picture.words(p.field.ifEmpty { "value" })))
+        "readout" -> column(big(Picture.say(p.number) + if (p.unit.isNotEmpty()) " ${p.unit}" else "").apply { if (compact) setTextIsSelectable(false) }, small(Picture.words(p.field.ifEmpty { "value" })))
         "trace" -> column(Spark(context, look, strands).also { s -> p.series.takeLast(40).forEach { v -> s.set(JSONObject().put("value", v)) { it } } }.let { sized(it, 64) },
             small("${p.series.size} readings · low ${Picture.say(p.series.min())} · high ${Picture.say(p.series.max())}"))
         "plot", "bars" -> bars(p)
+        "nearby" -> column(Nearby(context, look, strands, p.marks, p.unit, if (compact) 3 else 6).let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it },
+            small(if (compact) "Nearer the middle: stronger signal, not direction" else "Nearer the middle means a stronger signal. It can't tell which way.").apply { if (compact) maxLines = 1 })
+        "chart" -> column(OverTime(context, look, strands, p.marks.mapNotNull { m -> m.value?.let { v -> Picture.whenOf(m.item.opt(p.time))?.let { it to v } } }, p.unit)
+            .let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it })
         "meters" -> bars(p)
         "board" -> board(p)
         "table" -> table(p)
@@ -151,22 +166,22 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         val vals = p.marks.mapNotNull { it.value }
         val lo = if (p.unit == "dBm") -100.0 else if (p.unit == "%") 0.0 else (vals.minOrNull() ?: 0.0).coerceAtMost(0.0)
         val hi = if (p.unit == "dBm") -30.0 else if (p.unit == "%") 100.0 else (vals.maxOrNull() ?: 1.0)
-        p.marks.take(24).forEachIndexed { i, m ->
+        p.marks.take(rows).forEachIndexed { i, m ->
             val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(TextView(context).apply { text = m.label.ifEmpty { "–" }; textSize = 14f; setTextColor(look.ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LayoutParams(0, -2, 0.42f))
             row.addView(Bar(context, look).apply { level = (((m.value ?: lo) - lo) / (hi - lo).coerceAtLeast(1e-9)).toFloat().coerceIn(0.03f, 1f) }, LayoutParams(0, dp(8), 0.42f).apply { marginStart = dp(8); marginEnd = dp(8) })
             row.addView(TextView(context).apply { text = m.value?.let { Picture.say(it) + if (p.unit.isNotEmpty()) " ${p.unit}" else "" } ?: m.state.orEmpty(); textSize = 13f; setTextColor(look.soft); gravity = Gravity.END; maxLines = 1 }, LayoutParams(0, -2, 0.2f))
-            row.setOnClickListener { detail(col, i, m) }
-            col.addView(row, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(10) })
+            if (!compact) row.setOnClickListener { detail(col, i, m) }
+            col.addView(row, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(if (compact) 7 else 10) })
         }
-        if (p.marks.size > 24) col.addView(small("and ${p.marks.size - 24} more"), LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        if (p.marks.size > rows) col.addView(small("and ${p.marks.size - rows} more"), LayoutParams(-1, -2).apply { topMargin = dp(if (compact) 6 else 10) })
         return col
     }
 
     // States as tiles with a dot: all-is-well green, anything else the warm strand.
     private fun board(p: Picture): View {
         val g = GridLayout(context).apply { columnCount = 2 }
-        p.marks.take(24).forEachIndexed { i, m ->
+        p.marks.take(if (compact) rows * 2 else 24).forEachIndexed { i, m ->
             val ok = m.state == p.good
             val t = LinearLayout(context).apply {
                 orientation = VERTICAL; val c = dp(12); setPadding(c, c, c, c)
@@ -189,7 +204,8 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private fun table(p: Picture): View {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         if (p.marks.isEmpty()) return small(p.says)
-        p.marks.take(40).forEachIndexed { i, m ->
+        if (p.marks.all { it.item.optString("link").startsWith("https://") }) return stories(p)
+        p.marks.take(if (compact) rows else 40).forEachIndexed { i, m ->
             val rest = m.item.keys().asSequence().filter { k -> m.item.optString(k) != m.label && m.item.opt(k) !is JSONObject && m.item.opt(k) !is JSONArray }.take(2)
                 .joinToString(" · ") { k -> "${Picture.words(k).lowercase()} ${Picture.say(m.item.opt(k))}" }
             val row = LinearLayout(context).apply {
@@ -197,11 +213,40 @@ class ResultView(context: Context, private val look: Look, private val strands: 
                 addView(TextView(context).apply { text = m.label.ifEmpty { "Item ${i + 1}" }; textSize = 15f; setTextColor(look.ink); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
                 if (rest.isNotEmpty()) addView(TextView(context).apply { text = rest; textSize = 13f; setTextColor(look.soft); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
             }
-            row.setOnClickListener { detail(col, i, m) }
-            col.addView(row, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(12) })
+            if (!compact) row.setOnClickListener { detail(col, i, m) }
+            col.addView(row, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(if (compact) 8 else 12) })
         }
-        if (p.marks.size > 40) col.addView(small("and ${p.marks.size - 40} more"), LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        val cut = if (compact) rows else 40
+        if (p.marks.size > cut) col.addView(small("and ${p.marks.size - cut} more"), LayoutParams(-1, -2).apply { topMargin = dp(if (compact) 6 else 10) })
         return col
+    }
+
+    // Things to read (a feed's stories, a site's tasks): the title, a line
+    // of what it's about, where and when; a tap opens it.
+    private fun stories(p: Picture): View {
+        val col = LinearLayout(context).apply { orientation = VERTICAL }
+        val cut = if (compact) rows else 40
+        p.marks.take(cut).forEachIndexed { i, m ->
+            val o = m.item
+            val about = o.optString("summary").ifEmpty { null }?.takeIf { it != m.label }
+            val meta = listOfNotNull(o.optString("source").ifEmpty { o.optString("where") }.ifEmpty { null }, ago(o.optString("when")), o.optString("due").ifEmpty { null }?.let { "due $it" }).joinToString(" · ")
+            col.addView(LinearLayout(context).apply {
+                orientation = VERTICAL
+                addView(TextView(context).apply { text = m.label.ifEmpty { "Item ${i + 1}" }; textSize = 15f; setTextColor(look.ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+                about?.let { addView(TextView(context).apply { text = it; textSize = 13f; setTextColor(look.soft); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }) }
+                if (meta.isNotEmpty()) addView(TextView(context).apply { text = meta; textSize = 12f; setTextColor(look.soft); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+                if (!compact) setOnClickListener { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(o.optString("link"))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            }, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(if (compact) 8 else 14) })
+        }
+        if (p.marks.size > cut) col.addView(small("and ${p.marks.size - cut} more"), LayoutParams(-1, -2).apply { topMargin = dp(if (compact) 6 else 10) })
+        return col
+    }
+
+    // "5 min ago", "3 h ago", "2 days ago"; null without a readable time.
+    private fun ago(iso: String): String? {
+        val t = runCatching { java.time.Instant.parse(iso) }.getOrNull() ?: return null
+        val m = java.time.Duration.between(t, java.time.Instant.now()).toMinutes()
+        return when { m < 1 -> "just now"; m < 60 -> "$m min ago"; m < 48 * 60 -> "${m / 60} h ago"; else -> "${m / (24 * 60)} days ago" }
     }
 
     // One item's every field, opened under its row (tap again to close).
@@ -227,7 +272,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
             big("%.5f, %.5f".format(lat, lon)).apply { textSize = 26f },
             small(if (o.has("accuracy")) "Within ${o.optInt("accuracy")} m" else "Accuracy unknown"),
             fields(p.fields.drop(if (o.has("accuracy")) 3 else 2)),
-            mapRow(casa.cassidy.boldly.Maps.Where(lat, lon, "", name), directions = verbName != "location.get"),
+            if (compact) View(context) else mapRow(casa.cassidy.boldly.Maps.Where(lat, lon, "", name), directions = verbName != "location.get"),
         )
     }
 
@@ -250,11 +295,11 @@ class ResultView(context: Context, private val look: Look, private val strands: 
 
     private fun fields(fs: List<Pair<String, String>>): LinearLayout {
         val col = LinearLayout(context).apply { orientation = VERTICAL }
-        fs.take(40).forEachIndexed { i, (k, v) ->
+        fs.take(if (compact) rows else 40).forEachIndexed { i, (k, v) ->
             col.addView(LinearLayout(context).apply {
-                if (k.isNotEmpty()) addView(TextView(context).apply { text = Picture.words(k); textSize = 13f; setTextColor(look.soft); maxLines = 2 }, LayoutParams(0, -2, 0.38f))
-                addView(TextView(context).apply { text = v; textSize = 15f; setTextColor(look.ink); setTextIsSelectable(true) }, LayoutParams(0, -2, 0.62f))
-            }, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(8) })
+                if (k.isNotEmpty()) addView(TextView(context).apply { text = Picture.words(k); textSize = 13f; setTextColor(look.soft); maxLines = if (compact) 1 else 2 }, LayoutParams(0, -2, 0.38f))
+                addView(TextView(context).apply { text = v; textSize = 15f; setTextColor(look.ink); if (compact) { maxLines = 1; ellipsize = TextUtils.TruncateAt.END } else setTextIsSelectable(true) }, LayoutParams(0, -2, 0.62f))
+            }, LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(if (compact) 5 else 8) })
         }
         return col
     }
@@ -370,8 +415,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private fun tabs(kinds: List<String>, on: String, pick: (String) -> Unit) = LinearLayout(context).apply {
         kinds.forEach { k ->
             addView(TextView(context).apply {
-                text = mapOf("plot" to "Signal", "bars" to "Bars", "meters" to "Meters", "board" to "Board", "table" to "List", "trace" to "Trace",
-                    "readout" to "Number", "place" to "Place", "fields" to "Details", "raw" to "Raw")[k] ?: k
+                text = viewName(k)
                 textSize = 13f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(if (k == on) look.ink else look.soft)
                 val h = dp(12); setPadding(h, dp(6), h, dp(6))
@@ -406,6 +450,10 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     private fun dp(v: Int) = context.dp(v.toFloat()).toInt()
 
     companion object {
+        // A view's name on screen.
+        fun viewName(k: String) = mapOf("plot" to "Signal", "bars" to "Bars", "meters" to "Meters", "board" to "Board", "table" to "List", "trace" to "Trace",
+            "readout" to "Number", "place" to "Place", "fields" to "Details", "raw" to "Raw", "nearby" to "Nearby", "chart" to "Over time")[k] ?: k
+
         private fun night(c: Context) = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 }

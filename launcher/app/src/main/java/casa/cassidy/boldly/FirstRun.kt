@@ -17,6 +17,9 @@ class FirstRun(private val act: HomeActivity) {
     private val agents = Agents(act)
     private val look get() = act.setup.look
     private var shown: View? = null
+    // Left for a store from this screen (Get): it comes back on return, so the
+    // agent just installed can be picked.
+    private var away = false
     private fun px(v: Float) = act.dp(v).toInt()
 
     fun maybe() { if (!agents.asked) show() }
@@ -57,12 +60,12 @@ class FirstRun(private val act: HomeActivity) {
                     if (!here) addView(text("Get", 15f, colours[0], true).apply {
                         setPadding(px(14f), px(8f), px(14f), px(8f))
                         background = GradientDrawable().apply { cornerRadius = act.dp(18f); setColor(Wash.alpha(colours[0], 0.12f)) }
-                        setOnClickListener { runCatching { act.startActivity(agents.store(a)) } }
+                        setOnClickListener { away = true; runCatching { act.startActivity(agents.store(a)) } }
                     })
                     else addView(View(act).apply {
                         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; if (on) setColor(colours[0]) else setStroke(px(2f), Wash.alpha(look.ink, 0.3f)) }
                     }, LinearLayout.LayoutParams(px(20f), px(20f)))
-                    setOnClickListener { if (here) { picked = a.id; refresh() } else runCatching { act.startActivity(agents.store(a)) } }
+                    setOnClickListener { if (here) { picked = a.id; refresh() } else { away = true; runCatching { act.startActivity(agents.store(a)) } } }
                 }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(10f) })
             }
             val p = list.firstOrNull { it.id == picked }
@@ -82,18 +85,31 @@ class FirstRun(private val act: HomeActivity) {
             })
         })
         root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        // Skip stays above Android's buttons or gesture bar.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            col.setPadding(px(24f), 0, px(24f), px(28f) + insets.getInsets(android.view.WindowInsets.Type.systemBars()).bottom)
+            insets
+        }
         act.stage.addView(root, FrameLayout.LayoutParams(-1, -1))
+        root.requestApplyInsets()
         root.alpha = 0f; root.animate().alpha(1f).setDuration(300).start()
         shown = root
     }
 
     val showing get() = shown != null
 
-    fun close() {
+    fun close(now: Boolean = false) {
         val v = shown ?: return
         shown = null
-        v.animate().alpha(0f).setDuration(200).withEndAction { act.stage.removeView(v) }.start()
+        if (now) act.stage.removeView(v) else v.animate().alpha(0f).setDuration(200).withEndAction { act.stage.removeView(v) }.start()
     }
+
+    // Home left for another app: the choice doesn't wait over home. It is
+    // asked again on the next start, or on return from Get.
+    fun left() { if (!away) close(now = true) }
+
+    // Home is back: a store visit from here brings the choice back.
+    fun back() { if (!away) return; away = false; if (!agents.asked) show() }
 
     private fun text(t: String, size: Float, colour: Int, medium: Boolean = false) = TextView(act).apply {
         text = t; textSize = size; setTextColor(colour)

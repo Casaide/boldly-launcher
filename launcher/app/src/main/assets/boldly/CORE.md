@@ -32,6 +32,8 @@ line, no outer braces, quotes only for text, // comments kept.
 - apps/<name>/app.cue (+ screens/*.cue): a full-screen app. Ask for the
   full guide if you need its format.
 - widgets/<name>.cue, pages/<name>.cue (pages beside home), home.cue, dock.cue, theme.cue, menu.cue, agents.cue.
+- plugins/<name>/plugin.cue (+ a script for a site): a website or news feed
+  as capabilities. Ask for the full guide for its format.
 
 Use only the verbs listed below. Reads (read) ask once, acts ask each time.
 Words around the blocks are fine. I share your answer back to Boldly, which

@@ -122,6 +122,19 @@ class Engine private constructor(private val context: Context) {
         s.optString("title").ifEmpty { null } ?: s.optString("call").ifEmpty { s.optString("run") }.ifEmpty { null }?.let(::title)
     }.joinToString(", then ")
 
+    // A routine that is one reading on its own (what Put on home made of a
+    // reading): the verb and what it's given, so it can be shown as an
+    // answer, or a widget, rather than run and "Done".
+    fun lone(name: String): Pair<String, JSONObject>? {
+        val r = routine(name) ?: return null
+        if (r.has("start")) return null
+        val steps = r.optJSONArray("steps") ?: return null
+        val s = steps.optJSONObject(0)?.takeIf { steps.length() == 1 } ?: return null
+        val v = verb(s.optString("call")) ?: return null
+        if (!v.reads || s.keys().asSequence().any { it !in setOf("call", "with", "title", "as") }) return null
+        return v.name to (s.optJSONObject("with") ?: JSONObject())
+    }
+
     fun glyphOf(r: JSONObject) = calls(r, HashSet()).firstNotNullOfOrNull { verb(it)?.glyph } ?: "routine"
 
     // Ready-made routines shipped in assets/boldly/examples, only those whose
@@ -200,7 +213,7 @@ class Engine private constructor(private val context: Context) {
 
     // Causes with nobody there to ask (the clock, catch-up reading in the
     // background): only what's already allowed runs.
-    private val QUIET = setOf("every", "catch-up")
+    private val QUIET = setOf("every", "catch-up", "reading")
     fun allowedNow(name: String) = verb(name)?.let { allowed(it) || it.name in permitted } ?: false
 
     // Reads run for real, acts are held back and listed. Nothing is asked

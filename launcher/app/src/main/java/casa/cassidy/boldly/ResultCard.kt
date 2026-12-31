@@ -39,8 +39,14 @@ class ResultCard(private val act: HomeActivity) {
     // Runs it and shows what comes back, drawn by ResultView (plots,
     // tables, meters, places). `other` takes answers that need more than a
     // card (a permission, a whole list screen); true closes the card.
-    fun run(name: String, params: JSONObject, cause: String, other: (Engine.Result) -> Boolean = { false }) {
-        val c = open(name)
+    // view: the view to show it in when it fits (a widget's); title: a
+    // name of the person's own (one of theirs that is just this reading);
+    // widget: the reading on home it was opened from.
+    fun run(name: String, params: JSONObject, cause: String, view: String = "", title: String? = null, widget: String? = null, other: (Engine.Result) -> Boolean = { false }) {
+        val c = open(name, title)
+        c.params = params; c.title = title ?: act.engine.title(name); c.widget = widget
+        c.view.prefer = view
+        if (widget != null) c.view.onPicked = { k -> act.setReadingView(widget, k) }
         if (name.endsWith(".watch")) { c.view.run(name, params, cause); return }
         c.view.loading(scan = name.endsWith(".scan") || name.endsWith(".listen") || name.endsWith(".echo") || name == "location.get")
         job = work.submit {
@@ -58,8 +64,11 @@ class ResultCard(private val act: HomeActivity) {
     }
 
     private inner class Card(val name: String, val holder: View, val box: LinearLayout, val view: ResultView, val actions: LinearLayout, val colour: Int) {
+        var params = JSONObject()
+        var title = ""
+        var widget: String? = null
         init {
-            view.onFailed = { msg -> if (msg == "Cancelled") close() else { actions.removeAllViews(); actions.addView(chip("Try again", colour) { run(name, JSONObject(), "menu") }) } }
+            view.onFailed = { msg -> if (msg == "Cancelled") close() else { actions.removeAllViews(); actions.addView(chip("Try again", colour) { run(name, params, "menu", view.kind, title, widget) }) } }
             view.onShown = { said, v, place -> shown(said, v, place) }
         }
 
@@ -84,11 +93,17 @@ class ResultCard(private val act: HomeActivity) {
                 act.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(act.engine.title(name), said + (place?.let { "\n${it.optDouble("lat")}, ${it.optDouble("lon")}" } ?: "")))
                 act.notice("Copied", null)
             })
-            if (verb != null) actions.addView(chip("Add to home", colour) { close(); act.putOnHome(name) })
+            // A reading goes on home as it looks now (the view picked above), as a widget.
+            when {
+                verb != null && verb.reads && widget == null && !name.endsWith(".watch") -> actions.addView(chip("Add to home as ${ResultView.viewName(view.kind).lowercase()}", colour) { close(); act.addReading(name, params, view.kind, title, v) }.also { c ->
+                    view.onPicked = { k -> c.text = "Add to home as ${ResultView.viewName(k).lowercase()}" }
+                })
+                verb != null && !verb.reads -> actions.addView(chip("Add to home", colour) { close(); act.putOnHome(name) })
+            }
         }
     }
 
-    private fun open(name: String): Card {
+    private fun open(name: String, title: String? = null): Card {
         close(now = true)
         val verb = act.engine.verb(name)
         val colour = verb?.let { Color.parseColor(act.engine.groupOf(it.entity).colour) } ?: look.accent
@@ -99,7 +114,7 @@ class ResultCard(private val act: HomeActivity) {
             elevation = dp(10f)
             isClickable = true
         }
-        val head = TextView(act).apply { text = act.engine.title(name).uppercase(); textSize = 11f; setTextColor(colour); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.14f; setPadding(px(10f), 0, 0, 0) }
+        val head = TextView(act).apply { text = (title ?: act.engine.title(name)).uppercase(); textSize = 11f; setTextColor(colour); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.14f; setPadding(px(10f), 0, 0, 0) }
         val close = ImageView(act).apply {
             setImageDrawable(act.getDrawable(R.drawable.g_remove)?.mutate()?.apply { setTint(look.soft) })
             contentDescription = "Close"; setPadding(px(11f), px(11f), px(11f), px(11f))

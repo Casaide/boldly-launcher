@@ -14,6 +14,9 @@ within about a second. Edit the files in place; nothing else is needed.
   home screen that can open a full view. See "Widgets" below.
 - `pages/<name>.cue`: one file per page beside home (swipe right on home
   for the page on the left). See "Pages" below.
+- `plugins/<name>/plugin.cue`: an app or website turned into capabilities
+  (a news feed cut down, or a site the person is signed in to). See
+  "Plugins" below.
 - `apps.json`: written by the launcher. Every app on the phone (`label`,
   `pkg`) and which app fills each role. Read it; don't edit it.
 - `status.json`: written by the launcher after every change. For each file,
@@ -388,6 +391,50 @@ The person decides what runs: a read asks once, an act asks each time
 unless they chose Always, and sending, paying, deleting or installing
 always asks. Every run is logged with what started it.
 
+## Plugins
+
+A plugin turns a website or a feed into capabilities, `<name>.<read>` and
+`<name>.<act>`, usable everywhere the phone's own are. One folder,
+`plugins/<name>/`, with `plugin.cue` and, for a site, a script. It's off
+until the person turns it on after seeing what it reads, does and reaches;
+changing its files turns it off again. Boldly's examples (`bbc`, `asana`)
+show in the list too; copy one here to change it.
+
+A feed (RSS or Atom), cut down to what's wanted:
+
+    name:  "bbc"          // lower case, the folder's name
+    title: "BBC News"
+    reads: tech: {
+    	title: "BBC tech and science"
+    	feed: ["https://feeds.bbci.co.uk/news/technology/rss.xml"]
+    	only: []                  // keep stories naming one of these (any if empty)
+    	skip: ["/live/", "Quiz"]  // drop stories naming one of these
+    	max: 15
+    }
+
+The answer is `{items: [{title, link, summary, when, source}]}`, newest first.
+
+A website, used signed in as the person (no API key): Boldly keeps a hidden
+page on `site`, puts `script` in before the site's own code, and asks it.
+The person signs in once when they turn it on (or from the capability's
+hold menu, Open <title>).
+
+    name:    "asana"
+    title:   "Asana"
+    site:    "https://app.asana.com"     // https; the script runs only here
+    open:    "https://app.asana.com/0/home"
+    desktop: true                        // the full site, not the mobile one
+    script:  "asana.js"
+    hosts:   []                          // other sites the page may go to
+    reads: mine: title: "My tasks in Asana"
+    acts:  done: { title: "Tick off a task", params: task: string, confirm: false }
+
+In the script, `boldly.read(name, fn)` and `boldly.act(name, fn)` answer
+each one: `fn(params)` returns the answer (a promise is fine) or throws;
+throw `new Error('signin')` when the site wants the person to sign in. The
+script can use the page (`document`, `fetch` with the site's own sign-in),
+nothing on the phone. `confirm: true` makes an act ask every time.
+
 ## Answering from an agent app
 
 When the person asks you (in Claude, ChatGPT, QV.AC or another agent app)
@@ -519,7 +566,7 @@ view: {
 }
 ```
 
-- `view`: what shows on home. Needed.
+- `view`: what shows on home. Needed, unless it is a reading (below).
 - `full`: a bigger view, opened by a tap on the widget as one solid sheet.
   Optional; written the same way as `view`.
 - `tap`: `"full"` (the default when there is a `full` view), or an app to
@@ -540,6 +587,45 @@ each item of a list in the data:
 paths inside the template without a leading `/` read the item (`{ "path": "title" }`).
 Any part takes `"show"` or `"hide"` with a path, to appear only when the
 value is true (or false).
+
+### A reading
+
+A widget can be one capability's answer instead of a `view`: Boldly reads
+it and draws the answer the way the person picked. **Add to home** on an
+answer writes one of these.
+
+```cue
+title: "Radio status"
+reading: {
+	call: "ekho.lora.status"
+	with: {}
+	view: "fields"
+	every: "15m"
+}
+```
+
+- `call`: a capability that only reads (not one of the person's routines,
+  and not a `.watch` stream). `with`: what it's given.
+- `view`: how the answer looks. Leave it `""` to let the answer's shape
+  decide. One that doesn't fit the answer falls back the same way.
+  - `table`: a list.
+  - `chart`: a line over time, for items that each have a time and a number.
+  - `plot`: signal strength as bars.
+  - `nearby`: things heard around the phone as dots on rings, nearer the
+    middle for a stronger signal. It never shows direction.
+  - `bars`, `meters`, `board`: numbers, percents, states.
+  - `readout`: one number. On home it also draws how the number has moved
+    since it was put there.
+  - `place`, `fields`: where something is, or one thing's details.
+- `every`: how old the answer may get, as `"30s"`, `"15m"` or `"2h"`.
+  Scans default to `"30m"`, anything else to `"15m"`, and it's never under
+  a minute. Boldly reads again only while home is on screen, one reading
+  at a time. It never asks the person when it reads by itself. A reading
+  that needs their OK says so, and a tap asks.
+
+The widget shows how old its answer is, and a tap opens the whole answer.
+Holding it offers the other views that fit and **Read it now**. Sizes:
+`[2, 2]` for a number, `[4, 3]` for `nearby`, `[4, 2]` for the rest.
 
 ### Parts
 
