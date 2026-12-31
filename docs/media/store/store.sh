@@ -205,7 +205,7 @@ playground() {
   adb shell am force-stop $app
   adb shell rm -f /data/data/$app/shared_prefs/boldly-playground.xml
   adb push "$here/../../../launcher/app/src/main/assets/boldly/examples/battery-low.cue" /data/local/tmp/b.cue > /dev/null
-  adb shell "cat /data/local/tmp/b.cue > $folder/routines/battery-low.cue"
+  adb shell "mkdir -p $folder/routines; cat /data/local/tmp/b.cue > $folder/routines/battery-low.cue"
   home 8
   adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND --es name battery-low -n $app/.HomeActivity > /dev/null
   sleep 8
