@@ -1455,6 +1455,10 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        // Back on home: any answer Boldly asked for has come (it arrives
+        // before this), or the screen was left another way, by Home or recent
+        // apps, and won't answer. Either way, leaving cleans up again.
+        waiting = false
         stage.post { restSheet() }
         main.postDelayed({ offerNews() }, 1500)
         main.removeCallbacks(tick)
