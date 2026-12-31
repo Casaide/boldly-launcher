@@ -61,3 +61,4 @@
 60 done: 60 press Keep it
 61 done: 61 press Turn it on
 62 done: 62 home
+63 done: 63 hold 360 800 900
