@@ -1,5 +1,5 @@
-step 28
-done: 28 press Battery runs low
+step 29
+done: 29 press Name it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open

@@ -27,3 +27,4 @@
 26 done: 26 tap 266 705
 27 done: 27 tap 385 120
 28 done: 28 press Battery runs low
+29 done: 29 press Name it
