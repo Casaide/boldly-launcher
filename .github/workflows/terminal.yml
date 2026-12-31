@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
       - id: new
         run: |
-          last=$(git describe --tags --abbrev=0 --match 'terminal-*' 2>/dev/null || true)
+          last=$(sh .github/last-release.sh terminal-) || exit 1
           if [ -n "$(git log --format=%H ${last:+$last..}HEAD -- terminal)" ]; then echo "new=1" >> "$GITHUB_OUTPUT"
           else echo "Nothing new under terminal/ since $last."; fi
       - name: Delete the request branch
@@ -77,16 +77,9 @@ jobs:
           cache: false
       - name: Next version and release notes
         run: |
-          last=$(sh .github/prs.sh 'terminal-*' terminal "$RUNNER_TEMP/prs.json")
+          last=$(sh .github/prs.sh terminal- terminal "$RUNNER_TEMP/prs.json")
           node .github/notes.mjs release "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/notes.md"
-          if [ -z "$last" ]; then next=0.1.0; else
-            log=$(git log --format='%s%n%b' "$last..HEAD" -- terminal)
-            IFS=. read -r major minor patch <<< "${last#terminal-}"
-            if printf '%s\n' "$log" | grep -qE '^[a-z]+(\(.+\))?!:|^BREAKING CHANGE|^feat(\(.+\))?:'; then
-              minor=$((minor + 1)); patch=0
-            else patch=$((patch + 1)); fi
-            next="$major.$minor.$patch"
-          fi
+          next=$(bash .github/next-version.sh terminal- terminal 0.1.0)
           echo "Releasing terminal-$next (last: ${last:-none})"
           echo "VERSION=$next" >> "$GITHUB_ENV"
         shell: bash
@@ -120,6 +113,5 @@ jobs:
           sh terminal/pkgs/source.sh "$VERSION" "$RUNNER_TEMP/out"
       - name: Release
         run: |
-          gh release create "terminal-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
-            --title "Boldly Terminal $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+          sh .github/publish.sh "terminal-$VERSION" "Boldly Terminal $VERSION" "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" "$RUNNER_TEMP/out/boldly-terminal-$VERSION-source.tar.gz"

@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - id: new
         run: |
-          last=$(git describe --tags --abbrev=0 --match 'boldly-*' 2>/dev/null || true)
+          last=$(sh .github/last-release.sh boldly-) || exit 1
           if [ -n "$(git log --format=%H ${last:+$last..}HEAD -- launcher)" ]; then echo "new=1" >> "$GITHUB_OUTPUT"
           else echo "Nothing new under launcher/ since $last."; fi
       - name: Delete the request branch
@@ -85,17 +85,10 @@ jobs:
       - name: Next version and release notes
         shell: bash
         run: |
-          sh .github/prs.sh 'boldly-*' launcher "$RUNNER_TEMP/prs.json" > /dev/null
+          sh .github/prs.sh boldly- launcher "$RUNNER_TEMP/prs.json" > /dev/null
           node .github/notes.mjs release "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/notes.md"
-          last=$(git describe --tags --abbrev=0 --match 'boldly-[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)
-          if [ -z "$last" ]; then next=0.1.1; else
-            log=$(git log --format='%s%n%b' "$last..HEAD" -- launcher)
-            IFS=. read -r major minor patch <<< "${last#boldly-}"
-            if printf '%s\n' "$log" | grep -qE '^[a-z]+(\(.+\))?!:|^BREAKING CHANGE|^feat(\(.+\))?:'; then
-              minor=$((minor + 1)); patch=0
-            else patch=$((patch + 1)); fi
-            next="$major.$minor.$patch"
-          fi
+          last=$(sh .github/last-release.sh boldly-)
+          next=$(bash .github/next-version.sh boldly- launcher 0.1.1)
           echo "Releasing boldly-$next (last numbered: ${last:-none})"
           echo "VERSION=$next" >> "$GITHUB_ENV"
       - name: Android SDK platform and build tools
@@ -114,8 +107,7 @@ jobs:
           sh .github/check-apk.sh "$RUNNER_TEMP/boldly-$VERSION.apk" boldly-
       - name: Release
         run: |
-          gh release create "boldly-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
-            --title "Boldly $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"
+          sh .github/publish.sh "boldly-$VERSION" "Boldly $VERSION" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/boldly-$VERSION.apk"
       # Play testing (internal and closed tracks, never production): the same
       # version as a Play bundle, signed with the upload key. Skipped until the
       # three Play secrets are set.

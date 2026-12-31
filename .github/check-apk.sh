@@ -10,7 +10,7 @@ cert=$("$TOOLS/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certi
 [ "$cert" = "$BOLDLY_CERT" ] || { echo "::error::Signed with $cert, not Boldly's certificate"; exit 1; }
 code() { "$TOOLS/aapt2" dump badging "$1" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p"; }
 new=$(code "$1")
-last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq "[.[] | select(.tagName | startswith(\"$2\"))][0].tagName")
+last=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq "[.[] | select(.tagName | startswith(\"$2\"))][0].tagName")
 if [ -n "$last" ]; then
   gh release download "$last" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir "$RUNNER_TEMP/last"
   old=$(code "$RUNNER_TEMP"/last/*.apk)
