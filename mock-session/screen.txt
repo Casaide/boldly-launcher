@@ -1,5 +1,5 @@
-step 13
-done: 13 tap 360 1349
+step 14
+done: 14 type radios
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -93,7 +93,7 @@ text 'Phone' at 445,1508
 text 'Messages' at 615,1508
 text 'Tell me' at 360,923
 button 'title' at 360,968
-button 'text?' at 360,1029
+button 'radios' at 360,1029
 button 'open?' at 360,1090
 button 'Done' at 360,1166
 button 'Cancel' at 360,1211
