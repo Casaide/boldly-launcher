@@ -459,6 +459,33 @@ def all_apps_gestures():
     dock_works("All apps gestures")
 
 
+def flick_after_return():
+    """How soon after coming back does a flick up open All apps? People flick
+    at once; a slow emulator may still be drawing its way back."""
+    print("== a flick up soon after coming back", flush=True)
+    x, y = bottom()
+    for way, back_to in (("Home", lambda: home_key()), ("another app, then recent apps", leave_by_recents_now)):
+        for wait in (0.5, 1.5, 3):
+            reset()
+            if way == "Home":
+                back_to()
+            else:
+                other_app()
+                back_to()
+            pause(wait)
+            swipe(x, y, x, size[1] // 5, 150, "(flick up %.1f s after %s)" % (wait, way))
+            pause(1)
+            if state().get("sheet", ["?"])[0] != "open":
+                over = "; ".join(" ".join(l) for l in state()["layer"]) or "nothing over home"
+                fail("A flick up %.1f s after %s didn't open All apps; %s" % (wait, way, over))
+    reset()
+
+
+def leave_by_recents_now():
+    note("back to Boldly as from recent apps")
+    sh("am start -n %s > /dev/null" % HOME)
+
+
 def hold_menu_items():
     """Every line of the hold menu, opened, then left every way."""
     if not open_menu():
@@ -489,6 +516,7 @@ def core():
     clean("start")
     dock_works("start")
     all_apps_gestures()
+    flick_after_return()
     ways_out("All apps", open_all_apps)
     ways_out("the hold menu", open_menu)
 
