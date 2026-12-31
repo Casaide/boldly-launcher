@@ -1,5 +1,5 @@
-step 33
-done: 33 tap 300 687
+step 34
+done: 34 press Just this once
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -7,9 +7,20 @@ tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-text 'FROM THE HOLD MENU' at 360,1416
-text 'Do this now?' at 360,1446
-text 'Tell me' at 360,1482
-button 'Not now' at 434,1535
-button 'Always' at 519,1535
-button 'Just this once' at 622,1535
+text '11:33' at 113,105
+button 'Thursday, 31 December' at 115,163
+button 'Catch up' at 361,227
+text 'See who wrote, right here' at 118,215
+text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
+text 'Make it yours' at 360,304
+text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
+button 'All apps' at 360,1446
+text 'Settings' at 105,1508
+text 'Camera' at 275,1508
+text 'Phone' at 445,1508
+text 'Messages' at 615,1508
+text 'BATTERY' at 357,1337
+button 'Close' at 681,1338
+text 'Still asking… 22s' at 324,1405
+button 'Cancel' at 656,1405
+text 'The battery is fine' at 360,1422
