@@ -36,6 +36,15 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 720x1600
           script: sh launcher/test/plugins-screens/run.sh boldly.apk plugins-out
+      - name: Pictures in the log
+        if: always()
+        run: |
+          cat plugins-out/report.md || true
+          for f in plugins-out/*.png; do
+            echo "BEGIN $(basename "$f" .png).jpg"
+            convert "$f" -resize 360x -quality 60 jpg:- | base64 -w 4000
+            echo "END $(basename "$f" .png).jpg"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

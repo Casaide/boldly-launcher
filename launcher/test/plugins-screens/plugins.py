@@ -117,6 +117,11 @@ def start(extra=None):
     time.sleep(3)
 
 
+# ---- No "can add N things" notice for plugins on home --------------------------
+home()
+time.sleep(4)
+step("no-offer-notice", not find("things Boldly can do"), "home shows the app-offer notice for a plugin")
+
 # ---- BBC: turned on from the list, run, turned off ----------------------------
 home()
 ok = open_capabilities()
@@ -138,6 +143,31 @@ if wait("Allow", 8, exact=True):
 time.sleep(12)  # the feeds, over the network
 body = " ".join(texts())
 step("bbc-ran", ("BBC" in body and ("items" in body.lower() or len(body) > 400)) and "didn't work" not in body.lower() and "said" not in body, "no stories shown: " + body[:300])
+# Tapping a story opens it outside Boldly.
+first = None
+for e in nodes():
+    t = (e.get("text") or "")
+    if " ago" in t and "BBC" in t:
+        b = [int(v) for v in re.findall(r"\d+", e.get("bounds"))]
+        first = ((b[0] + b[2]) // 2, b[1] - 20)
+        break
+if first:
+    sh("input", "tap", str(first[0]), str(first[1]))
+    time.sleep(6)
+    top = sh("dumpsys", "activity", "activities")
+    resumed = [l for l in top.splitlines() if "ResumedActivity" in l]
+    step("bbc-story-opens", bool(resumed) and APP + "/" not in resumed[0], "still in Boldly: " + (resumed[0] if resumed else "?"))
+else:
+    step("bbc-story-opens", False, "no story row with a time to tap")
+home()
+# Offline: a plain message.
+sh("svc", "wifi", "disable"); sh("svc", "data", "disable"); time.sleep(4)
+open_capabilities()
+scroll_to("BBC tech and science")
+tap("BBC tech and science")
+time.sleep(8)
+step("bbc-offline-says-so", bool(find("Couldn't reach BBC News")), "no plain offline message: " + " ".join(texts())[:300])
+sh("svc", "wifi", "enable"); sh("svc", "data", "enable"); time.sleep(6)
 home()
 open_capabilities()
 scroll_to("BBC tech and science")
@@ -190,6 +220,7 @@ home()
 open_capabilities()
 step("agent-plugin-waiting", scroll_to("Hacker News front page"), "not among the plugins waiting")
 
+say("actions.log:\n" + sh("cat", "/data/data/%s/files/actions.log" % APP)[-3000:])
 crash = subprocess.run(["adb", "logcat", "-d", "-b", "crash"], capture_output=True, text=True).stdout
 open(os.path.join(OUT, "crash.txt"), "w").write(crash)
 if APP in crash:
