@@ -1,5 +1,5 @@
-step 35
-done: 35 wait 20
+step 36
+done: 36 back
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -19,7 +19,3 @@ text 'Settings' at 105,1508
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'BATTERY' at 357,1348
-button 'Close' at 681,1349
-text 'Done' at 360,1381
-button 'Copy' at 58,1419
