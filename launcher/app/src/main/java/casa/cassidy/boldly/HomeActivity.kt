@@ -1626,11 +1626,17 @@ class HomeActivity : Activity() {
                         pages.settle(if (e.actionMasked == MotionEvent.ACTION_UP) tracker!!.xVelocity else 0f)
                         paging = false
                     }
+                    // A flick whose moves never arrived (the window was still
+                    // settling after coming back): only the finger's lift says
+                    // it travelled, so decide on that.
+                    val unseen = !dragging && !paging && moves == 0 && e.actionMasked == MotionEvent.ACTION_UP &&
+                        abs(e.y - downY) > abs(e.x - downX) * 1.2f &&
+                        (if (open) e.y > downY && atTop else e.y < downY) && decide(e)
                     if (dragging) {
                         // Where the finger let go, even if no move came after the last.
                         if (e.actionMasked == MotionEvent.ACTION_UP) sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
                         tracker!!.computeCurrentVelocity(1000)
-                        val v = tracker!!.yVelocity
+                        val v = if (unseen) (e.y - downY) / (e.eventTime - e.downTime).coerceAtLeast(1) * 1000 else tracker!!.yVelocity
                         val toOpen = when {
                             v < -800 -> true
                             v > 800 -> false
