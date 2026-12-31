@@ -40,3 +40,4 @@
 39 done: 39 tap 360 1446
 40 done: 40 tap 266 705
 41 done: 41 tap 385 120
+42 done: 42 press At a time
