@@ -1,5 +1,5 @@
-step 51
-done: 51 press Take it away
+step 52
+done: 52 press Sound
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -18,58 +18,38 @@ button 'Code' at 675,54
 text 'At 22:00' at 385,112
 text 'Starts by itself · tap to change' at 385,131
 text 'Next goes here' at 360,192
-text 'Adds the end' at 317,1269
+text 'Sound, speech and video · at the end · 14' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
-text 'If…' at 192,1302
-text ' flow' at 56,1319
-text ' check something first' at 124,1319
-text 'Is the torch on?' at 534,1302
-text ' reads' at 401,1319
-text ' a good start' at 449,1319
-text 'Battery' at 192,1358
-text ' reads' at 59,1375
-text ' a good start' at 107,1375
-text 'Tell me' at 534,1358
-text ' acts' at 398,1375
-text ' a good start' at 443,1375
-button 'Yours' at 87,1422
-text 'Yours' at 87,1415
-text '0 ' at 35,1431
-text '0' at 51,1431
-button 'Light and screen' at 223,1422
-text 'Light' at 223,1415
-text '2 ' at 171,1431
-text '5' at 187,1431
-button 'Sound, speech and video' at 359,1422
-text 'Sound' at 359,1415
-text '8 ' at 307,1431
-text '6' at 323,1431
-button 'Radios and location' at 495,1422
-text 'Radios' at 495,1415
-text '15 ' at 446,1431
-text '4' at 465,1431
-button 'Sensors and battery' at 632,1422
-text 'Sensors' at 632,1415
-text '6 ' at 580,1431
-text '0' at 596,1431
-button 'Apps, people and notices' at 87,1478
-text 'Apps' at 87,1471
-text '11 ' at 38,1487
-text '19' at 60,1487
-button 'Time and plans' at 223,1478
-text 'Time' at 223,1471
-text '4 ' at 171,1487
-text '5' at 187,1487
-button 'Lists, numbers and words' at 359,1478
-text 'Lists' at 359,1471
-text '23 ' at 310,1487
-text '0' at 329,1487
-text 'A–Z' at 495,1470
-text '109' at 495,1486
+button '‹ Sound' at 55,1302
+button 'Media 3' at 127,1302
+button 'Volume 2' at 204,1302
+button 'Speech 2' at 284,1302
+button 'Sound 7' at 361,1302
+text "What's playing" at 135,1342
+text ' media.now' at 74,1358
+text 'Play or pause' at 362,1342
+text ' media.toggle' at 310,1358
+text 'Next song' at 590,1342
+text ' media.next' at 531,1358
+text 'Volume' at 135,1396
+text ' volume.get' at 77,1412
+text 'Set volume' at 362,1396
+text ' volume.set' at 304,1412
+text 'Listen' at 590,1396
+text ' speech.listen' at 540,1412
+text 'Say' at 135,1450
+text ' speech.say' at 77,1466
+text 'Sound' at 362,1450
+text ' sound.get' at 301,1466
+text 'Ringer' at 590,1450
+text ' sound.mode' at 531,1466
+text 'Volume' at 135,1498
+text 'Listen to the room' at 362,1498
+text 'Room since' at 590,1498
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:38' at 113,105
+text '11:39' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
