@@ -1,1 +1,1 @@
-25 tap 534 1364
+26 press Done
