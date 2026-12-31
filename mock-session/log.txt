@@ -18,3 +18,4 @@
 17 done: 17 hold 360 800 900
 18 done: 18 tap 250 1070
 19 done: 19 press Yours
+20 done: 20 fresh
