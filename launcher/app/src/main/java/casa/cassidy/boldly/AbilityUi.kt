@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 // on home.
 class AbilityUi(private val act: HomeActivity) {
     private val engine get() = act.engine
+    init { act.main.post { runCatching { engine.sayer = { n, v -> say(n, v) } } } }
     private val look get() = act.setup.look
     private val work = Executors.newCachedThreadPool()
 
@@ -396,14 +397,14 @@ class AbilityUi(private val act: HomeActivity) {
 
     // Asks for a verb's inputs: a switch for yes/no, numbers, words, a list
     // of apps for "app". Defaults ("*5") come filled in.
-    fun ask(title: String, params: Map<String, String>, given: JSONObject, done: (JSONObject) -> Unit) {
+    fun ask(title: String, params: Map<String, String>, given: JSONObject, change: Boolean = false, done: (JSONObject) -> Unit) {
         if (params.isEmpty()) { done(JSONObject(given.toString())); return }
         if (params.size == 1 && params.keys.first() == "app" && !given.has("app")) {
             val apps = engine.store.apps.sortedBy { it.label.lowercase() }
             act.ask.pick(title, apps.map { it.label }) { i -> done(JSONObject(given.toString()).put("app", apps[i].pkg)) }
             return
         }
-        val choices = params.entries.singleOrNull()?.takeIf { !given.has(it.key) }?.let { (k, c) -> Regex("^\\s*\"[^\"]+\"(\\s*\\|\\s*\"[^\"]+\")+\\s*$").takeIf { it.matches(c) }?.let { k to Regex("\"([^\"]+)\"").findAll(c).map { m -> m.groupValues[1] }.toList() } }
+        val choices = params.entries.singleOrNull()?.takeIf { change || !given.has(it.key) }?.let { (k, c) -> Regex("^\\s*\"[^\"]+\"(\\s*\\|\\s*\"[^\"]+\")+\\s*$").takeIf { it.matches(c) }?.let { k to Regex("\"([^\"]+)\"").findAll(c).map { m -> m.groupValues[1] }.toList() } }
         if (choices != null) {
             act.ask.pick(title, choices.second.map { it.replaceFirstChar { c -> c.uppercase() } }) { i -> done(JSONObject(given.toString()).put(choices.first, choices.second[i])) }
             return
@@ -424,7 +425,7 @@ class AbilityUi(private val act: HomeActivity) {
                 }
                 else -> act.ask.field(words(k), given.optString(k, def ?: ""))
             }
-            if (given.has(k) && v !is Switch) return@forEach
+            if (given.has(k) && v !is Switch && !change) return@forEach
             fields[k] = v
             form.addView(v)
         }
@@ -435,9 +436,9 @@ class AbilityUi(private val act: HomeActivity) {
                     val c = params[k] ?: ""
                     when (v) {
                         is Switch -> p.put(k, v.isChecked)
-                        is EditText -> v.text.toString().trim().takeIf { it.isNotEmpty() }?.let { t ->
+                        is EditText -> { if (change) p.remove(k); v.text.toString().trim().takeIf { it.isNotEmpty() }?.let { t ->
                             p.put(k, if (c.startsWith("int")) t.toIntOrNull() ?: 0 else if (c.startsWith("number")) t.toDoubleOrNull() ?: 0.0 else t)
-                        }
+                        } }
                     }
                 }
                 done(p)

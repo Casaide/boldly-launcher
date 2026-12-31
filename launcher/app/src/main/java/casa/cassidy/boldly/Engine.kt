@@ -218,6 +218,9 @@ class Engine private constructor(private val context: Context) {
     // goes: "did" with a read's real answer, "held" for an act not done,
     // "yes"/"no" for which way an if went.
     // args: what it is given, such as a pretend event's reading.
+    // Says a step's answer in words, for "${x_says}" in what comes after.
+    @Volatile var sayer: ((String, Any?) -> String?)? = null
+
     // quiet: nothing asks; a read not allowed yet is skipped and seen as "needs".
     fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), quiet: Boolean = false, seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
         val runner = Runner(true).also { it.seen = seen; it.quiet = quiet }
@@ -332,7 +335,7 @@ class Engine private constructor(private val context: Context) {
                     val v = verb(s.getString("call")) ?: throw Problem("Boldly has no verb ${s.getString("call")}")
                     val out = call(v, with)
                     seen?.invoke(s, if (wasHeld) "held" else if (wasNeeds) "needs" else "did", if (wasHeld) v.would(with) else out)
-                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out }
+                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out; if (out != null && v.reads) scope[it + "_says"] = runCatching { sayer?.invoke(v.name, out) ?: v.says(out) }.getOrNull() }
                 }
                 s.has("run") -> {
                     val r = routine(s.getString("run")) ?: throw Problem("Boldly has no routine ${s.getString("run")}")

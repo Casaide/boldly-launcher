@@ -229,7 +229,18 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         } else {
             canvas.addView(startBlock())
             canvas.addView(column(steps, root = true))
-            if (steps.length() == 0) examples().forEach { (t, make) -> canvas.addView(exampleCard(t, make), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) }) }
+            if (steps.length() == 0) {
+                examples().forEach { (t, make) -> canvas.addView(exampleCard(t, make), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) }) }
+                val mine = engine.routines().toList().take(4)
+                if (mine.isNotEmpty() && editing == null) {
+                    canvas.addView(text("OR CHANGE ONE OF YOURS", 10.5f, look.accent, bold = true).apply { letterSpacing = 0.1f; setPadding(px(6f), px(18f), 0, px(2f)) })
+                    mine.forEach { (n, r) -> canvas.addView(text(r.optString("title", n), 15f, look.ink, bold = true).apply {
+                        setPadding(px(16f), px(12f), px(16f), px(12f))
+                        background = GradientDrawable().apply { cornerRadius = dp(18f); setColor(card) }
+                        setOnClickListener { ui.playEdit(n) }
+                    }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) }) }
+                }
+            }
         }
         if (tray) fillTray()
         if (follow) { follow = false; hereView?.let(::bringIntoView) }
@@ -244,7 +255,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         background = GradientDrawable().apply { cornerRadius = dp(20f); setColor(Wash.alpha(look.accent, if (look.dark) 0.16f else 0.08f)); setStroke(px(1f), Wash.alpha(look.accent, 0.3f)) }
         addView(text("START FROM AN EXAMPLE", 10.5f, look.accent, bold = true).apply { letterSpacing = 0.1f })
         addView(text(title, 15f, look.ink, bold = true).apply { setPadding(0, px(3f), 0, 0) })
-        setOnClickListener { remember(); steps = make(); into = steps; at = steps.length(); exampleShown = true; name.setText(title); follow = true; changed() }
+        setOnClickListener { remember(); steps = make(); into = steps; at = steps.length(); exampleShown = true; name.setText(title); if (title.contains("battery")) start = JSONObject().put("every", "30m"); follow = true; changed() }
     }
 
     private fun startBlock(): View = shell(selected = false).apply {
@@ -350,7 +361,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             "pretend" -> found.second.toString()
             "needs" -> "needs your OK: tap Try it"
             "held" -> "would " + found.second.toString().replaceFirstChar { it.lowercase() }
-            else -> if (runs > 0) "not this time" else "Try it to see"
+            else -> if (runs > 0) "won't run now" else "Try it to see"
         }
     }
 
@@ -420,7 +431,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun nowWords(way: String?, read: JSONObject?): String {
         if (read != null && live[read]?.first == "needs") return " needs your OK: tap Try it"
         val found = read?.let { live[it] }?.takeIf { it.first == "did" || it.first == "pretend" }?.let { stateText(read) }
-        val goes = when (way) { "yes" -> "so Then"; "no" -> "so Otherwise"; else -> null }
+        val goes = when (way) { "yes" -> "Then runs now"; "no" -> "Otherwise runs now"; else -> null }
         return " " + listOfNotNull(found, goes).joinToString(" · ").ifEmpty { if (runs > 0) "checks" else "…" }
     }
 
@@ -525,29 +536,20 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             if (found.isNotEmpty()) {
                 val opts = found.map { "Tell me what “${it.optString("title")}” found" } + "Write my own…"
                 act.ask.pick("Tell me", opts) { k ->
-                    if (k < found.size) finish(tellWhat(found[k])) else ui.ask(v.title, v.params, JSONObject(), finish)
+                    if (k < found.size) finish(tellWhat(found[k])) else ui.ask(v.title, v.params.filterKeys { it == "title" }, JSONObject(), done = finish)
                 }
                 return
             }
         }
-        ui.ask(v.title, v.params, given, finish)
+        val shown = if (v.name == "notice.tell") v.params.filterKeys { it == "title" } else v.params
+        ui.ask(v.title, shown, given, change = given.length() > 0, done = finish)
     }
 
     // A notice that says what a read found, filled in when it runs.
     private fun tellWhat(r: JSONObject): JSONObject {
-        val as_ = r.optString("as")
         val v = engine.verb(r.optString("call"))
-        val keys = v?.fields?.keys?.toList()?.takeIf { it.isNotEmpty() }
-            ?: (lastReal[r] as? JSONObject)?.let { o -> o.keys().asSequence().filter { o.opt(it) is Number || o.opt(it) is String || o.opt(it) is Boolean || o.opt(it) is JSONArray }.take(4).toList() }.orEmpty()
-        val words = keys.joinToString(" · ") { k ->
-            val f = v?.fields?.get(k)
-            val label = f?.optString("name")?.takeIf { it.isNotEmpty() } ?: k
-            val unit = if (f?.optString("kind") == "percent") "%" else ""
-            if ((lastReal[r] as? JSONObject)?.opt(k) is JSONArray) "$label: ${'$'}{$as_.$k.count}" else "$label: ${'$'}{$as_.$k}$unit"
-        }.ifEmpty { "" }
         val head = r.optString("title").ifEmpty { v?.title ?: "Found" }
-        val line = if (words.isEmpty()) "$head: done" else "$head · $words"
-        return if (line.length <= 80) JSONObject().put("title", line) else JSONObject().put("title", head).put("text", words)
+        return JSONObject().put("title", "$head: ${'$'}{${r.optString("as")}_says}")
     }
 
     // ---- Conditions ----------------------------------------------------------
@@ -601,7 +603,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val options = checks(read)
         act.ask.pick("Check", options.map { it.label } + "Choose a number…") { k ->
             if (k < options.size) { remember(); s.put("if", options[k].cond).put("title", options[k].label); changed() }
-            else ui.ask("Below what?", mapOf("level" to "int & >=0"), JSONObject().put("level", c.optInt("than", 10))) { p ->
+            else ui.ask("Below what?", mapOf("level" to "int & >=0"), JSONObject().put("level", c.optInt("than", 10)), change = true) { p ->
                 remember(); c.put("op", "<").put("than", p.optInt("level")); s.put("title", condWords(c)); changed()
             }
         }
@@ -764,6 +766,17 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun keep() {
         hideKeys()
         if (steps.length() == 0) { act.notice("Add a step first", null); return }
+        val empty = find(steps) { it.has("if") && (it.optJSONArray("then")?.length() ?: 0) == 0 && (it.optJSONArray("else")?.length() ?: 0) == 0 }
+        if (empty != null) { act.notice("“${empty.optString("title")}” has nothing under Then or Otherwise yet", null); return }
+        var silences = false
+        walk(steps) { x -> if (x.optString("call") == "sound.mode" && x.optJSONObject("with")?.optString("mode") == "silent") silences = true }
+        val nm = act.getSystemService(android.app.NotificationManager::class.java)
+        if (silences && nm != null && !nm.isNotificationPolicyAccessGranted) {
+            act.ask.confirm("Let Boldly silence the phone?", "Android only lets apps switch to silent with Do Not Disturb access. Turn it on for Boldly, then come back and tap Keep it.", "Open settings") {
+                runCatching { act.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+            }
+            return
+        }
         if (name.text.toString().isBlank()) {
             val f = act.ask.field("Its name", firstWords().removePrefix("If ").replaceFirstChar { it.uppercase() }).apply { setSelectAllOnFocus(true); post { requestFocus(); selectAll() } }
             act.ask.form("Name it", f, "Keep it", "The name it has on home and in What Boldly can do") {
@@ -800,7 +813,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
 
     // Says where a kept one is, with Put on home right there (not a note that fades).
     private fun kept(made: String, t: String, first: String, then: () -> Unit) {
-        act.ask.confirm("Kept “$t”", first + "It's under Yours in What Boldly can do: tap it there to run or change it.", "Put on home", no = "Done") { ui.place(made) }
+        act.ask.confirm("Kept “$t”", first + "To run or change it later, open the Playground and pick it under “Change one of yours”.", "Put on home", no = "Done") { ui.place(made); act.closeAll() }
         act.main.postDelayed(then, 600)
     }
 
@@ -811,7 +824,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         walk(saved) { s -> if (s.optString("call") == "sound.mode" && s.optJSONObject("with")?.optString("mode") != "normal") quiets = true }
         val normal = engine.verb("sound.mode") ?: return
         if (!quiets) return
-        val times = listOf("6:00", "7:00", "7:30", "8:00", "9:00")
+        val times = listOf("4:00", "5:00", "6:00", "7:00", "8:00", "9:00")
         act.ask.pick("Sound back on in the morning?", times.map { "At $it, every day" } + "No thanks") { i ->
             if (i >= times.size) return@pick
             work.execute {
@@ -846,7 +859,9 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val g = engine.groupOf(v.entity)
         return Key(v.title, sub, Color.parseColor(g.colour), if (v.reads) "read" else "act", g.id, v.summary) { choose(v) }
     }
-    private fun routineKeys(): List<Key> = engine.routines().map { (n, r) -> Key(r.optString("title", n), "my.$n", Color.parseColor(engine.groups[0].colour), "act", "yours", "One of yours, run as a step") { insert(JSONObject().put("run", n).put("with", JSONObject()).put("title", r.optString("title", n))) } }
+    private fun routineKeys(): List<Key> = engine.routines().map { (n, r) -> Key(r.optString("title", n), "my.$n", Color.parseColor(engine.groups[0].colour), "act", "yours", "One of yours") { yours(n, r) } }
+    private fun yours(n: String, r: JSONObject) = act.ask.pick(r.optString("title", n), listOf("Open it to change", "Use it as a step here")) { k ->
+        if (k == 0) ui.playEdit(n) else insert(JSONObject().put("run", n).put("with", JSONObject()).put("title", r.optString("title", n))) }
     private val ifKey get() = Key("If…", "flow.if", flowInk, "flow", "logic", "Check something, then choose") { addIf() }
 
     private fun fillTray() {
