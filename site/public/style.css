@@ -147,6 +147,7 @@ main.wide > section:not(.hero) { max-width: 68rem; margin-left: auto; margin-rig
 
 /* Recording beside words */
 .row { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4.5rem); align-items: center; padding-top: 3rem; padding-bottom: 3rem; }
+.row.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); }
 .row.flip > .clip { order: 2; }
 .row.os-teaser { grid-template-columns: 1fr; max-width: 44rem !important; }
 .clip { margin: 0; justify-self: center; width: min(100%, 18rem); }
@@ -273,3 +274,4 @@ main.wide > .prose { max-width: 42rem; }
 }
 .band.tinker { padding-top: 1rem !important; }
 .band pre { text-align: left; max-width: 34rem; margin: 0 auto 1em; }
+.clip img { object-fit: cover; object-position: top; }

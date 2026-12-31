@@ -106,7 +106,7 @@ ${body(to)}
 
 const code = (lang, text) => `<pre data-lang="${lang}"><code>${esc(text)}</code></pre>`
 const clip = (to, name, alt) =>
-  `<figure class="clip"><img src="${to('media/' + name)}" alt="${esc(alt)}" loading="lazy" width="360" height="800"></figure>`
+  `<figure class="clip"><img src="${to(name.includes('.jpg') ? name : 'media/' + name)}" alt="${esc(alt)}" loading="lazy" width="360" height="800"></figure>`
 
 // ---- Home ----
 
@@ -136,20 +136,17 @@ page('', {
 
 ${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change, and Try it puts it on home', 'Ask for anything', '<p>Widgets, looks, routines, whole apps. Your agent builds them, Boldly runs them, and you can change your mind with one tap.</p>')}
 
-${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on when the room goes dark. Each one is a few files your agent can rewrite.</p>', true)}
+${show(to, 'terminal.jpg', 'Boldly Terminal on a phone, listing what the phone can do from the shell: Wi-Fi, Bluetooth, satellites, NFC tags and more, each with its boldly command', 'A real terminal in your pocket', `<p>Boldly Terminal is a proper shell made for a phone screen, with git and vim built in and more a <code>pkg install</code> away. And the whole phone answers to it: Wi-Fi, Bluetooth, sensors, location, the torch, your routines.</p>
+    ${code('sh', 'boldly                    # everything this phone can do\nboldly watch sensors      # live readings\npkg install python\nmac claude                # Claude Code on your Mac')}
+    <p>Add your computers over Tailscale and they’re one word away. <a href="${to('docs/terminal/')}">Boldly Terminal</a></p>`, true)}
 
-${show(to, 'routine.webp', 'A recording: a routine on home is tapped and runs, then shows its steps', 'Your phone, automated', '<p>Routines run when you tap them, on a timer, or by themselves when something happens: you get home, the battery drops, the car comes in range. Sensors, Bluetooth, alarms, media and other apps, about a hundred things to build with.</p>')}
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on when the room goes dark. Each one is a few files your agent can rewrite.</p>')}
 
-${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>', true)}
+${show(to, 'routine.webp', 'A recording: a routine on home is tapped and runs, then shows its steps', 'Your phone, automated', '<p>Routines run when you tap them, on a timer, or by themselves when something happens: you get home, the battery drops, the car comes in range. Sensors, Bluetooth, alarms, media and other apps, about a hundred things to build with.</p>', true)}
 
-<section class="band">
-  <h2>A terminal that drives your phone</h2>
-  <p>Boldly Terminal gives you git, vim and SSH, and the same hundred things from the command line.</p>
-  ${code('sh', 'boldly                        # everything this phone can do\nboldly watch sensors          # live readings\nboldly torch.set on=true')}
-  <p><a href="${to('docs/terminal/')}">Boldly Terminal</a></p>
-</section>
+${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>')}
 
-${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>')}
+${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>', true)}
 
 <section class="band">
   <h2>Share your setup</h2>
