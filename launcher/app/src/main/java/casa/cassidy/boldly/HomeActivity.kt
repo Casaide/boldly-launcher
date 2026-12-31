@@ -87,6 +87,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onCreate(state: Bundle?) {
+        BootLog.mark("onCreate start"); BootLog.watch()
         super.onCreate(state)
         safeStart()
         if (safe) android.os.Handler(mainLooper).postDelayed({ notice("Home opened plain after a problem", (if (folder.canUndo) "Undo last change" else "Fix with ${agents.name}") to { if (folder.canUndo) { undo(); safe = false; reload() } else askAgent("Boldly closed unexpectedly when it opened. Please look at status.json in my Boldly folder and help me fix home.json.", "Fix with ${agents.name}") }) }, 1500)
@@ -94,6 +95,7 @@ class HomeActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 35) window.setFrameRateBoostOnTouchEnabled(true)
 
         folder = openFolder()
+        BootLog.mark("folder early=${folder.early}")
         if (!folder.early) settleFolder()
         setup = folder.read(night())
         store = AppStore(this)
@@ -149,6 +151,8 @@ class HomeActivity : Activity() {
         stage.addView(sheet, 3, FrameLayout.LayoutParams(-1, -1))
         stage.addView(meter, FrameLayout.LayoutParams(-1, -2))
         setContentView(stage)
+        BootLog.mark("views built")
+        stage.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener { var done = false; override fun onDraw() { if (!done) { done = true; BootLog.mark("first draw") } } })
 
         stage.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -237,11 +241,13 @@ class HomeActivity : Activity() {
 
     // Storage is up: read the folder itself and show what it holds that the copies didn't.
     private fun folderReady() {
+        BootLog.mark("folder ready")
         if (isDestroyed) return
         reload()
         folder.watch { reload() }
         afterFolder()
         waitingMoment?.let { m -> waitingMoment = null; if (resumed) moment.play(m, setup, folder.dir) }
+        BootLog.mark("folder ready applied")
     }
 
     override fun onPause() {
@@ -1493,6 +1499,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onResume() {
+        BootLog.mark("onResume")
         super.onResume()
         resumed = true
         // Back on home: any answer Boldly asked for has come (it arrives

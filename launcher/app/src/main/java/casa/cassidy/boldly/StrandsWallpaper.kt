@@ -57,6 +57,7 @@ class StrandsWallpaper : WallpaperService() {
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder)
+            BootLog.mark("wallpaper engine created in ${android.app.Application.getProcessName()}")
             setTouchEventsEnabled(false)
             setOffsetNotificationsEnabled(false)
         }
