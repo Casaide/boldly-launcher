@@ -128,9 +128,9 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede">Ask your AI app for a widget, a new look or an app, and it appears on your home screen. Don’t like it? Tap Undo.</p>
+    <p class="lede">Boldly is the Android launcher your agent can rebuild. Ask for a widget, a new look or a whole app, and it’s on your home screen in seconds.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
-    <p class="small">Free and open source. Works with Claude, ChatGPT and QVAC.</p>
+    <p class="small">Free and open source. Works with Claude, ChatGPT and QVAC. No account, no Google.</p>
   </div>
 </section>
 
