@@ -51,8 +51,10 @@ object Readings {
         else -> 4 to 2
     }
 
-    // Writes widgets/<name>.cue for a reading and puts it on home. Returns its name.
-    fun add(act: HomeActivity, call: String, with: JSONObject, view: String, title: String): String {
+    // Writes widgets/<name>.cue for a reading (off the main thread) and
+    // returns the home item to insert. `value`: the answer already on
+    // screen, kept so the widget shows it at once.
+    fun add(act: HomeActivity, call: String, with: JSONObject, view: String, title: String, value: Any? = null): JSONObject {
         val base = title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "reading" }.take(28)
         var name = base; var n = 2
         while (act.folder.file("widgets/$name").exists()) name = "$base-${n++}"
@@ -60,20 +62,18 @@ object Readings {
             .put("reading", JSONObject().put("call", call).put("with", with).put("view", view).put("every", if (slow(call)) "30m" else "15m"))
         val notes = mapOf(
             "title" to "// A reading on home, made with Add to home. Change how it looks with view.",
-            "reading.view>" to "// " + views(call).joinToString(", "),
+            "reading.view>" to "// or: table, chart, plot, nearby, bars, meters, board, readout, place, fields",
             "reading.every>" to "// reads again this often, only while home is on screen",
         )
         val f = File(act.folder.dir, "widgets/$name.cue")
         f.parentFile?.mkdirs()
         val tmp = File(f.parentFile, ".$name.cue.tmp")
         tmp.writeText(Cue.write(spec, notes)); tmp.renameTo(f)
+        forget(act, name)
+        if (value != null) keep(act, name, call, Engine.Result(true, value))
         val (w, h) = size(view)
-        act.arrange.insert(JSONObject().put("widget", name).put("size", JSONArray().put(w).put(h)), act.arrange.homeSize())
-        return name
+        return JSONObject().put("widget", name).put("size", JSONArray().put(w).put(h))
     }
-
-    // The views a reading can be shown as, from its last answer when there is one.
-    private fun views(call: String) = listOf("table", "plot", "nearby", "chart", "bars", "meters", "board", "readout", "place", "fields")
 
     // Changes how a reading on home looks, keeping the rest of its file.
     fun setView(act: HomeActivity, name: String, view: String) {
