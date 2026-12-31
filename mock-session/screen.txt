@@ -1,5 +1,5 @@
-step 49
-done: 49 press Use this time
+step 50
+done: 50 hold 386 200 900
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -88,3 +88,7 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+text 'If battery is below 20%' at 360,1373
+button 'Take it away' at 360,1417
+button 'Change the check' at 360,1466
+button 'Cancel' at 360,1531
