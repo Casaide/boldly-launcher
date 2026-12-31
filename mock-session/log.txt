@@ -16,3 +16,4 @@
 15 done: 15 press Done
 16 done: 16 press Try it
 17 done: 17 tap 300 524
+18 done: 18 tap 110 515
