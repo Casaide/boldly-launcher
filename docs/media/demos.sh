@@ -404,16 +404,20 @@ rec 9-playground
 adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
 sleep 6
 shot 9-1-welcome
-press 'Tell me when the battery is low' 6
+# The moving strands can keep uiautomator from reading the screen; these
+# fall back to where things sit on 720 x 1600.
+[ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' 6 || { adb shell input tap 360 595; sleep 6; }
 shot 9-2-example
-press 'Try it' 4
+[ -n "$(at 'Try it')" ] && press 'Try it' 4 || { adb shell input tap 156 1513; sleep 4; }
 press 'Allow' 3
 press 'Just this once' 3
 sleep 4
 shot 9-3-tried
-press 'Code' 5
+adb shell input tap 642 105
+sleep 5
 shot 9-4-code
-press 'Code' 4
+adb shell input tap 642 105
+sleep 4
 stop
 fi
 
