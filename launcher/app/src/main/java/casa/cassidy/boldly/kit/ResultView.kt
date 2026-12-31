@@ -171,7 +171,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
             val b = android.text.SpannableStringBuilder()
             r.kinds.forEach { k ->
                 val at = b.length; b.append("● "); b.setSpan(android.text.style.ForegroundColorSpan(r.colourOf(k)), at, at + 1, 0)
-                b.append(if (k.length <= 3) k.uppercase() else Picture.words(k)).append("   ")
+                b.append(if (k.length <= 3 && runCatching { android.graphics.Color.parseColor(k) }.isFailure) k.uppercase() else Picture.words(k)).append("   ")
             }
             text = b; textSize = 12f; setTextColor(look.soft); maxLines = if (compact) 1 else 2; ellipsize = TextUtils.TruncateAt.END
         }
