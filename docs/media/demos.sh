@@ -413,7 +413,7 @@ fi
 
 # 8. A page beside home: swipe right for search and widgets.
 if want 8; then
-put space.cue widgets/space.cue
+
 put trains.cue widgets/trains.cue
 put page-left.cue pages/left.cue
 put home-pages.cue home.cue

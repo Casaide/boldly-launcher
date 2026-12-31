@@ -1,6 +1,7 @@
-// The page to the left of home: search, then two widgets made of files.
+// The page to the left of home: search, apps, and trains drawn as rings.
 items: [
 	{search: "web"},
-	{widget: "space", rows: 4},
+	["org.mozilla.firefox", "@messages", "@phone", "@camera"],
 	{widget: "trains", rows: 4},
+	{widget: "today"},
 ]
