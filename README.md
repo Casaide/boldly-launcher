@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines that settle into Boldly's home, the lines still moving gently">
+  <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines into a full home with an app strip, apps made of files and a routine, then the page to its left with search and trains drawn as rings">
 </p>
 
 - **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
@@ -70,7 +70,7 @@ Boldly checks each file and lists what would change. Nothing happens until you t
 ### Play with blocks
 
 <p align="center">
-  <img src="docs/media/playground.webp" width="300" alt="A recording: the Playground starts from the example Tell me when the battery is low; its blocks show the real battery level as they're built; Code shows the same routine as text">
+  <img src="docs/media/playground.webp" width="300" alt="A recording: the Playground opens on Tell me when the battery is low, shows the real battery level in its blocks, asks once, and shows the same routine as text">
 </p>
 
 The **Playground** builds routines from blocks, no agent needed. Checks show real answers as you go; actions only say what they'd do until you tap **Try it**. **Code** shows it as text. [Playground](docs/routines.md#playground)
@@ -78,7 +78,7 @@ The **Playground** builds routines from blocks, no agent needed. Checks show rea
 ### Any website or feed, as capabilities
 
 <p align="center">
-  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent's answer adds a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; the read shows stories with big pictures; Add to home puts it on home as a widget">
+  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent sends a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; its read shows stories with pictures">
 </p>
 
 Ask your agent for a plugin and you get one folder:
@@ -123,29 +123,32 @@ Ask for your cards in the hold menu and your agent sends back one file, `menu.cu
 ### Save a file, home changes
 
 <p align="center">
-  <img src="docs/media/files.webp" width="300" alt="A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark, with faster lines in new colours">
+  <img src="docs/media/files.webp" width="300" alt="A recording: saving home.cue fills home with an app strip, Videos, Codes and a Focus routine; saving theme.cue turns the whole look dark with new lines and colours">
 </p>
 
 The folder is `Android/data/casa.cassidy.boldly/files/boldly/`, and it's in Android's Files app too. Edit a file in place, from Terminal, or from a computer, and home redraws within a second:
 
 ```cue
 // home.cue
-cards: [{title: "From a file", text: "home.cue put this card here."}]
+pages: {left: ["left"]}
 items: [
-	{widget: "battery", size: [2, 1]},
-	{routine: "battery-check"},
+	{widget: "morning", size: [4, 1]},
+	{view: "videos"},
+	{view: "codes"},
+	{routine: "focus"},
 	{files: "Documents"},
 ]
+
+// theme.cue
+background: "lines/horizon-dusk"
+accent: "#FF8A5B"
+look: "dark"
 ```
 
 If a file has a typo, Boldly keeps the last copy that worked and writes why in `status.json`, so a bad edit never leaves you with a broken phone. [The folder](docs/folder.md)
 
 
 ### Routines, one step a line
-
-<p align="center">
-  <img src="docs/media/routine.webp" width="300" alt="A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code, which shows it one step a line">
-</p>
 
 Anything that acts is a routine in [Subroutine](https://github.com/Casaide/subroutine)'s syntax, the same language the [Boldly engine](https://github.com/Casaide/boldly) runs on a computer. Routines start when you tap them, on a timer, or by themselves when something happens:
 
@@ -162,10 +165,6 @@ You decide what runs: reads ask once, acts ask every time unless you choose Alwa
 
 
 ### Whole apps from a few files
-
-<p align="center">
-  <img src="docs/media/app.webp" width="300" alt="A recording: Torch by light, a full-screen app whose dial follows the light sensor as the room gets dark and bright again">
-</p>
 
 **Torch by light** is a full-screen app in under 100 lines: a live light sensor, a dial with draggable marks, and a routine that turns the torch on when the room has been dark for two seconds.
 
