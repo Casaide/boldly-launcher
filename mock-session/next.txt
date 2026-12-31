@@ -1,1 +1,1 @@
-14 press Put on home
+15 hold 266 705 900
