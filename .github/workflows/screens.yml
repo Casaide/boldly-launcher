@@ -13,6 +13,10 @@ name: Screens
 on:
   pull_request:
     paths: ['launcher/**', '.github/workflows/screens.yml']
+  # A branch named screens/<anything> runs everything: to try a fix that
+  # isn't a pull request yet, or this workflow itself.
+  push:
+    branches: ['screens/**']
   workflow_dispatch:
     inputs:
       what:
