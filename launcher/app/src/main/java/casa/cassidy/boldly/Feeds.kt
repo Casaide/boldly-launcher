@@ -63,9 +63,15 @@ object Feeds {
             try {
                 when (c.responseCode) {
                     in 200..299 -> return c.inputStream.use { s ->
-                        val b = s.readNBytes(2_000_001)
-                        if (b.size > 2_000_000) throw Problem("That feed is too big")
-                        b.decodeToString()
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(16_384)
+                        while (true) {
+                            val n = s.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            if (out.size() > 2_000_000) throw Problem("That feed is too big")
+                        }
+                        out.toByteArray().decodeToString()
                     }
                     301, 302, 303, 307, 308 -> at = URL(at, c.getHeaderField("Location") ?: throw Problem("That feed moved without saying where"))
                     else -> throw Problem("The feed said ${c.responseCode}: $at")
