@@ -1,5 +1,5 @@
-step 54
-done: 54 tap 360 1410
+step 55
+done: 55 type silent
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -61,6 +61,6 @@ text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
 text 'Ringer' at 360,1045
-button 'mode' at 360,1090
+button 'silent' at 360,1090
 button 'Done' at 360,1166
 button 'Cancel' at 360,1211
