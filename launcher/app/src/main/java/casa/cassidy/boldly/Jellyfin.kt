@@ -91,6 +91,7 @@ class Jellyfin private constructor(private val context: Context) {
         prefs.edit().remove("account").commit()
         account = null; trouble = ""
         // Nothing of the library stays on the phone once unlinked.
+        Keep.of(context).clear(); laterPrefs.edit().clear().apply()
         casa.cassidy.boldly.kit.AppActivity.forget(context, "videos")
         java.io.File(context.cacheDir, "boldly-pictures").deleteRecursively()
         // Tell the server this phone signed out, so its token stops working.
@@ -418,16 +419,46 @@ class Jellyfin private constructor(private val context: Context) {
     }
 
     // Where the player reads the video: the file itself, or Jellyfin's converted stream.
-    fun stream(o: JSONObject, session: String): String {
+    fun stream(o: JSONObject, session: String, keep: Boolean = true): String {
         val id = id(o.getString("Id"))
-        return if (plays(o)) url("/Videos/$id/stream?static=true&MediaSourceId=$id&PlaySessionId=$session")
-        else url("/Videos/$id/master.m3u8?MediaSourceId=$id&DeviceId=${q(device)}&PlaySessionId=$session" +
+        // A file Android plays as it is goes through the copy on the phone (Keep), so it plays on offline.
+        if (plays(o)) {
+            val direct = url("/Videos/$id/stream?static=true&MediaSourceId=$id")
+            return if (keep && Keep.of(context).on) Keep.of(context).url(o, direct, headers()) else "$direct&PlaySessionId=$session"
+        }
+        return url("/Videos/$id/master.m3u8?MediaSourceId=$id&DeviceId=${q(device)}&PlaySessionId=$session" +
             "&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2&SegmentContainer=ts" +
             "&VideoBitrate=7808000&AudioBitrate=192000&MaxStreamingBitrate=8000000")
     }
 
     // Where the person is, so Jellyfin shows the same place on every screen.
     fun report(event: String, o: JSONObject, session: String, atMs: Long, paused: Boolean, direct: Boolean) {
+        val ticks = atMs * (TICKS / 1000)
+        try { send(event, o, session, atMs, paused, direct); later() }
+        catch (e: Problem) {
+            // No connection: the place is kept and told to Jellyfin once it's back.
+            if (event != "start") {
+                val total = o.optLong("RunTimeTicks")
+                laterPrefs.edit().putString(o.getString("Id"), JSONObject().put("ticks", ticks).put("played", total > 0 && ticks >= total * 9 / 10).toString()).apply()
+            }
+        }
+    }
+
+    private val laterPrefs = context.getSharedPreferences("boldly-media-later", Context.MODE_PRIVATE)
+
+    // Places kept while offline, sent now.
+    fun later() {
+        val a = account ?: return
+        laterPrefs.all.forEach { (id, v) ->
+            val o = runCatching { JSONObject(v as String) }.getOrNull() ?: return@forEach
+            val body = JSONObject().put("PlaybackPositionTicks", if (o.optBoolean("played")) 0 else o.optLong("ticks")).put("Played", o.optBoolean("played"))
+            val ok = runCatching { call(a.url, "POST", "/UserItems/${id(id)}/UserData?userId=${a.user}", a.token, body) }.isSuccess ||
+                runCatching { call(a.url, "POST", "/Users/${a.user}/Items/${id(id)}/UserData", a.token, body) }.isSuccess
+            if (ok) laterPrefs.edit().remove(id).apply() else return
+        }
+    }
+
+    private fun send(event: String, o: JSONObject, session: String, atMs: Long, paused: Boolean, direct: Boolean) {
         val path = when (event) { "start" -> "/Sessions/Playing"; "stop" -> "/Sessions/Playing/Stopped"; else -> "/Sessions/Playing/Progress" }
         val id = o.getString("Id")
         val body = JSONObject().put("ItemId", id).put("MediaSourceId", id).put("PlaySessionId", session)
@@ -449,6 +480,8 @@ class Jellyfin private constructor(private val context: Context) {
 
     val verbs: List<Verb> get() = listOf(
         Verb("media.status", "Jellyfin", "read", "video", "Whether this phone is linked to your Jellyfin, and as whom", noun = "your Jellyfin") {
+            // A good moment to send places kept while offline.
+            if (linked && laterPrefs.all.isNotEmpty()) Thread { runCatching { later() } }.start()
             JSONObject().put("linked", linked).put("server", account?.server ?: "").put("user", account?.name ?: "").put("trouble", trouble)
         },
         Verb("media.resume", "Carry on watching", "read", "video", "Films stopped part way and the next episode of each series you watch",

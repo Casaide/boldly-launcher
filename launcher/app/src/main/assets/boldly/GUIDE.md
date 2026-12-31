@@ -145,6 +145,14 @@ sends them anywhere. It keeps the last three days in Boldly's own private
 storage, not in this folder, so the person can look back after clearing;
 older than three days goes by itself.
 
+An app that offers `message.since` and `message.read` (Ekho does, for saved
+contacts, machines and ntfy topics) can hand its messages to catch-up
+directly. They show as their own cards, with a title, a picture from the
+topic's own server, how urgent they are, a link, and Mark read, which marks
+them read in the app and clears its notification. Catch-up asks once per app,
+and runs `message.since` only after the person picks Always. While the app
+answers, its own notifications are left out of catch-up.
+
 ```cue
 hide: ["com.strava", "com.android.vending"]
 ```
@@ -336,6 +344,17 @@ which Boldly writes on every start: each entry's `name`, `title`, `tier`,
 `params` (CUE constraints), `summary` and, for reads, `fields` (what each
 result field means: `kind` bool/percent/number/text, `yes`/`no` words). The
 hold menu, Put together and Terminal all show that same list.
+
+Some built-in sets can be turned off in What Boldly can do: Videos
+(`media.*` from Jellyfin, off until the person turns it on or links a
+server), Maps and directions (`maps.*`) and Saved codes (`code.*`). One
+that is off is left out of `capabilities.json` and can't run, and its
+example apps (Videos; Codes and Scanner) are hidden. Ask the person to
+turn it on there rather than working around it.
+
+When an installed app starts offering capabilities, Boldly tells the
+person once and shows what it offers. Nothing from it runs until they
+turn it on.
 
 Routines (the person's own, shown as "Yours") are files in `routines/`,
 `<name>.cue`. People and agents write them in Subroutine's one syntax, one
@@ -642,4 +661,8 @@ the picture, each `{read, with, show, label}` with `"{field}"` in `with` filled
 from the playing item (`{id}`, `{seriesId}`). `show: "list"` is a button that
 opens a row to pick from (episodes); `show: "end"` is a button by the times, offered again when the video
 ends, and plays by itself after `countdown` seconds (0 waits). Delete a part
-to turn it off; a part with nothing to show stays hidden.
+to turn it off; a part with nothing to show stays hidden. `offline: {keep, mobile,
+space}` keeps a copy on the phone as it plays (whole video on Wi-Fi, a little
+ahead on mobile data unless `mobile: true`, at most `space` GB, oldest first),
+so it plays on with no connection; a watched video's copy goes. Without that
+line videos only stream.

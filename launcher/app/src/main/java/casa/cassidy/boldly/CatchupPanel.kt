@@ -103,13 +103,17 @@ class CatchupPanel(private val act: HomeActivity) {
     // Whether home shows the line: home.cue `catchup: false` turns it off.
     var on = true
 
-    fun refresh() = io.execute {
+    fun refresh(): Unit = io.execute {
         val n = runCatching { if (Inbox.connected) Inbox.notes(act) else null }.getOrNull()
         val hide = runCatching { Inbox.hidden(act) }.getOrDefault(emptySet())
         val mine = runCatching { Inbox.names(act) }.getOrDefault(emptyList())
         val past = runCatching { Inbox.history(act).read(hide = hide) }.getOrDefault(emptyList())
         val b = runCatching { Inbox.due(act)?.let { Inbox.brief(act, it) } }.getOrNull()
+        runCatching { AppMessages.fetch(act) { refresh() } }
+        val ask = runCatching { AppMessages.waiting(act.engine).filter { !asked.getBoolean(it.key, false) } }.getOrDefault(emptyList())
         act.main.post {
+            msgs = AppMessages.shown
+            askFor = ask
             brief = b
             notes = n
             hideApps = hide
@@ -127,7 +131,9 @@ class CatchupPanel(private val act: HomeActivity) {
     // Catch-up from what Boldly already holds, minus what was just cleared.
     private fun redo(fillPanel: Boolean = false) {
         val n = notes
-        val split = n?.let { Inbox.split(act, it.filter { x -> x.key !in hidden && x.pkg !in hideApps }, freed = freed) }
+        // An app whose messages come straight from it: its notifications would show them twice.
+        val direct = AppMessages.answering
+        val split = n?.let { Inbox.split(act, it.filter { x -> x.key !in hidden && x.pkg !in hideApps && x.pkg !in direct }, freed = freed) }
         held = split?.held.orEmpty()
         val d = split?.let { Catchup.digest(it.shown, names = names) }
         data = d ?: JSONObject()
@@ -140,8 +146,9 @@ class CatchupPanel(private val act: HomeActivity) {
         pill.background = GradientDrawable().apply { cornerRadius = act.dp(22f); setColor(look.glass) }
         words.setTextColor(look.ink); under.setTextColor(look.soft)
         val people = visiblePeople(d)
+        val m = openMsgs()
         val was = busy
-        busy = d != null && people.isNotEmpty()
+        busy = d != null && people.isNotEmpty() || m.isNotEmpty()
         val b = brief
         when {
             b != null -> {
@@ -154,14 +161,14 @@ class CatchupPanel(private val act: HomeActivity) {
                 under.visibility = View.GONE
                 show()
             }
-            d == null -> {
+            d == null && m.isEmpty() -> {
                 mark(false, "")
                 words.text = "See who wrote, right here"
                 under.text = "Tap to let Boldly read your notifications, on this phone only"
                 under.visibility = View.VISIBLE
                 show()
             }
-            people.isEmpty() -> {
+            people.isEmpty() && m.isEmpty() -> {
                 under.visibility = View.GONE
                 // A short reward right after the last one goes, then home is
                 // just the time and date (tap the date to open catch-up).
@@ -173,8 +180,8 @@ class CatchupPanel(private val act: HomeActivity) {
             }
             else -> {
                 cheer?.let { act.main.removeCallbacks(it) }; cheer = null
-                mark(false, people.size.toString())
-                words.text = sentence(d)
+                mark(false, (people.size + m.size).toString())
+                words.text = listOfNotNull(d?.takeIf { people.isNotEmpty() }?.let(::sentence), msgSentence(m)).joinToString(" · ")
                 under.visibility = View.GONE
                 show()
             }
@@ -402,9 +409,11 @@ class CatchupPanel(private val act: HomeActivity) {
         list.removeAllViews()
         brief?.let { list.addView(briefCard(it), gap()) }
         if (held.isNotEmpty()) list.addView(heldCard(), gap())
+        askFor.firstOrNull()?.let { o -> list.addView(askCard(o), gap()) }
+        openMsgs().forEach { m -> list.addView(swipeable(msgCard(m)) { w -> putAway(w, m) }, gap()) }
         people.forEach { p -> list.addView(swipeable(person(p)) { w -> clear(w, p, keysOf(p)) }, gap()) }
         d.optJSONObject("wait")?.let { w -> if (waitCount(d) > 0 || w.getJSONObject("codes").getJSONArray("fresh").length() > 0) list.addView(waiting(w), gap()) }
-        if (people.isEmpty() && waitCount(d) == 0) list.addView(text("Nothing waiting. Enjoy the quiet.", 15f, look.soft).apply { setPadding(px(10f), px(6f), 0, px(10f)) })
+        if (people.isEmpty() && waitCount(d) == 0 && openMsgs().isEmpty()) list.addView(text("Nothing waiting. Enjoy the quiet.", 15f, look.soft).apply { setPadding(px(10f), px(6f), 0, px(10f)) })
         val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(px(4f), 0, px(4f), 0) }
         if (people.isNotEmpty() || waitCount(d) > 0) {
             foot.addView(action("Sum up with ${act.agentName()}", agentColour(), true) { sumUp() }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -416,6 +425,126 @@ class CatchupPanel(private val act: HomeActivity) {
         val past = earlier.filter { it.id !in now }
         if (past.isNotEmpty()) list.addView(earlierCard(past), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6f); bottomMargin = px(10f) })
         card?.post { fit() }
+    }
+
+    // ---- messages straight from apps (AppMessages) ----
+
+    private var msgs: List<AppMessages.Msg> = emptyList()
+    private var askFor: List<Offers.Offer> = emptyList()
+    private val putAside = HashSet<String>()
+    private val asked = act.getSharedPreferences("boldly-app-messages", android.content.Context.MODE_PRIVATE)
+    private val pictures = HashMap<String, android.graphics.Bitmap?>()
+
+    private fun openMsgs() = msgs.filter { it.key !in putAside }
+
+    private fun msgSentence(m: List<AppMessages.Msg>): String? = when {
+        m.isEmpty() -> null
+        m.size == 1 -> "${m[0].title.ifEmpty { m[0].from }} in ${m[0].label}"
+        m.map { it.label }.distinct().size == 1 -> "${m.size} messages in ${m[0].label}"
+        else -> "${m.size} messages in your apps"
+    }
+
+    // Asked once per app: say Always to its messages, or not now (never asked again).
+    private fun askCard(o: Offers.Offer): View = card(soft = true).apply {
+        addView(text("Show ${o.label}'s messages here?", 16f, look.ink, true))
+        addView(text("${o.label} can hand Boldly your messages and alerts, with their pictures and links, and mark them read when you do. Pick Always on the next card so they keep coming.", 14f, look.soft).apply { setPadding(0, px(4f), 0, px(4f)) })
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(action("Show them", look.accent, true) {
+                asked.edit().putBoolean(o.key, true).apply()
+                io.execute { act.engine.run("${o.name}.message.since", JSONObject().put("limit", 1), "catch-up card"); refresh() }
+            })
+            addView(action("Not now", look.soft) { asked.edit().putBoolean(o.key, true).apply(); askFor = askFor - o; fill() })
+        })
+    }
+
+    private fun msgCard(m: AppMessages.Msg): View {
+        val c = card()
+        val urgent = m.level == "urgent" || m.level == "high"
+        val ring = if (urgent) (if (look.dark) 0xFFFF7A66.toInt() else 0xFFD8432E.toInt()) else appColour(m.pkg, false)
+        if (urgent) c.background = GradientDrawable().apply { cornerRadius = act.dp(20f); setColor(look.card); setStroke(px(2f), ring) }
+        val headRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        headRow.addView(avatar(m.from, ring, false), LinearLayout.LayoutParams(px(40f), px(40f)).apply { marginEnd = px(12f) })
+        val words = column(0, 0)
+        val meta = listOfNotNull(m.label, if (m.level == "urgent") "urgent" else null, hm.format(Date(m.at))).joinToString(" · ")
+        words.addView(TextView(act).apply {
+            text = android.text.SpannableStringBuilder(m.title.ifEmpty { m.from }).apply {
+                setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, 0)
+                append("  "); val st = length; append(meta)
+                setSpan(android.text.style.ForegroundColorSpan(if (urgent) ring else look.soft), st, length, 0)
+                setSpan(android.text.style.RelativeSizeSpan(0.82f), st, length, 0)
+            }
+            textSize = 16f; setTextColor(look.ink); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+        })
+        if (m.title.isNotEmpty() && m.from.isNotEmpty()) words.addView(text(m.from, 13f, look.soft))
+        if (m.text.isNotEmpty()) words.addView(text(m.text, 15f, look.ink).apply { setLineSpacing(0f, 1.15f); maxLines = 6; ellipsize = TextUtils.TruncateAt.END; setPadding(0, px(2f), 0, 0) })
+        headRow.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+        c.addView(headRow)
+        if (m.picture.isNotEmpty()) {
+            val img = android.widget.ImageView(act).apply {
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; clipToOutline = true; visibility = View.GONE
+                outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, act.dp(14f)) }
+            }
+            c.addView(img, LinearLayout.LayoutParams(-1, px(180f)).apply { topMargin = px(10f); marginStart = px(52f) })
+            picture(m.picture) { b -> if (b != null) { img.setImageBitmap(b); img.visibility = View.VISIBLE } }
+        }
+        // A tap opens the app it came from.
+        tappable(c) { act.store.resolve(m.pkg)?.let { a -> close(now = true); act.launch(a, android.graphics.Rect()) } }
+        val acts = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(px(44f), px(4f), 0, 0) }
+        if (m.link.isNotEmpty()) acts.addView(action("Open link", look.accent, true) {
+            runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        })
+        acts.addView(action("Mark read", look.soft) { markRead(c, m) })
+        c.addView(acts)
+        return c
+    }
+
+    // Read in the app too (its notification goes); what came after stays.
+    private fun markRead(v: View, m: AppMessages.Msg) {
+        putAside += m.key
+        drop(v); paintLine(data)
+        io.execute {
+            val r = AppMessages.markRead(act, m)
+            act.main.post {
+                if (!r.ok) { putAside -= m.key; act.notice(r.error ?: "${m.label} didn't answer", null); fill() }
+                refresh()
+            }
+        }
+    }
+
+    // Swiped away: gone from here, still unread in the app.
+    private fun putAway(v: View, m: AppMessages.Msg) {
+        putAside += m.key
+        drop(v); paintLine(data)
+        act.notice("Still unread in ${m.label}", "Undo" to { putAside -= m.key; redo(fillPanel = true) })
+    }
+
+    // A message's picture: https only, at most 4 MB, shrunk to card size, kept while Boldly runs.
+    private fun picture(url: String, done: (android.graphics.Bitmap?) -> Unit) {
+        if (pictures.containsKey(url)) { done(pictures[url]); return }
+        io.execute {
+            val b = runCatching {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = false
+                try {
+                    if (c.responseCode != 200 || c.contentLengthLong > 4L * 1024 * 1024) null
+                    else {
+                        val bytes = c.inputStream.use { inp ->
+                            val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16 * 1024)
+                            while (out.size() <= 4 * 1024 * 1024) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+                            out.toByteArray()
+                        }
+                        if (bytes.size > 4 * 1024 * 1024) null else {
+                            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+                            var sample = 1; while (o.outWidth / (sample * 2) >= 900) sample *= 2
+                            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                        }
+                    }
+                } finally { c.disconnect() }
+            }.getOrNull()
+            act.main.post { pictures[url] = b; done(b) }
+        }
     }
 
     // ---- held by quiet times ----

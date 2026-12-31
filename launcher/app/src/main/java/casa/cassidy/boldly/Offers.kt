@@ -94,6 +94,21 @@ class Offers(private val context: Context) {
         }
     }
 
+    // Someone to tell when an app's own event happens ("message.arrived").
+    // The news carries nothing: the listener reads it back through a verb.
+    private val heard = java.util.concurrent.ConcurrentHashMap<String, () -> Unit>()
+    fun listen(o: Offer, event: String, f: () -> Unit) {
+        heard["${o.pkg}|$event"] = f
+        main.post {
+            send(o.pkg) { to ->
+                to.send(Message.obtain(null, WATCH).apply {
+                    data = Bundle().apply { putInt("id", 0); putString("event", event); putString("verb", event) }
+                    replyTo = replies
+                })
+            }
+        }
+    }
+
     // One question and its answer, from a worker thread.
     private fun ask(pkg: String, what: Int, b: Bundle, seconds: Long): Pair<Int, Bundle>? {
         if (Looper.myLooper() == Looper.getMainLooper()) return null
@@ -111,6 +126,10 @@ class Offers(private val context: Context) {
     fun on(o: Offer) = o.problem.isEmpty() && prefs.getString(o.key, null) == o.seal
     fun turnOn(o: Offer) = prefs.edit().putString(o.key, o.seal).apply()
     fun turnOff(o: Offer) = prefs.edit().remove(o.key).apply()
+    // Ones the person hasn't been told about: each is said once, ever, and a
+    // no (or no answer) isn't asked again. It stays under From your apps.
+    fun fresh() = found.filter { it.problem.isEmpty() && !prefs.contains(it.key) && !prefs.getBoolean("told:${it.key}", false) }
+    fun told(o: Offer) = prefs.edit().putBoolean("told:${o.key}", true).apply()
     // Was on once, but the app changed what it offers, its key or (a script) its hash.
     fun changed(o: Offer) = prefs.contains(o.key) && !on(o)
     fun byPlugin(pkg: String, plugin: String) = found.firstOrNull { it.pkg == pkg && it.plugin == plugin }
@@ -147,7 +166,12 @@ class Offers(private val context: Context) {
     private val bound = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private val replies = guarded(Messenger(Handler(Looper.getMainLooper()) { m ->
         runCatching {
-            if (m.what == NEWS) { onChange?.invoke(); return@runCatching }
+            if (m.what == NEWS) {
+                val event = m.data?.getString("event").orEmpty()
+                if (event.isEmpty() || event == "plugins.changed") onChange?.invoke()
+                else context.packageManager.getPackagesForUid(m.sendingUid).orEmpty().forEach { pkg -> heard["$pkg|$event"]?.invoke() }
+                return@runCatching
+            }
             val id = m.data?.getInt("id") ?: 0
             val from = m.sendingUid
             synchronized(waiting) { waiting[id]?.takeIf { it.first == from }?.let { waiting.remove(id) } }?.second?.invoke(m.what, m.data ?: Bundle())
