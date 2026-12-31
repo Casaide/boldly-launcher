@@ -10,3 +10,4 @@
 9 done: 9 tap 386 192
 10 done: 10 press Cancel
 11 done: 11 hold 386 200 900
+12 done: 12 press Take it away

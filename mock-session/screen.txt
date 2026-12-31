@@ -1,5 +1,5 @@
-step 11
-done: 11 hold 386 200 900
+step 12
+done: 12 press Take it away
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -16,25 +16,17 @@ button 'Undo' at 604,54
 button 'Code' at 675,54
 text 'When you tap it' at 385,112
 text 'Tap to make it start by itself' at 385,131
-text 'If battery is below 20%' at 386,192
-text ' Battery 100%, the battery is charging · so Otherwise' at 392,213
-text 'PRETEND' at 70,249
-button 'THEN' at 185,282
-text ' acts' at 102,354
-text 'Waits' at 211,371
-button 'OTHERWISE' at 535,282
-text ' acts' at 452,354
-text 'If the torch is on' at 386,432
-text ' The torch is off · so Otherwise' at 392,453
-button 'THEN' at 185,494
-text 'Turn the torch off' at 191,545
-text ' acts' at 102,566
-text 'Waits' at 191,583
-button '×' at 324,563
-text 'Next goes here' at 185,644
-button 'OTHERWISE' at 535,494
-button '+' at 535,545
-button '+' at 360,696
+text 'If the torch is on' at 386,192
+text ' The torch is off · so Otherwise' at 392,213
+button 'THEN' at 185,254
+text 'Turn the torch off' at 191,305
+text ' acts' at 102,326
+text 'Waits' at 191,343
+button '×' at 324,323
+text 'Next goes here' at 185,404
+button 'OTHERWISE' at 535,254
+button '+' at 535,305
+button '+' at 360,456
 text 'Adds under Then' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
@@ -97,7 +89,3 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'If battery is below 20%' at 360,1373
-button 'Take it away' at 360,1417
-button 'Change the check' at 360,1466
-button 'Cancel' at 360,1531
