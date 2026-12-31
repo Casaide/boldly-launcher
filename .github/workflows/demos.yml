@@ -55,6 +55,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The emulator's recordings are big; GitHub refuses files over 100 MB.
+          for f in demos-out/*.webm; do
+            [ -e "$f" ] || continue
+            ffmpeg -loglevel error -y -i "$f" -an -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "${f%.webm}.mp4" && rm "$f"
+          done
           git add demos-out
           git commit -qm "chore: demo recordings [demos out]"
           # Someone may have pushed while it recorded.
