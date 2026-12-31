@@ -1,1 +1,1 @@
-9 press Allow
+10 wait 2
