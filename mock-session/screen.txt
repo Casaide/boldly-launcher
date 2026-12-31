@@ -1,5 +1,5 @@
-step 9
-done: 9 tap 386 192
+step 10
+done: 10 press Cancel
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -97,10 +97,3 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'Check' at 360,1205
-button 'If battery is below 20%' at 360,1249
-button 'If battery is above 80%' at 360,1298
-button 'If the battery is charging' at 360,1347
-button "If the battery isn't charging" at 360,1396
-button 'Choose a number…' at 360,1445
-button 'Cancel' at 360,1531
