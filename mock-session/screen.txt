@@ -1,15 +1,12 @@
-step 61
-done: 61 press Turn it on
+step 62
+done: 62 home
 in front: casa.cassidy.boldly
 screen: 720x1600
-all apps: open
+all apps: closed
 tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-text 'NEW' at 351,60
-text 'MOST USED' at 351,202
-text 'ALL APPS · 20' at 360,333
 text '11:41' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
@@ -22,5 +19,3 @@ text 'Settings' at 105,1508
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text '“Quiet night” is on. It starts by itself' at 306,1422
-button 'Put on home' at 479,1422

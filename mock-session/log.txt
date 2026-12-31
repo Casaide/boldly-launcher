@@ -60,3 +60,4 @@
 59 done: 59 tap 660 1396
 60 done: 60 press Keep it
 61 done: 61 press Turn it on
+62 done: 62 home
