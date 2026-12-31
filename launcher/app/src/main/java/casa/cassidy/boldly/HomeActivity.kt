@@ -600,9 +600,9 @@ class HomeActivity : Activity() {
         abilities.card.run(call, with, "widget", view = view, title = title, widget = widget)
 
     // A capability's answer put on home as a widget, in the view picked.
-    fun addReading(call: String, with: org.json.JSONObject, view: String, title: String) = io.execute {
-        Readings.add(this, call, with, view, title)
-        main.post { notice("On your home screen", null) }
+    fun addReading(call: String, with: org.json.JSONObject, view: String, title: String, value: Any? = null) = io.execute {
+        val item = Readings.add(this, call, with, view, title, value)
+        main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }
     }
 
     // A reading on home shown another way: its file changes, then home.
@@ -784,7 +784,7 @@ class HomeActivity : Activity() {
     fun aboveDock() = home.dock.height + home.paddingBottom + dp(14f).toInt()
     fun putOnHome(verb: String) = io.execute {
         // A reading goes on as a widget showing its answer, not a button.
-        if (engine.verb(verb)?.reads == true) { Readings.add(this, verb, org.json.JSONObject(), "", engine.title(verb)); main.post { notice("On your home screen", null) }; return@execute }
+        if (engine.verb(verb)?.reads == true) { val item = Readings.add(this, verb, org.json.JSONObject(), "", engine.title(verb)); main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }; return@execute }
         val made = engine.save(engine.title(verb), org.json.JSONArray().put(org.json.JSONObject().put("call", verb)))
         main.post { abilities.place(made) }
     }

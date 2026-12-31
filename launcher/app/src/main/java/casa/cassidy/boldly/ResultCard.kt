@@ -95,7 +95,7 @@ class ResultCard(private val act: HomeActivity) {
             })
             // A reading goes on home as it looks now (the view picked above), as a widget.
             when {
-                verb != null && verb.reads && widget == null && !name.endsWith(".watch") -> actions.addView(chip("Add to home as ${ResultView.viewName(view.kind).lowercase()}", colour) { close(); act.addReading(name, params, view.kind, title) }.also { c ->
+                verb != null && verb.reads && widget == null && !name.endsWith(".watch") -> actions.addView(chip("Add to home as ${ResultView.viewName(view.kind).lowercase()}", colour) { close(); act.addReading(name, params, view.kind, title, v) }.also { c ->
                     view.onPicked = { k -> c.text = "Add to home as ${ResultView.viewName(k).lowercase()}" }
                 })
                 verb != null && !verb.reads -> actions.addView(chip("Add to home", colour) { close(); act.putOnHome(name) })

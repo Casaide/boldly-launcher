@@ -148,7 +148,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
             small("${p.series.size} readings · low ${Picture.say(p.series.min())} · high ${Picture.say(p.series.max())}"))
         "plot", "bars" -> bars(p)
         "nearby" -> column(Nearby(context, look, strands, p.marks, p.unit, if (compact) 3 else 6).let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it },
-            small("Nearer the middle means a stronger signal. It can't tell which way."))
+            small(if (compact) "Nearer the middle: stronger signal, not direction" else "Nearer the middle means a stronger signal. It can't tell which way.").apply { if (compact) maxLines = 1 })
         "chart" -> column(OverTime(context, look, strands, p.marks.mapNotNull { m -> m.value?.let { v -> Picture.whenOf(m.item.opt(p.time))?.let { it to v } } }, p.unit)
             .let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it })
         "meters" -> bars(p)
