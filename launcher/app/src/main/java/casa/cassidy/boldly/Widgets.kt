@@ -106,7 +106,7 @@ class Widgets(private val act: HomeActivity, private val icons: IconStore, priva
         return host.createView(act.applicationContext, id, info).apply { setPadding(0, 0, 0, 0) }
     }
 
-    fun spec(name: String): JSONObject? = runCatching { Cue.parse(files.file("widgets/$name").readText()) }.getOrNull()
+    fun spec(name: String): JSONObject? = if (Regex("^[\\w-]+$").matches(name)) files.widget(name) else null
 
     fun names(): List<String> = File(files.dir, "widgets").listFiles { f -> f.name.endsWith(".json") || f.name.endsWith(".cue") }?.map { stem(it.name) }?.distinct()?.sorted().orEmpty()
 

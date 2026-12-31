@@ -247,9 +247,12 @@
         <!-- Open to bind, but EngineService answers only apps signed with Boldly's key
              (checked per call: a signature permission is never granted to an app
              installed before Boldly). -->
-        <!-- Home's moving lines as the phone's wallpaper; only set by the person in Android's preview. -->
+        <!-- Home's moving lines as the phone's wallpaper; only set by the person in Android's preview.
+             Its own process: Android drops a wallpaper whose process dies twice
+             in quick succession, so home closing or crashing must not take it down. -->
         <service
             android:name=".StrandsWallpaper"
+            android:process=":lines"
             android:directBootAware="true"
             android:exported="true"
             android:label="Boldly lines"

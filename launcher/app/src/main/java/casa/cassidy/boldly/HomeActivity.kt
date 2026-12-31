@@ -89,15 +89,12 @@ class HomeActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         safeStart()
-        main.post { runCatching { engine.onTorch { main.post { if (!safe) arrange.show(setup); if (store.made.any { it.routine }) { store.refreshMade(); icons.warm(store.made); fillAll() } } } } }
         if (safe) android.os.Handler(mainLooper).postDelayed({ notice("Home opened plain after a problem", (if (folder.canUndo) "Undo last change" else "Fix with ${agents.name}") to { if (folder.canUndo) { undo(); safe = false; reload() } else askAgent("Boldly closed unexpectedly when it opened. Please look at status.json in my Boldly folder and help me fix home.json.", "Fix with ${agents.name}") }) }, 1500)
         window.setDecorFitsSystemWindows(false)
         if (Build.VERSION.SDK_INT >= 35) window.setFrameRateBoostOnTouchEnabled(true)
 
-        folder = Folder(this).apply {
-            Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
-            seed()
-        }
+        folder = openFolder()
+        if (!folder.early) settleFolder()
         setup = folder.read(night())
         store = AppStore(this)
         icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
@@ -105,7 +102,7 @@ class HomeActivity : Activity() {
         store.start()
         store.yours = ::yoursInAll
         store.listen { io.execute { engine.refreshOffers(); main.post { offerNews() } } }
-        store.refreshMade()
+        if (!folder.early) store.refreshMade()
         icons.warm(store.apps + store.made)
 
         stage = Stage()
@@ -188,7 +185,7 @@ class HomeActivity : Activity() {
             apply()
             io.execute { folder.writeApps(apps, store.roles()) }
         }
-        folder.watch { reload() }
+        if (!folder.early) folder.watch { reload() }
         paintWindow()
         meter.show(prefs.getBoolean("meter", false))
         applied(intent)
@@ -197,7 +194,10 @@ class HomeActivity : Activity() {
         // first unlock of the morning, nothing on other unlocks.
         moment = Moment(this, stage)
         val first = moment.next(setup)
-        stage.post { moment.play(first, setup, folder.dir) }
+        // Right after a restart a picture from the folder would wait for
+        // storage: then the moment plays once it's there.
+        if (!folder.early || Backgrounds.builtIn(if (first == "burst") "strands/warp" else setup.morning)) stage.post { moment.play(first, setup, folder.dir) }
+        else waitingMoment = first
         if (!agents.asked && !safe) main.postDelayed({ firstRun.maybe() }, if (first == "burst") 2600 else 800)
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: Intent) {
@@ -205,8 +205,43 @@ class HomeActivity : Activity() {
             }
         }, android.content.IntentFilter(Intent.ACTION_USER_PRESENT))
         registerReceiver(noticeReceiver, android.content.IntentFilter(casa.cassidy.boldly.kit.Notices.CHANGED), android.content.Context.RECEIVER_NOT_EXPORTED)
+        if (folder.early) Thread({ folder.open(); settleFolder(); main.post { folderReady() } }, "boldly-folder").start()
+        else afterFolder()
+    }
+
+    private var waitingMoment: String? = null
+
+    // The folder lives on shared storage, which Android starts a few seconds
+    // after the first unlock following a restart; anything touching it
+    // waits until then. Home doesn't: if the folder isn't there within a
+    // moment, home opens from the copies kept in app storage (see Folder),
+    // and folderReady() catches up once it is.
+    private fun openFolder(): Folder {
+        val probe = java.util.concurrent.FutureTask { Folder(this) }
+        Thread(probe, "boldly-folder-probe").start()
+        if (!Folder.known(this)) return probe.get()
+        return runCatching { probe.get(150, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull() ?: Folder(this, early = true)
+    }
+
+    // Once per start, with the folder there (off the main thread when it was late).
+    private fun settleFolder() {
+        Packs(this).settle(hadBoldly = java.io.File(folder.dir, "home.cue").exists() || java.io.File(folder.dir, "home.json").exists())
+        folder.seed()
+    }
+
+    private fun afterFolder() {
+        main.post { runCatching { engine.onTorch { main.post { if (!safe) arrange.show(setup); if (store.made.any { it.routine }) { store.refreshMade(); icons.warm(store.made); fillAll() } } } } }
         // Routines that start by themselves listen from here (Events.kt).
         runCatching { Events.start(this) }
+    }
+
+    // Storage is up: read the folder itself and show what it holds that the copies didn't.
+    private fun folderReady() {
+        if (isDestroyed) return
+        reload()
+        folder.watch { reload() }
+        afterFolder()
+        waitingMoment?.let { m -> waitingMoment = null; if (resumed) moment.play(m, setup, folder.dir) }
     }
 
     override fun onPause() {
@@ -311,9 +346,12 @@ class HomeActivity : Activity() {
         catchup.refresh()
         arrange.look = setup.look
         arrange.show(setup)
-        pages.show(setup, arrange.cell, icons, store)
+        // Pages beside home are out of sight: built once the folder is there.
+        if (!folder.early) pages.show(setup, arrange.cell, icons, store)
         allApps.paint(setup.look, Wash.colours(setup))
         rail.show(store.apps, setup.look)
+        // Notes and status wait for the folder itself (folderReady() applies again).
+        if (folder.early) return
         val notes = buildList {
             setup.items.filterIsInstance<org.json.JSONObject>().filter { it.has("android") && widgets.manager.getAppWidgetInfo(it.optInt("id", -1)) == null }
                 .forEach { add("Android widget ${it.optString("android")} (id ${it.optInt("id")}) isn't set up on this phone, so it isn't shown. The person adds Android widgets from the hold menu.") }
@@ -338,7 +376,9 @@ class HomeActivity : Activity() {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
         val dark = setup.dark
         // One decode: the sheets that show home's picture behind them use the same one.
-        val bmp = Backgrounds.loadOr(this, name, folder.dir, dark, opts)
+        val early = folder.early
+        val bmp = (if (early) Backgrounds.kept(this, name, opts) else null)
+            ?: Backgrounds.loadOr(this, name, folder.dir, dark, opts).also { if (!early) Backgrounds.keep(this, name, folder.dir) }
         wall = bmp
         main.post {
             background.flows = Backgrounds.flows(name)

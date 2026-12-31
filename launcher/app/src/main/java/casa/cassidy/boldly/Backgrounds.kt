@@ -33,6 +33,26 @@ object Backgrounds {
     // with nothing drawn over it; it only slides between pages.
     fun flows(name: String) = name.startsWith("strands/") || name.startsWith("lines/")
 
+    // Boldly's own pictures live in the app; a person's own is in the folder.
+    fun builtIn(name: String) = flows(name)
+
+    // A copy of the person's own picture in app storage, for the seconds
+    // after a restart when the folder can't be read yet.
+    private fun keptFile(c: Context) = File(c.filesDir, "boldly-good/background")
+    private fun keptTag(c: Context) = File(c.filesDir, "boldly-good/background.name")
+    fun keep(c: Context, name: String, dir: File) = runCatching {
+        if (builtIn(name)) return@runCatching
+        val src = File(dir, name).takeIf { it.isFile && it.canonicalPath.startsWith(dir.canonicalPath) } ?: return@runCatching
+        val tag = "$name\n${src.length()} ${src.lastModified()}"
+        if (runCatching { keptTag(c).readText() }.getOrNull() == tag) return@runCatching
+        keptFile(c).parentFile?.mkdirs()
+        src.copyTo(keptFile(c), overwrite = true)
+        keptTag(c).writeText(tag)
+    }
+    fun kept(c: Context, name: String, opts: BitmapFactory.Options? = null): Bitmap? = runCatching {
+        if (keptTag(c).readText().substringBefore('\n') != name) null else BitmapFactory.decodeFile(keptFile(c).path, opts)
+    }.getOrNull()
+
     // The dark-look partner of a background: Boldly's pictures have night
     // versions; drawn lines and photos stay the same name.
     fun night(name: String) = when (name) { "strands/flight" -> "strands/flight-night"; "strands/calm" -> "strands/calm-night"; else -> name }

@@ -109,10 +109,38 @@ fun JSONArray.list(): List<Any> = (0 until length()).map { get(it) }
 // Seeds come from assets on first start; GUIDE.md is refreshed every start.
 // A file that can't be read keeps its last good copy, and status.json says
 // why. Saving any file reloads home within a moment.
-class Folder(private val context: Context) {
-    val dir: File = File(context.getExternalFilesDir(null) ?: context.filesDir, "boldly")
+// early: right after a restart, shared storage (where the folder lives)
+// isn't up yet and anything touching it waits, sometimes for seconds. An
+// early Folder reads Boldly's own files from the last good copies kept in
+// app storage instead (widgets and pages too), writes nothing, and becomes
+// a full one when open() returns.
+class Folder(private val context: Context, early: Boolean = false) {
+    @Volatile var early = early
+        private set
+    @Volatile var dir: File = if (early) File(where(context)) else external()
+        private set
+    private fun external() = File(context.getExternalFilesDir(null) ?: context.filesDir, "boldly").also { keepWhere(context, it) }
+
+    // Waits for shared storage (never on the main thread), then reads the folder itself.
+    fun open() { dir = external(); early = false }
+
+    // A Boldly widget's file, or the copy kept from the last time it was read.
+    fun widget(name: String): JSONObject? {
+        val kept = File(good, "widget-$name.json")
+        if (early) return runCatching { JSONObject(kept.readText()) }.getOrNull()
+        val o = runCatching { Cue.parse(file("widgets/$name").readText()) }.getOrNull() ?: return null
+        runCatching { val t = o.toString(); if (!kept.exists() || kept.readText() != t) kept.writeText(t) }
+        return o
+    }
 
     companion object {
+        // Where the folder was last time, kept in app storage so an early
+        // Folder knows the path without asking shared storage.
+        private fun whereFile(c: Context) = File(c.filesDir, "boldly-good/where")
+        fun where(c: Context): String = runCatching { whereFile(c).readText() }.getOrNull() ?: File(c.filesDir, "boldly").path
+        fun known(c: Context) = whereFile(c).exists()
+        private fun keepWhere(c: Context, dir: File) { runCatching { if (where(c) != dir.path || !known(c)) { whereFile(c).parentFile?.mkdirs(); whereFile(c).writeText(dir.path) } } }
+
         // Files a person may change: Boldly's own, widgets, routines, apps.
         fun writable(id: String): Boolean = (stem(id) in STEMS && (id.endsWith(".cue") || id.endsWith(".json"))) ||
             Regex("^widgets/[\\w-]+\\.(cue|json)$").matches(id) ||
@@ -133,7 +161,20 @@ class Folder(private val context: Context) {
     private var observer: FileObserver? = null
     private val problems = mutableMapOf<String, String>()
 
+    // Fills in what's missing and updates untouched examples. The examples
+    // only change with a new build, so once a build has seeded and Boldly's
+    // own files are all there, a start skips it: right after a restart,
+    // reading shared storage is slow and home waits for it.
     fun seed() {
+        val build = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode }.getOrDefault(0L).toString()
+        // Kept in the folder itself, so a folder swapped for another (or emptied) is seeded again.
+        val stamp = File(dir, ".seeded")
+        if (runCatching { stamp.readText() }.getOrNull() == build && STEMS.all { File(dir, "$it.cue").exists() || File(dir, "$it.json").exists() }) return
+        seedAll()
+        runCatching { stamp.writeText(build) }
+    }
+
+    private fun seedAll() {
         dir.mkdirs()
         good.mkdirs()
         File(dir, "widgets").mkdirs()
@@ -193,6 +234,7 @@ class Folder(private val context: Context) {
     // A page that can't be read keeps its last good copy, like the others.
     fun page(name: String): JSONObject? {
         if (!Regex("^[\\w-]+$").matches(name)) return null
+        if (early) return runCatching { JSONObject(File(good, "page-$name.json").readText()) }.getOrNull()
         val f = File(dir, "pages/$name.cue").takeIf { it.exists() } ?: File(dir, "pages/$name.json").takeIf { it.exists() } ?: return null
         val last = File(good, "page-$name.json")
         return runCatching { Cue.parse(f.readText()) }
@@ -219,8 +261,9 @@ class Folder(private val context: Context) {
     }
 
     private fun load(name: String): JSONObject {
-        val f = file(name)
         val last = File(good, stem(name) + ".json")
+        if (early) return runCatching { JSONObject(last.readText()) }.getOrElse { Cue.parse(context.assets.open("boldly/${stem(name)}.cue").bufferedReader().readText()) }
+        val f = file(name)
         return runCatching { Cue.parse(f.readText()) }
             .onSuccess { last.writeText(it.toString(2)); problems.remove(f.name) }
             .getOrElse { e ->
