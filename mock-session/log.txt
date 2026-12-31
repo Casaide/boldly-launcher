@@ -26,3 +26,4 @@
 25 done: 25 tap 534 1364
 26 done: 26 press Done
 27 done: 27 press Undo
+28 done: 28 press Keep it
