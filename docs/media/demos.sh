@@ -332,21 +332,35 @@ shot 6-videos-end
 fi
 
 if want result; then
-# An answer card, then a tap outside closes it and still works.
+# A reading's answer card; a tap outside closes it and still works; a new screen closes it.
 adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
 home 10
 adb shell input swipe 360 900 360 900 900
 sleep 4
 press "What Boldly can do" 8
-press "Battery check" 3
-press Always 4
+press "Search all" 2
+adb shell input text screen
+sleep 2
+adb shell input keyevent 111
+sleep 1
+press "Screen" 3
+press Always 2
+press "Just this once" 4
 shot result-card
-press "Light and screen" 3
+press Documents 3
 shot result-tapped-through
-press "Battery check" 2
-shot result-done
-sleep 5
-shot result-gone-by-itself
+adb shell input keyevent 4
+sleep 2
+adb shell input swipe 360 900 360 900 900
+sleep 4
+press "What Boldly can do" 8
+press "Screen" 4
+adb shell input keyevent 4
+sleep 2
+adb shell input swipe 360 900 360 900 900
+sleep 4
+press "What Boldly can do" 6
+shot result-new-screen
 fi
 
 echo done
