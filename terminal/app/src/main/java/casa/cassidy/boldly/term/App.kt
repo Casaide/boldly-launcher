@@ -15,6 +15,7 @@ class App : Application() {
         }
         Engine.init(this)
         Bridge.start()
+        History.init(this)
         Sessions.init(this)
         Sessions.prepareInBackground(this)
         Tail.writeCommands(this)
@@ -27,10 +28,10 @@ class Session(val id: Int, val handle: Int, val place: String, val started: Long
     val done get() = Native.gen(handle) < 0
     /** True once anything has been typed, so the starters can go. */
     var used = false
-    /** Commands sent from the box, newest last, for up and down. */
-    val history = mutableListOf<String>()
+    /** Commands sent from the box, newest last, for up and down: kept per computer, across shells and restarts. */
+    val history get() = History.of(place)
     /** Lines typed into programs that read whole lines (python's >>>), per program. */
-    val lineHistory = mutableMapOf<String, MutableList<String>>()
+    fun lineHistory(program: String) = History.of("$place $program")
     /** The prompt's title when a command was sent; the shell is busy until it changes. */
     var sentAt: String? = null
     val title get() = Native.title(handle)
@@ -70,6 +71,28 @@ class Session(val id: Int, val handle: Int, val place: String, val started: Long
             if (t.isNotEmpty()) return t
         }
         return ""
+    }
+}
+
+/** Typed lines, one file each in the app's own files, newest last. */
+object History {
+    private const val MAX = 1000
+    private lateinit var dir: File
+    private val lists = mutableMapOf<String, MutableList<String>>()
+    private val files = java.util.IdentityHashMap<MutableList<String>, File>()
+
+    fun init(app: Application) { dir = File(app.filesDir, "history").apply { mkdirs() } }
+
+    fun of(name: String) = lists.getOrPut(name) {
+        val f = File(dir, name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "shell" })
+        (if (f.exists()) f.readLines().takeLast(MAX).toMutableList() else mutableListOf()).also { files[it] = f }
+    }
+
+    fun add(list: MutableList<String>, line: String) {
+        if (list.lastOrNull() == line || '\n' in line) return
+        list.add(line)
+        if (list.size > MAX) list.subList(0, list.size - MAX).clear()
+        files[list]?.writeText(list.joinToString("\n", postfix = "\n"))
     }
 }
 
