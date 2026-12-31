@@ -5,7 +5,14 @@ tap: "@settings"
 view: {
 	root: "b"
 	components: [
-		{id: "b", component: "Column", children: ["pc", "bar"]},
+		{id: "b", component: "Column", children: ["top", "bar"]},
+		{id: "top", component: "Row", align: "between", children: ["what", "pc"]},
+		{
+			id: "what"
+			component: "Text"
+			style: "small"
+			text: {path: "/battery/says"}
+		},
 		{
 			id: "pc"
 			component: "Text"

@@ -272,6 +272,32 @@ class Folder(private val context: Context, early: Boolean = false) {
             }
     }
 
+    // A new page, pages/<name>.cue, listed on one side of home. Undo takes it away.
+    @Synchronized
+    fun addPage(name: String, side: String, text: String, note: String) {
+        snapshot(note, listOf("pages/$name.cue"))
+        File(dir, "pages").mkdirs()
+        File(dir, "pages/$name.cue").writeText(text)
+        sides { it[side] = it.getValue(side) + name }
+    }
+
+    // Takes a page off home. Its file stays in pages/, so Undo brings it back as it was.
+    @Synchronized
+    fun removePage(name: String, note: String) {
+        snapshot(note)
+        sides { m -> m.keys.toList().forEach { k -> m[k] = m.getValue(k) - name } }
+    }
+
+    // home.cue "pages", changed and written back with its comments.
+    private fun sides(change: (MutableMap<String, List<String>>) -> Unit) {
+        val setup = read()
+        val m = mutableMapOf("left" to setup.pages("left"), "right" to setup.pages("right"))
+        change(m)
+        val home = load("home")
+        home.put("pages", (home.optJSONObject("pages") ?: JSONObject()).put("left", JSONArray(m["left"])).put("right", JSONArray(m["right"])))
+        write("home", home)
+    }
+
     // Writes one file the way Claude would, keeping its other keys and the
     // person's comments. Boldly's own files are written as .cue; a .json
     // from before is turned into one, which Undo can take back.

@@ -326,7 +326,7 @@ class MadeWidget(
             val n = needs.getString(0)
             addView(View(context).also { push = it }, LayoutParams(0, 0, 1f))
             addView(TextView(context).apply {
-                text = if (n == "music") "Show what's playing" else "Show my calendar"
+                text = when (n) { "music" -> "Show what's playing"; "catchup" -> "Show who wrote"; else -> "Show my calendar" }
                 textSize = 13f
                 setTextColor(render.look.accent)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

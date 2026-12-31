@@ -161,10 +161,24 @@ class Card(context: Context, look: Look, title: String?, text: String, private v
     }
 }
 
-// A faint chevron: swipe up (or tap) for All apps.
+// A faint chevron: swipe up (or tap) for All apps. Beside it, a small dot
+// for each page beside home, on its side, so people know there's one to swipe to.
 class Hint(context: Context) : View(context) {
     var colour = 0
-        set(v) { field = v; paint.color = v; invalidate() }
+        set(v) { field = v; paint.color = v; dot.color = v; invalidate() }
+    var pages = 0 to 0
+        set(v) {
+            if (v == field) return
+            field = v; invalidate()
+            val (l, r) = v
+            contentDescription = "All apps" + when {
+                l > 0 && r > 0 -> ". Pages on both sides"
+                l > 0 -> ". " + (if (l == 1) "A page" else "$l pages") + " to the left: swipe right"
+                r > 0 -> ". " + (if (r == 1) "A page" else "$r pages") + " to the right: swipe left"
+                else -> ""
+            }
+        }
+    private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
         strokeWidth = context.dp(2.2f)
@@ -183,5 +197,10 @@ class Hint(context: Context) : View(context) {
         path.reset()
         path.moveTo(cx - w, cy + h / 2); path.lineTo(cx, cy - h / 2); path.lineTo(cx + w, cy + h / 2)
         canvas.drawPath(path, paint)
+        val r = context.dp(3f)
+        val first = w + context.dp(14f)
+        val step = context.dp(11f)
+        for (k in 0 until pages.first) canvas.drawCircle(cx - first - k * step, cy, r, dot)
+        for (k in 0 until pages.second) canvas.drawCircle(cx + first + k * step, cy, r, dot)
     }
 }
