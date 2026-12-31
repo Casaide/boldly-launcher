@@ -49,3 +49,4 @@
 48 done: 48 type 22.00
 49 done: 49 press Use this time
 50 done: 50 hold 386 200 900
+51 done: 51 press Take it away
