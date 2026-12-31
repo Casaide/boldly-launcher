@@ -47,7 +47,7 @@ object Readings {
     // pictures and lists take the width.
     fun size(kind: String): Pair<Int, Int> = when (kind) {
         "readout" -> 2 to 2
-        "nearby" -> 4 to 3
+        "nearby", "rings" -> 4 to 3
         else -> 4 to 2
     }
 
@@ -62,7 +62,7 @@ object Readings {
             .put("reading", JSONObject().put("call", call).put("with", with).put("view", view).put("every", if (slow(call)) "30m" else "15m"))
         val notes = mapOf(
             "title" to "// A reading on home, made with Add to home. Change how it looks with view.",
-            "reading.view>" to "// or: table, chart, plot, nearby, bars, meters, board, readout, place, fields",
+            "reading.view>" to "// or: table, chart, plot, rings, nearby, bars, meters, board, readout, place, fields",
             "reading.every>" to "// reads again this often, only while home is on screen",
         )
         val f = File(act.folder.dir, "widgets/$name.cue")
@@ -141,12 +141,15 @@ object Readings {
 // A reading's widget: its title and how old the answer is, then the answer
 // in the picked view, small. A tap opens the whole answer in the result card.
 @SuppressLint("ViewConstructor")
-class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONObject) : LinearLayout(act) {
+class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONObject, private val render: WidgetRender) : LinearLayout(act) {
     private val look = act.setup.look
     private val reading = spec.optJSONObject("reading") ?: JSONObject()
     val call: String = reading.optString("call")
     val with: JSONObject = reading.optJSONObject("with") ?: JSONObject()
-    val view: String = reading.optString("view")
+    // A view's name, or a view tree of its own (parts reading the answer at /reading).
+    private val tree: JSONObject? = reading.optJSONObject("view")
+    val view: String = if (tree != null) "" else reading.optString("view")
+    val custom get() = tree != null
     val title: String = spec.optString("title").ifEmpty { act.engine.title(call) }
     private val every = Readings.every(spec)
     private val verb = act.engine.verb(call)
@@ -240,6 +243,7 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
     }
 
     private fun draw(k: Readings.Kept): View {
+        if (tree != null) return render.build(tree, JSONObject().put("reading", k.value ?: JSONObject.NULL))
         val p = Picture.of(call, k.value).asKind(view)
         // A number shows how it has moved since it was put on home.
         if (p.kind == "readout" && k.history.length() >= 3) {
@@ -255,7 +259,7 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
         }
         return ResultView(act, look, Wash.colours(act.setup)).apply {
             // A list's rows take two lines each.
-            compact = true; rows = if (p.kind == "table") (this@ReadingWidget.rows * 27 / 44).coerceAtLeast(1) else this@ReadingWidget.rows; prefer = view
+            compact = true; fill = true; rows = if (p.kind == "table") (this@ReadingWidget.rows * 27 / 44).coerceAtLeast(1) else this@ReadingWidget.rows; prefer = view
             show(call, k.value)
         }
     }
