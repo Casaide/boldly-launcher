@@ -1406,6 +1406,43 @@ class HomeActivity : Activity() {
     @Deprecated("Android 12 and older")
     override fun onBackPressed() = goBack()
 
+    // What's on screen, for the screen tests (launcher/test/screens):
+    //   adb shell dumpsys activity casa.cassidy.boldly/.HomeActivity state
+    // One "key value" per line: the sheet, the pages, every layer over home,
+    // and where each home and dock tile is, since uiautomator can't see them.
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        if (args?.firstOrNull() != "state") return super.dump(prefix, fd, writer, args)
+        val h = stage.height.toFloat()
+        val y = sheet.translationY
+        writer.println("resumed $resumed")
+        writer.println("sheet " + when { y == 0f -> "open"; y >= h -> "closed"; else -> "between" } + " ${y.toInt()} ${h.toInt()} ${if (open) "opening" else "closing"}")
+        writer.println("pages ${pages.position}")
+        writer.println("menu ${menu.showing}")
+        writer.println("arrange ${arrange.sheetOpen} ${arrange.busy}")
+        writer.println("touch ${stage.lastTouch}")
+        (stage.indexOfChild(sheet) + 1 until stage.childCount).map { stage.getChildAt(it) }
+            .filter { it !== meter && it.visibility == View.VISIBLE && it.alpha > 0f && it.width > 0 }
+            .forEach { writer.println("layer ${it.javaClass.simpleName.ifEmpty { it.javaClass.name.substringAfterLast('.') }} ${it.width}x${it.height} clickable=${it.isClickable} \"${firstWords(it).take(40)}\"") }
+        val at = IntArray(2)
+        fun tiles(where: String, grid: HomeGrid) {
+            grid.getLocationOnScreen(at)
+            grid.tiles.forEach { t ->
+                val s = grid.spot(t.key) ?: return@forEach
+                val label = when (t) { is Tile.AppTile -> t.app.label; is Tile.FolderTile -> t.name; is Tile.RoutineTile -> t.title; is Tile.WidgetTile -> "widget"; else -> return@forEach }
+                writer.println("tile $where ${at[0] + s.centerX()} ${at[1] + s.centerY()} ${label.replace('\n', ' ')}")
+            }
+        }
+        tiles("dock", arrange.dock)
+        tiles("home", arrange.home)
+    }
+
+    // The first words in a view, so a layer in the state says what it is.
+    private fun firstWords(v: View): String = when (v) {
+        is android.widget.TextView -> v.text?.toString().orEmpty().replace('\n', ' ')
+        is android.view.ViewGroup -> (0 until v.childCount).asSequence().map { firstWords(v.getChildAt(it)) }.firstOrNull { it.isNotBlank() }.orEmpty()
+        else -> ""
+    }
+
     // Pressing Home while Boldly is showing closes whatever is open.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -1467,9 +1504,20 @@ class HomeActivity : Activity() {
         private var layer = false
         private val holdEmpty = Runnable { if (!dragging && !open) { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); holdHome(downX, downY) } }
 
+        // The last touch, for the screen tests: how it went and who took it.
+        var lastTouch = "none"
+            private set
+        private var moves = 0
+
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             if (tracker == null) tracker = VelocityTracker.obtain()
             tracker!!.addMovement(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> moves = 0
+                MotionEvent.ACTION_MOVE -> moves++
+            }
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL)
+                lastTouch = "${if (e.actionMasked == MotionEvent.ACTION_UP) "up" else "cancel"} moves=$moves dy=${(e.y - downY).toInt()} layer=$layer paging=$paging dragging=$dragging"
             return super.dispatchTouchEvent(e)
         }
 
