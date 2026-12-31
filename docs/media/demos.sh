@@ -331,4 +331,30 @@ stop
 shot 6-videos-end
 fi
 
+if want agentcard; then
+# The Try this? sheet for an agent's answer, light, dark and small.
+put home-start.cue home.cue
+adb shell rm -f $folder/widgets/glance.cue $folder/routines/coin.cue
+adb push "$here/answer.md" /data/local/tmp/answer.md > /dev/null
+for l in light dark; do
+adb shell "sed -i 's/^look: .*/look: \"$l\"/' $folder/theme.cue"
+home 8
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 5
+shot agentcard-$l
+adb shell input keyevent 4
+sleep 2
+done
+adb shell wm size 600x1066
+adb shell wm density 300
+home 8
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 5
+shot agentcard-small
+press 'Try it' 6
+shot agentcard-tried
+adb shell wm size reset
+adb shell wm density 280
+fi
+
 echo done
