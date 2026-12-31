@@ -201,16 +201,15 @@ shot 3-light-capabilities
 back
 back
 playground() {
-  # A fresh Playground each time: its welcome and examples, no old draft.
+  # One of the examples, opened in the Playground as if it were yours.
   adb shell am force-stop $app
   adb shell rm -f /data/data/$app/shared_prefs/boldly-playground.xml
+  adb push "$here/../../../launcher/app/src/main/assets/boldly/examples/battery-low.cue" /data/local/tmp/b.cue > /dev/null
+  adb shell "cat /data/local/tmp/b.cue > $folder/routines/battery-low.cue"
   home 8
-  adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
-  sleep 6
-  # The moving strands can keep uiautomator from reading the screen, so
-  # these fall back to where the example and Try it sit on 1080 x 2400.
-  [ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' || { adb shell input tap 540 892; sleep 4; }
-  [ -n "$(at 'Try it')" ] && press 'Try it' || { adb shell input tap 234 2270; sleep 4; }
+  adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND --es name battery-low -n $app/.HomeActivity > /dev/null
+  sleep 8
+  press 'Try it'
   press 'Allow'
   press 'Just this once'
   sleep 4
