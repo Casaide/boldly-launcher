@@ -1,5 +1,5 @@
-step 41
-done: 41 tap 683 255
+step 42
+done: 42 tap 683 255
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -14,34 +14,21 @@ text 'PUT TOGETHER' at 360,91
 button 'Battery' at 360,126
 text 'Starts when you tap it' at 285,185
 text 'Make it start by itself' at 627,185
-text 'If battery is below 20%' at 369,246
-text 'Tap to change' at 369,265
+text 'Radios around' at 347,246
+text 'Radios near this phone, with their signal' at 347,265
+text 'reads' at 644,254
 button 'Remove' at 680,255
-text 'THEN' at 362,293
-text 'title Time to charge' at 349,352
-text 'acts' at 637,341
-button 'Remove' at 670,342
-button '+ And…' at 362,394
-text 'OTHERWISE' at 362,423
-text 'title The battery is fine' at 349,482
-text 'acts' at 637,471
-button 'Remove' at 670,472
-button '+ And…' at 362,524
-text 'Radios around' at 347,588
-text 'Radios near this phone, with their signal' at 347,607
-text 'reads' at 644,596
-button 'Remove' at 680,597
-text 'gives' at 41,639
-text 'radio' at 88,639
-text 'text? radios · title Radios found' at 351,721
-text 'acts' at 647,710
-button 'Remove' at 680,711
-text 'Add a step' at 373,784
-text 'NEXT' at 360,827
-text 'If…' at 55,871
-text 'Torch on/off' at 164,871
-text "What's playing" at 309,871
-text 'Battery' at 439,871
+text 'gives' at 41,297
+text 'radio' at 88,297
+text 'text? radios · title Radios found' at 351,379
+text 'acts' at 647,368
+button 'Remove' at 680,369
+text 'Add a step' at 373,442
+text 'NEXT' at 360,485
+text 'If…' at 55,529
+text 'Torch on/off' at 164,529
+text "What's playing" at 309,529
+text 'Battery' at 439,529
 text 'Show in' at 43,1501
 button 'Hold menu' at 231,1501
 button 'Home' at 543,1501

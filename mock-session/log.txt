@@ -40,3 +40,4 @@
 39 done: 39 hold 300 687 800
 40 done: 40 press Change it
 41 done: 41 tap 683 255
+42 done: 42 tap 683 255
