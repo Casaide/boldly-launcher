@@ -28,3 +28,4 @@
 27 done: 27 press Undo
 28 done: 28 press Keep it
 29 done: 29 hold 265 703 800
+30 done: 30 home
