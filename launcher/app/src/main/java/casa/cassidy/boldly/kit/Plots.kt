@@ -52,24 +52,37 @@ class Rings(context: Context, private val look: Look, private val strands: IntAr
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = context.dp(11f); color = look.soft; textAlign = Paint.Align.CENTER }
     private val tag = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = context.dp(9.5f); color = Wash.alpha(look.ink, 0.38f); textAlign = Paint.Align.CENTER }
     private val me = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.ink }
+    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = context.dp(9.5f); textAlign = Paint.Align.CENTER; style = Paint.Style.STROKE; strokeWidth = context.dp(3f) }
     private val quiet = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = context.dp(13f); color = look.soft; textAlign = Paint.Align.CENTER }
 
-    fun set(items: List<JSONObject>, props: JSONObject) { lay = layout(items, props); invalidate() }
+    fun set(items: List<JSONObject>, props: JSONObject) { lay = layout(items, props); assign(); invalidate() }
     val caption get() = lay.caption
     val kinds get() = lay.kinds
-    fun colourOf(kind: String) = palette(lay.kinds.indexOf(kind))
+    fun colourOf(kind: String) = colours[kind] ?: look.accent
 
     // As wide as it's given, and as tall, unless the height is capped (a widget).
     override fun onMeasure(w: Int, h: Int) {
         val width = MeasureSpec.getSize(w)
         val cap = if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE else MeasureSpec.getSize(h)
-        setMeasuredDimension(width, min(min(width, context.dp(300f).toInt()), cap))
+        // Inside a part with words under it, leave them room.
+        val room = if (MeasureSpec.getMode(h) == MeasureSpec.AT_MOST) (cap * 0.74f).toInt() else cap
+        setMeasuredDimension(width, min(min(width, context.dp(300f).toInt()), room))
     }
 
-    private fun palette(i: Int): Int {
-        if (i < 0) return look.accent
-        val base = intArrayOf(look.accent, strands.last(), 0xFF1E9F6F.toInt(), 0xFF7B5CE6.toInt(), 0xFFE0A030.toInt(), 0xFF0E9AA7.toInt(), strands.first())
-        return base[i % base.size]
+    // Each kind keeps its colour whatever else is in the list (by its
+    // word, never two the same in one picture); a kind that is a colour's
+    // name ("red", "#1E9F6F") is that colour.
+    private val colours = HashMap<String, Int>()
+    private fun assign() {
+        colours.clear()
+        val base = intArrayOf(look.accent, strands.last(), 0xFF1E9F6F.toInt(), 0xFF7B5CE6.toInt(), 0xFFE0A030.toInt(), 0xFF0E9AA7.toInt(), 0xFFD04F8A.toInt())
+        val used = HashSet<Int>()
+        lay.kinds.forEach { k -> runCatching { android.graphics.Color.parseColor(k) }.getOrNull()?.let { colours[k] = it } }
+        lay.kinds.filter { it !in colours }.forEach { k ->
+            var i = Math.floorMod(k.lowercase().hashCode(), base.size)
+            while (i in used && used.size < base.size) i = (i + 1) % base.size
+            used += i; colours[k] = base[i]
+        }
     }
 
     override fun onDraw(c: Canvas) {
@@ -77,14 +90,16 @@ class Rings(context: Context, private val look: Look, private val strands: IntAr
         val r = min(cx, cy) - context.dp(14f)
         if (r <= 0) return
         val n = lay.rings.size
-        val radius = { k: Int -> if (n > 0) r * (k + 1) / n else r * (k + 1) / 3 }
+        // At least three rings' worth of room, so one ring isn't the whole picture.
+        val radius = { k: Int -> r * (k + 1) / maxOf(n, 3) }
         for (k in 0 until (if (n > 0) n else 3)) c.drawCircle(cx, cy, radius(k), ring)
         // Each named ring's name, at its top.
-        lay.rings.forEachIndexed { k, t -> if (t.isNotEmpty()) c.drawText(t, cx, cy - radius(k) + context.dp(11f), tag) }
+        lay.rings.forEachIndexed { k, t -> if (t.isNotEmpty()) { halo.color = look.card; c.drawText(t, cx, cy - radius(k) - context.dp(3f), halo); c.drawText(t, cx, cy - radius(k) - context.dp(3f), tag) } }
         c.drawCircle(cx, cy, context.dp(4f), me)
         if (lay.dots.isEmpty()) { if (lay.empty.isNotEmpty()) c.drawText(lay.empty, cx, cy + context.dp(22f), quiet); return }
         val shown = lay.dots.take(60)
-        val named = shown.sortedBy { it.at }.take(labels).toSet()
+        // Names for the nearest few; fewer when it's crowded.
+        val named = shown.sortedBy { if (it.ring >= 0) it.ring.toFloat() else it.at }.take(if (shown.size > 12) minOf(labels, 3) else labels).toSet()
         // Spread round in name order; on a ring of its own, each ring's dots share it out.
         val byRing = shown.groupBy { it.ring }
         shown.sortedBy { it.label.lowercase() }.forEachIndexed { i, d ->
