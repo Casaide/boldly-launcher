@@ -77,7 +77,11 @@ class StrandsView(context: Context, private val still: () -> Boolean) : ImageVie
     private var ripAge = 99f
     private val power = context.getSystemService(PowerManager::class.java)
 
-    private fun allowed() = shader != null && mode != "off" && !power.isPowerSaveMode && android.animation.ValueAnimator.areAnimatorsEnabled()
+    // False for a person's own picture: it stays still, no flow, no touch slip.
+    var flows = true
+        set(v) { if (field != v) { field = v; if (v) resume() else { running = false; level = 0f; invalidate() } } }
+
+    private fun allowed() = flows && shader != null && mode != "off" && !power.isPowerSaveMode && android.animation.ValueAnimator.areAnimatorsEnabled()
 
     // Home is (maybe) on screen again: pick the flow back up.
     fun resume() {

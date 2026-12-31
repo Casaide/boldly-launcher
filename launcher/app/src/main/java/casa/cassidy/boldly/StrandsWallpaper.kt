@@ -110,8 +110,9 @@ class StrandsWallpaper : WallpaperService() {
             val setup = runCatching { folder?.read(night) }.getOrNull()
             val drift = setup?.theme?.opt("drift")
             val mode = (drift as? org.json.JSONObject)?.opt("mode") ?: drift
-            flowing = mode != false && mode != "off"
             val want = setup?.background ?: "strands/flight"
+            // A person's own picture stays still; only Boldly's lines flow.
+            flowing = mode != false && mode != "off" && Backgrounds.flows(want)
             val dark = setup?.dark ?: night
             val key = want + if (dark) " dark" else ""
             if (key == name && picture != null) return

@@ -47,6 +47,9 @@ class Moment(private val context: Context, private val stage: FrameLayout) {
 
     fun play(kind: String, setup: Setup, folder: File) {
         if (kind != "burst" && kind != "gentle") return
+        // The morning rise is Boldly's lines; over a person's own picture it
+        // would be lines and movement they didn't choose.
+        if (kind == "gentle" && !Backgrounds.flows(setup.background)) return
         if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return
         showing?.let { stage.removeView(it) }
         val look = setup.look

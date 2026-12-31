@@ -341,6 +341,7 @@ class HomeActivity : Activity() {
         val bmp = Backgrounds.loadOr(this, name, folder.dir, dark, opts)
         wall = bmp
         main.post {
+            background.flows = Backgrounds.flows(name)
             // The new picture fades in over the old one, never through blank.
             val old = background.drawable
             val now = android.graphics.drawable.BitmapDrawable(resources, bmp)
@@ -366,7 +367,7 @@ class HomeActivity : Activity() {
 
     // Hold an app: its shortcuts, lines menu.json adds for it, then small
     // buttons to place it, see its info and remove it.
-    fun holdApp(app: App, r: Rect, from: Source) {
+    fun holdApp(app: App, r: Rect, from: Source, more: List<MenuItem> = emptyList()) {
         if (app.made) return holdMade(app, r, from)
         val agentList = agents.here()
         val isAgent = agentList.any { it.app == app.pkg }
@@ -399,6 +400,8 @@ class HomeActivity : Activity() {
                     o.has("app") -> store.resolve(o.optString("app"))?.let { a -> add(Part.Row(MenuItem(o.optString("label").ifEmpty { a.label }, icons[a]?.let { menu.small(it) }) { launch(a, r) })) }
                 }
             }
+            // Moving its row on a page beside home.
+            more.forEach { add(Part.Row(it)) }
             if (size > 1) add(Part.Line)
             add(Part.Buttons(buildList {
                 if (from is Source.All && !arrange.has(app, false)) add(MenuItem("To home", context().getDrawable(R.drawable.g_home)) { arrange.toggle(app, false) })
@@ -1542,10 +1545,15 @@ class HomeActivity : Activity() {
         private fun begin(e: MotionEvent) {
             dragging = true
             menu.dismiss()
-            originY = e.y
-            start = sheet.translationY
+            // From where the finger went down, not where the drag was noticed:
+            // a quick flick can arrive as a few big moves, and none of that
+            // travel may be lost.
+            originY = downY
             sheet.animate().cancel()
+            start = sheet.translationY
             sheetMoving = false
+            // The move that started it counts too.
+            sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -1571,6 +1579,8 @@ class HomeActivity : Activity() {
                         paging = false
                     }
                     if (dragging) {
+                        // Where the finger let go, even if no move came after the last.
+                        if (e.actionMasked == MotionEvent.ACTION_UP) sheet.translationY = (start + e.y - originY).coerceIn(0f, height.toFloat())
                         tracker!!.computeCurrentVelocity(1000)
                         val v = tracker!!.yVelocity
                         val toOpen = when {
