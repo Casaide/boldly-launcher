@@ -20,3 +20,4 @@
 19 done: 19 hold 300 524 800
 20 done: 20 press Change its settings
 21 done: 21 tap 360 1349
+22 done: 22 type Radios found
