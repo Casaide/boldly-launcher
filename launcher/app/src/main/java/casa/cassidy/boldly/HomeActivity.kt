@@ -97,7 +97,9 @@ class HomeActivity : Activity() {
 
         BootLog.mark("folder start")
         folder = Folder(this).apply {
-            Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
+            val had = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists()
+            BootLog.mark(" folder: exists")
+            Packs(this@HomeActivity).settle(hadBoldly = had)
             BootLog.mark(" folder: packs settled")
             seed()
         }
@@ -105,9 +107,12 @@ class HomeActivity : Activity() {
         setup = folder.read(night())
         BootLog.mark("setup read")
         store = AppStore(this)
+        BootLog.mark(" appstore")
         icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
+        BootLog.mark(" icons begin")
         menu = HoldMenu(this, setup.look)
         store.start()
+        BootLog.mark(" store start")
         store.yours = ::yoursInAll
         store.listen { io.execute { engine.refreshOffers(); main.post { offerNews() } } }
         store.refreshMade()

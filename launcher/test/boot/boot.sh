@@ -25,7 +25,7 @@ unlock_and_watch() {
     sleep 0.4
   done
   adb logcat -d -v monotonic > "$out/$tag-logcat.txt"
-  grep -E "BoldlyBoot|Displayed|FallbackHome|WallpaperManagerService|ActivityTaskManager: START.*HOME|Fully drawn|wallpaper|ACTION_USER_UNLOCKED|USER_UNLOCKED" "$out/$tag-logcat.txt" | grep -v "^--------- " > "$out/$tag-key.txt"
+  grep -E "BoldlyBoot|Displayed|FallbackHome|FuseDaemon|fuse|MediaProvider|providers.media|WallpaperManagerService|ActivityTaskManager: START.*HOME|Fully drawn|wallpaper|ACTION_USER_UNLOCKED|USER_UNLOCKED" "$out/$tag-logcat.txt" | grep -v "^--------- " > "$out/$tag-key.txt"
   echo "== $tag" ; grep -E "BoldlyBoot|Displayed" "$out/$tag-key.txt" | head -40
 }
 

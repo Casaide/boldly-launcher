@@ -110,7 +110,8 @@ fun JSONArray.list(): List<Any> = (0 until length()).map { get(it) }
 // A file that can't be read keeps its last good copy, and status.json says
 // why. Saving any file reloads home within a moment.
 class Folder(private val context: Context) {
-    val dir: File = File(context.getExternalFilesDir(null) ?: context.filesDir, "boldly")
+    init { BootLog.mark(" folder: ctor") }
+    val dir: File = File(context.getExternalFilesDir(null) ?: context.filesDir, "boldly").also { BootLog.mark(" folder: external dir") }
 
     companion object {
         // Files a person may change: Boldly's own, widgets, routines, apps.
