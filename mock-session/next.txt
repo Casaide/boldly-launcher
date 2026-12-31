@@ -1,1 +1,1 @@
-34 press Just this once
+35 wait 20
