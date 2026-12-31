@@ -263,6 +263,9 @@ class CatchupPanel(private val act: HomeActivity) {
 
     private fun restricted() {
         val wentInfo = prefs.getBoolean("appInfo", false)
+        // Shown once per try: Home or another app later doesn't bring it back.
+        // Open App info and Turn on notification access each start a new try.
+        prefs.edit().remove("asked").apply()
         val body = column(px(22f), px(20f))
         body.addView(text("Android held it back", 22f, look.ink, true))
         body.addView(text("Boldly didn't come from an app store, so Android blocks notification access until you allow it once. It takes three taps:", 15f, look.soft).apply {
@@ -382,6 +385,8 @@ class CatchupPanel(private val act: HomeActivity) {
     }
 
     fun close(now: Boolean = false) {
+        // Leaving home: a question sheet (access, Android held it back) goes too.
+        if (now) closeSheet(now = true)
         tts?.stop()
         val r = root ?: return
         root = null
@@ -1150,10 +1155,11 @@ class CatchupPanel(private val act: HomeActivity) {
         act.backCallback(true)
     }
 
-    private fun closeSheet() {
+    private fun closeSheet(now: Boolean = false) {
         val v = sheet ?: return
         sheet = null
         act.currentFocus?.let { act.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
+        if (now) { v.animate().cancel(); act.stage.removeView(v); return }
         v.animate().alpha(0f).setDuration(150).withEndAction { act.stage.removeView(v) }.start()
     }
 
