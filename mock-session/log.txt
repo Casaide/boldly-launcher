@@ -2,3 +2,4 @@
 1 done: 1 wait 1
 2 done: 2 fresh
 3 done: 3 tap 360 1446
+4 done: 4 tap 266 575
