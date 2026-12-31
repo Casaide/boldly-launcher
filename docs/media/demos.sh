@@ -331,4 +331,17 @@ stop
 shot 6-videos-end
 fi
 
+if want work; then
+# The Try this? sheet for a work setup, then home with its one-row widget.
+put home-start.cue home.cue
+adb push "$here/answer-work.md" /data/local/tmp/answer.md > /dev/null
+adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+home 8
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 6
+shot work-review
+press 'Try it' 8
+shot work-home
+fi
+
 echo done
