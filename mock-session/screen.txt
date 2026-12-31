@@ -1,5 +1,5 @@
-step 20
-done: 20 press Change its settings
+step 21
+done: 21 tap 360 1349
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -92,8 +92,8 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'Tell me' at 360,1304
-button 'title' at 360,1349
-button 'open?' at 360,1410
-button 'Done' at 360,1486
-button 'Cancel' at 360,1531
+text 'Tell me' at 360,984
+button 'title' at 360,1029
+button 'open?' at 360,1090
+button 'Done' at 360,1166
+button 'Cancel' at 360,1211
