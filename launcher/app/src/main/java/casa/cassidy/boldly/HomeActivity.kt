@@ -339,6 +339,7 @@ class HomeActivity : Activity() {
         val bmp = Backgrounds.loadOr(this, name, folder.dir, dark, opts)
         wall = bmp
         main.post {
+            background.flows = Backgrounds.flows(name)
             // The new picture fades in over the old one, never through blank.
             val old = background.drawable
             val now = android.graphics.drawable.BitmapDrawable(resources, bmp)
