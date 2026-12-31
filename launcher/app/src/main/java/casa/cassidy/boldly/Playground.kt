@@ -56,12 +56,15 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     // Undo: what the routine was before each change, newest last.
     private val history = ArrayList<Pair<String, String?>>()
     private var lastAdded: JSONObject? = null
+    // Where the next one goes, and whether to bring it into view on the next refresh.
+    private var hereView: View? = null
+    private var follow = false
     private lateinit var undoButton: TextView
     private fun remember() { history += steps.toString() to start?.toString(); if (history.size > 40) history.removeAt(0) }
     private fun undo() {
         val (was, st) = history.removeLastOrNull() ?: return
         steps = JSONArray(was); start = st?.let(::JSONObject)
-        into = steps; at = steps.length(); lastAdded = null
+        into = steps; at = steps.length(); lastAdded = null; follow = true
         live.clear(); pretend.clear(); lastReal.clear()
         root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         changed()
@@ -199,7 +202,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     private fun refresh() {
-        strands.clear(); stateViews.clear(); ifViews.clear()
+        strands.clear(); stateViews.clear(); ifViews.clear(); hereView = null
         canvas.removeAllViews()
         codeButton.background = GradientDrawable().apply { cornerRadius = dp(19f); if (codeOn) setColor(look.ink) else { setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) } }
         codeButton.setTextColor(if (codeOn) look.paper else look.ink)
@@ -215,6 +218,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             canvas.addView(column(steps, root = true))
         }
         fillTray()
+        if (follow) { follow = false; hereView?.let(::bringIntoView) }
     }
 
     // ---- Blocks ------------------------------------------------------------
@@ -243,9 +247,20 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             val read = items.getOrNull(i - 1)?.takeIf { asks(it, s) }
             col.addView(if (s.has("if")) ifBlock(s, list, i, read) else stepBlock(s, list, i, narrow = !root), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || i > 0) 18f else 8f) })
         }
-        if (into === list && at == list.length()) col.addView(gap(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || list.length() > 0) 18f else 8f) })
+        if (into === list && at == list.length()) col.addView(gap().also { hereView = it }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || list.length() > 0) 18f else 8f) })
         else if (list.length() == 0 || root) col.addView(gap(false, list), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) })
         return col
+    }
+
+    // Scrolls the canvas just enough to show where the next one goes.
+    private fun bringIntoView(v: View) = scroller.post {
+        val r = android.graphics.Rect(); v.getDrawingRect(r)
+        runCatching { canvas.offsetDescendantRectToMyCoords(v, r) }.onFailure { return@post }
+        val top = scroller.scrollY; val h = scroller.height
+        when {
+            r.bottom + px(16f) > top + h -> scroller.smoothScrollTo(0, r.bottom + px(16f) - h)
+            r.top < top -> scroller.smoothScrollTo(0, maxOf(0, r.top - px(80f)))
+        }
     }
 
     // Whether step b is an if on read a's answer, straight after it.
@@ -558,7 +573,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             remember()
             insert(st, keep = true)
             insert(JSONObject().put("if", check.cond).put("title", check.label).put("then", JSONArray()).put("else", JSONArray()), into = true, keep = true)
-            lastAdded = st
+            lastAdded = st; follow = true
             refresh()
             return
         }
@@ -578,7 +593,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     // Puts a step where the next one goes; an if takes the next ones into its Then.
     private fun insert(st: JSONObject, into: Boolean = false, keep: Boolean = false) {
         if (!keep) remember()
-        lastAdded = st
+        lastAdded = st; follow = true; mode = ""; family = ""
         val items = this.into.objects().toMutableList()
         items.add(at.coerceIn(0, items.size), st)
         while (this.into.length() > 0) this.into.remove(0)
