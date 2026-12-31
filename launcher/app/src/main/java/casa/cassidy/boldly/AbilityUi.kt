@@ -98,18 +98,8 @@ class AbilityUi(private val act: HomeActivity) {
             setPadding(c.dp(16f).toInt(), c.dp(10f).toInt(), c.dp(16f).toInt(), c.dp(10f).toInt())
         }
         sheet.addView(search, LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(8f).toInt()) })
-<<<<<<< HEAD
-        sheet.addView(TextView(c).apply {
-            text = "Play with them in the Playground"; textSize = 14f; setTextColor(look.accent)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(c.dp(16f).toInt(), c.dp(10f).toInt(), c.dp(16f).toInt(), c.dp(10f).toInt())
-            background = GradientDrawable().apply { cornerRadius = c.dp(20f); setStroke(c.dp(1.5f).toInt(), Wash.alpha(look.accent, 0.4f)) }
-            setOnClickListener { act.arrange.closeFolder(); play() }
-        }, LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(8f).toInt()) })
-=======
         sheet.addView(PlayCard(c, look).apply { setOnClickListener { act.arrange.closeFolder(); play() } },
             LinearLayout.LayoutParams(-1, -2).apply { val m = c.dp(18f).toInt(); setMargins(m, 0, m, c.dp(10f).toInt()) })
->>>>>>> feat/playground-front
         val chips = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(18f).toInt(), 0, c.dp(18f).toInt(), c.dp(6f).toInt()) }
         sheet.addView(android.widget.HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
