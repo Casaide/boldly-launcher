@@ -3,3 +3,4 @@
 2 done: 2 swipe 360 1300 360 500 300
 3 done: 3 swipe 360 1446 360 600 300
 4 done: 4 tap 360 1446
+5 done: 5 tap 265 572
