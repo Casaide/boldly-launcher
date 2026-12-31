@@ -82,6 +82,8 @@ class PlayerActivity : Activity() {
     private var length = 0L
     private var dragging = false
     private var startAt = 0L
+    // Where it really is: the place it started from until a frame shows there.
+    private val place = Place()
     private var autoplay = true
 
     override fun onCreate(b: Bundle?) {
@@ -154,7 +156,8 @@ class PlayerActivity : Activity() {
         view.setOnPreparedListener { mp ->
             ready = true
             if (mp.duration > 0) length = mp.duration.toLong()
-            if (startAt > 0) view.seekTo(startAt.toInt())
+            place.begin(startAt)
+            if (startAt > 0) { mp.setOnSeekCompleteListener { place.jumped() }; view.seekTo(startAt.toInt()) }
             if (first) {
                 report("start")
                 if (startAt > 0) {
@@ -169,7 +172,7 @@ class PlayerActivity : Activity() {
         view.setOnCompletionListener { finished() }
         view.setOnInfoListener { _, what, _ ->
             when (what) {
-                android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> { begun = true; waiting(false) }
+                android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> { begun = true; place.drawn(); waiting(false) }
                 android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START -> if (begun) waiting(true, "Loading…")
                 android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END -> if (begun) waiting(false)
             }
@@ -300,7 +303,7 @@ class PlayerActivity : Activity() {
 
     private fun jump(ms: Int) {
         if (!ready) return
-        val to = (view.currentPosition + ms).coerceIn(0, length.toInt())
+        val to = (place.at(view.currentPosition.toLong()).toInt() + ms).coerceIn(0, length.toInt())
         view.seekTo(to)
         flash(if (ms > 0) "+${ms / 1000}" else "−${-ms / 1000}", if (ms > 0) Gravity.END else Gravity.START)
         sync()
@@ -344,7 +347,8 @@ class PlayerActivity : Activity() {
 
     // ---- Telling Jellyfin where you are ------------------------------------------------
 
-    private fun report(event: String, at: Long = if (ready) view.currentPosition.toLong() else startAt) {
+    // Never a place it hasn't reached (see Place).
+    private fun report(event: String, at: Long = if (ready) place.at(view.currentPosition.toLong()) else startAt) {
         val o = item ?: return
         val s = session; val paused = !view.isPlaying; val d = direct
         reports.execute { runCatching { jf.report(event, o, s, at, paused, d) } }
@@ -373,7 +377,7 @@ class PlayerActivity : Activity() {
     private val ticker = Runnable { tick() }
     private fun tick() {
         main.removeCallbacks(ticker)
-        if (ready && !dragging) { line.at = if (length > 0) view.currentPosition.toFloat() / length else 0f; times(view.currentPosition.toLong()) }
+        if (ready && !dragging) { val now = place.at(view.currentPosition.toLong()); line.at = if (length > 0) now.toFloat() / length else 0f; times(now) }
         if (view.isPlaying) main.postDelayed(ticker, 250)
     }
 
@@ -493,7 +497,7 @@ class PlayerActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             val h = dp(16f).toInt(); setPadding(h, dp(10f).toInt(), h, dp(10f).toInt())
             background = GradientDrawable().apply { cornerRadius = dp(22f); setColor(0x33FFFFFF); setStroke(dp(1f).toInt(), 0x33FFFFFF) }
-            setOnClickListener { startAt = 0; view.seekTo(0); keep(); hideNote.run(); tick() }
+            setOnClickListener { startAt = 0; place.begin(0); place.drawn(); view.seekTo(0); keep(); hideNote.run(); tick() }
         }
         root.addView(note, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = dp(110f).toInt() })
 
@@ -624,7 +628,7 @@ class PlayerActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        if (ready) startAt = view.currentPosition.toLong()
+        if (ready) startAt = place.at(view.currentPosition.toLong())
         autoplay = false
         cancelCount()
         pause(); show(stay = true)
