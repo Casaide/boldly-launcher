@@ -11,3 +11,4 @@
 10 done: 10 wait 2
 11 done: 11 tap 360 827
 12 done: 12 tap 534 1308
+13 done: 13 tap 360 1349
