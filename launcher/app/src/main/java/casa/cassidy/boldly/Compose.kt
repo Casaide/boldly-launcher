@@ -68,6 +68,7 @@ class Composer(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun px(v: Float) = act.dp(v).toInt()
 
     fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
+        act.abilities.card.close(now = true)
         steps = JSONArray(from.toString())
         title = named
         editing = file

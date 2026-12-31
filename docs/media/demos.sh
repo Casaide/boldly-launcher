@@ -331,44 +331,18 @@ stop
 shot 6-videos-end
 fi
 
-# 9. The Playground (check only, not for the README), light then dark.
+# 9. The Playground's first screen, light then dark.
 if want 9; then
 for look in light dark; do
 adb shell "sed -i 's/^look: .*/look: \"$look\"/' $folder/theme.cue"
 home 12
 adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
 sleep 8
-press "Allow" 6
-shot 9-$look-01-example
-press "Light" 3
-shot 9-$look-02-light
-press "Is the torch on?" 6
-press "Allow" 6
-shot 9-$look-03-asked
-press "Torch off" 6
-shot 9-$look-04-then
-xy=$(adb shell cat /sdcard/ui.xml >/dev/null; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | python3 -c '
-import re,sys
-f=[b for t,b in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()) if t=="OTHERWISE"]
-if f:
-    a,b,c,d=map(int,re.findall(r"\d+",f[-1])); print((a+c)//2,(b+d)//2)')
-[ -n "$xy" ] && adb shell input tap $xy
-sleep 4
-shot 9-$look-05-otherwise
-press "Torch on" 6
-shot 9-$look-06-both
-press "Undo" 5
-shot 9-$look-07-undo
-press "A–Z" 4
-shot 9-$look-08-az
+shot 9-$look-1-welcome
+press "Start from scratch" 5
+shot 9-$look-2-started
 adb shell input keyevent 4
 sleep 3
-home 4
-adb shell input swipe 360 700 360 700 900
-sleep 3
-shot 9-$look-09-menu
-adb shell input keyevent 4
-sleep 2
 done
 fi
 

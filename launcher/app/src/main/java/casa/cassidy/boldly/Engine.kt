@@ -99,7 +99,7 @@ class Engine private constructor(private val context: Context) {
         routines().forEach { (name, r) ->
             out.put(JSONObject().put("name", name).put("title", r.optString("title", name)).put("kind", "routine")
                 .put("tier", if (acts(r, HashSet())) "act" else "read").put("glyph", glyphOf(r)).put("source", "routines")
-                .put("summary", says(r)).put("params", r.optJSONObject("params") ?: JSONObject())
+                .put("summary", line(name, r)).put("params", r.optJSONObject("params") ?: JSONObject())
                 .put("group", "yours").put("groupTitle", "Yours").put("colour", groups[0].colour))
         }
         return out
@@ -121,6 +121,19 @@ class Engine private constructor(private val context: Context) {
     fun says(r: JSONObject): String = (r.optJSONArray("steps") ?: JSONArray()).list().filterIsInstance<JSONObject>().mapNotNull { s ->
         s.optString("title").ifEmpty { null } ?: s.optString("call").ifEmpty { s.optString("run") }.ifEmpty { null }?.let(::title)
     }.joinToString(", then ")
+
+    // A routine that is one reading on its own (what Put on home made of a
+    // reading): the verb and what it's given, so it can be shown as an
+    // answer, or a widget, rather than run and "Done".
+    fun lone(name: String): Pair<String, JSONObject>? {
+        val r = routine(name) ?: return null
+        if (r.has("start")) return null
+        val steps = r.optJSONArray("steps") ?: return null
+        val s = steps.optJSONObject(0)?.takeIf { steps.length() == 1 } ?: return null
+        val v = verb(s.optString("call")) ?: return null
+        if (!v.reads || s.keys().asSequence().any { it !in setOf("call", "with", "title", "as") }) return null
+        return v.name to (s.optJSONObject("with") ?: JSONObject())
+    }
 
     fun glyphOf(r: JSONObject) = calls(r, HashSet()).firstNotNullOfOrNull { verb(it)?.glyph } ?: "routine"
 
@@ -200,7 +213,7 @@ class Engine private constructor(private val context: Context) {
 
     // Causes with nobody there to ask (the clock, catch-up reading in the
     // background): only what's already allowed runs.
-    private val QUIET = setOf("every", "catch-up")
+    private val QUIET = setOf("every", "catch-up", "reading")
     fun allowedNow(name: String) = verb(name)?.let { allowed(it) || it.name in permitted } ?: false
 
     // Reads run for real, acts are held back and listed. Nothing is asked
@@ -218,8 +231,12 @@ class Engine private constructor(private val context: Context) {
     // goes: "did" with a read's real answer, "held" for an act not done,
     // "yes"/"no" for which way an if went.
     // args: what it is given, such as a pretend event's reading.
-    fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
-        val runner = Runner(true).also { it.seen = seen }
+    // Says a step's answer in words, for "${x_says}" in what comes after.
+    @Volatile var sayer: ((String, Any?) -> String?)? = null
+
+    // quiet: nothing asks; a read not allowed yet is skipped and seen as "needs".
+    fun trySteps(steps: JSONArray, args: JSONObject = JSONObject(), quiet: Boolean = false, seen: ((JSONObject, String, Any?) -> Unit)? = null): Result {
+        val runner = Runner(true).also { it.seen = seen; it.quiet = quiet }
         return try { Result(true, runner.routine(JSONObject().put("steps", steps), args), held = runner.held) }
         catch (e: Exception) { Result(false, error = e.message, held = runner.held) }
     }
@@ -289,7 +306,9 @@ class Engine private constructor(private val context: Context) {
         val held = JSONArray()
         var budget = 2000
         var seen: ((JSONObject, String, Any?) -> Unit)? = null
+        var quiet = false
         private var wasHeld = false
+        private var wasNeeds = false
 
         fun call(v: Verb, with: JSONObject): Any? {
             if (--budget < 0) throw Problem("This routine ran too many steps")
@@ -299,6 +318,8 @@ class Engine private constructor(private val context: Context) {
                 held.put(JSONObject().put("verb", v.name).put("title", v.would(with)).put("params", with))
                 return null
             }
+            wasNeeds = false
+            if (trying && !allowed(v) && quiet) { wasNeeds = true; return null }
             if (trying && !allowed(v) && !ask(v.name, listOf(v), with, "try")) throw Problem("Not allowed")
             return v.run(with).also { if (!v.reads) did += v.would(with) }
         }
@@ -326,8 +347,8 @@ class Engine private constructor(private val context: Context) {
                 s.has("call") -> {
                     val v = verb(s.getString("call")) ?: throw Problem("Boldly has no verb ${s.getString("call")}")
                     val out = call(v, with)
-                    seen?.invoke(s, if (wasHeld) "held" else "did", if (wasHeld) v.would(with) else out)
-                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out }
+                    seen?.invoke(s, if (wasHeld) "held" else if (wasNeeds) "needs" else "did", if (wasHeld) v.would(with) else out)
+                    s.optString("as").takeIf { it.isNotEmpty() }?.let { scope[it] = out; if (out != null && v.reads) scope[it + "_says"] = runCatching { sayer?.invoke(v.name, out) ?: v.says(out) }.getOrNull() }
                 }
                 s.has("run") -> {
                     val r = routine(s.getString("run")) ?: throw Problem("Boldly has no routine ${s.getString("run")}")
@@ -421,6 +442,7 @@ class Engine private constructor(private val context: Context) {
         var cur: Any? = scope[parts[0]]
         for (k in parts.drop(1)) cur = when {
             k == "*" -> (cur as? JSONArray)
+            k == "count" && cur is JSONArray -> cur.length()
             cur is JSONObject -> cur.opt(k)
             cur is JSONArray -> k.toIntOrNull()?.let { cur.opt(it) } ?: JSONArray(cur.list().mapNotNull { (it as? JSONObject)?.opt(k) })
             else -> null
@@ -489,6 +511,18 @@ class Engine private constructor(private val context: Context) {
     }
 
     fun remove(name: String) = File(routinesDir, "$name.cue").delete()
+
+    // Other routines of yours that run this one.
+    fun usedBy(name: String) = routines().filter { (n, r) -> n != name && Regex("\"run\":\"${Regex.escape(name)}\"").containsMatchIn(r.toString()) }.map { (n, r) -> r.optString("title", n) }
+
+    // A routine's line under its title: what it does, never just its title again.
+    fun line(name: String, r: JSONObject): String {
+        val title = r.optString("title", name)
+        val says = says(r)
+        if (says.isNotEmpty() && !says.equals(title, true)) return says
+        val first = (r.optJSONArray("steps") ?: JSONArray()).list().filterIsInstance<JSONObject>().firstNotNullOfOrNull { verb(it.optString("call")) }
+        return first?.summary?.takeIf { !it.equals(title, true) } ?: ""
+    }
 
     fun answer(id: Int, a: String) {
         synchronized(waiting) { waiting[id] }?.let { (latch, box) -> if (box[0] == null) { box[0] = a; latch.countDown() } }

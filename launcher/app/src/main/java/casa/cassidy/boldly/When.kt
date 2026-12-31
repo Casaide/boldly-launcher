@@ -31,7 +31,7 @@ object When {
             val n = s.every.dropLast(1)
             if (n == "1") "every " + unit.removeSuffix("s") else "every $n $unit"
         }
-        "at" -> "at ${s.at}" + daysWords(s.days).let { if (it.isEmpty()) "" else " $it" }
+        "at" -> (if (s.days.isEmpty()) "every day at " else "at ") + s.at + daysWords(s.days).let { if (it.isEmpty()) "" else " $it" }
         else -> "when " + (title(s.event)?.replaceFirstChar { it.lowercase() } ?: s.event)
     }
 

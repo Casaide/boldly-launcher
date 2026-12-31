@@ -14,6 +14,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import casa.cassidy.boldly.kit.Picture
+import casa.cassidy.boldly.kit.ResultView
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,6 +40,9 @@ class WidgetRender(
 
     // Shown for a {path} that has no value yet.
     var missing = ""
+
+    // The strands' colours, for drawn parts (Rings, Picture).
+    var strands: IntArray = intArrayOf(look.accent, look.accent)
 
     // What a part is made with: its place in the tree and the data it reads.
     inner class Made(private val byId: Map<String, JSONObject>, private val data: () -> JSONObject, val item: Any?, val depth: Int) {
@@ -121,10 +126,31 @@ class WidgetRender(
             "Bar" -> Bar(context, look).also { b -> m.on { b.level = (m.value(p.opt("value")) as? Number)?.toFloat() ?: 0f; b.invalidate() } }
             "App" -> app(m.value(p.opt("app"))?.toString(), m.value(p.opt("label")), p.optJSONObject("action"), m)
             "Button" -> button(p, m)
+            "Rings" -> drawn(m) { ResultView(context, look, strands).apply { compact = true }.rings(list(m.value(p.opt("items"))), p) }
+            "Picture" -> drawn(m) {
+                ResultView(context, look, strands).apply {
+                    compact = true; rows = p.optInt("rows", 6); prefer = p.optString("as")
+                    hint = Picture.Hint(p.optString("items"), p.optString("field"), p.optString("kind"), p.optString("unit"), p.optString("noun"), p.optString("time"), p.optJSONObject("rings"))
+                    show(p.optString("verb"), m.value(p.opt("value")))
+                }
+            }
             else -> null
         } ?: return null
         if (bind != null && (p.has("show") || p.has("hide"))) m.on { v.visibility = if (shown()) View.VISIBLE else View.GONE }
         return v
+    }
+
+    // A drawn part, drawn again when its data changes (in place for full-screen views).
+    private fun drawn(m: Made, make: () -> View): View {
+        val holder = android.widget.FrameLayout(context)
+        m.on { holder.removeAllViews(); holder.addView(make()) }
+        return holder
+    }
+
+    private fun list(v: Any?): List<JSONObject> = when (v) {
+        is JSONArray -> (0 until v.length()).mapNotNull { v.opt(it) as? JSONObject }
+        is JSONObject -> v.keys().asSequence().firstNotNullOfOrNull { k -> v.opt(k) as? JSONArray }?.let(::list) ?: emptyList()
+        else -> emptyList()
     }
 
     private fun box(p: JSONObject, m: Made): View {

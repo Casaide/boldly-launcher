@@ -118,7 +118,8 @@ class Folder(private val context: Context) {
             Regex("^widgets/[\\w-]+\\.(cue|json)$").matches(id) ||
             PAGE_FILE.matches(id) ||
             Regex("^routines/[a-z0-9][\\w-]{0,40}\\.cue$").matches(id) ||
-            Regex("^apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.(json|cue)$").matches(id)
+            Regex("^apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.(json|cue)$").matches(id) ||
+            Regex("^plugins/[a-z][a-z0-9-]{0,30}/(?:plugin\\.cue|[\\w-]{1,40}\\.js)$").matches(id)
     }
 
     // Every file in the folder, for Terminal's `boldly files`.
@@ -299,6 +300,8 @@ class Folder(private val context: Context) {
                 }.getOrElse { e -> "$name doesn't read as a routine (${e.message})." }
                 // App files are CUE now (JSON is CUE too); routines inside may declare types.
                 name.startsWith("apps/") -> runCatching { Cue.loose(text); kept[name] = text; null }.getOrElse { e -> "$name doesn't read (${e.message})." }
+                // A plugin's files: plugin.cue must read; its script is kept as it is (Boldly checks the plugin when it lists it).
+                writable(name) && name.startsWith("plugins/") -> runCatching { if (name.endsWith(".cue")) Cue.loose(text); kept[name] = text; null }.getOrElse { e -> "$name doesn't read (${e.message})." }
                 !(stem(name) in STEMS || WIDGET_FILE.matches(name) || Regex("^widgets/[\\w-]+$").matches(name) || PAGE_FILE.matches(name) || Regex("^pages/[\\w-]+$").matches(name)) -> "$name isn't a file Boldly uses."
                 else -> runCatching { Cue.parse(text) }.fold({ o -> ok[name] = o; incoming[name] = text; null }, { e -> "$name doesn't read (${e.message})." })
             }
@@ -347,6 +350,21 @@ class Folder(private val context: Context) {
 
     // How long ago the last undoable change was, in ms.
     val undoAge get() = undoDir.listFiles()?.maxOfOrNull { it.name.toLongOrNull() ?: 0L }?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
+
+    // Deletes one of yours (routines/<name>.cue) and takes it off home, the
+    // dock and All apps. One Undo puts all of it back.
+    @Synchronized
+    fun deleteRoutine(name: String, note: String) {
+        snapshot(note, listOf("routines/$name.cue"))
+        fun mine(v: Any?) = v is JSONObject && v.optString("routine") == name
+        val home = load("home")
+        listOf("items", "apps").forEach { k -> home.optJSONArray(k)?.let { a -> home.put(k, org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filterNot(::mine))) } }
+        home.optJSONArray("allApps")?.let { a -> home.put("allApps", org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filter { it != name })) }
+        write("home", home)
+        val dock = load("dock")
+        dock.optJSONArray("apps")?.let { a -> dock.put("apps", org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filterNot(::mine))); write("dock", dock) }
+        File(dir, "routines/$name.cue").delete()
+    }
 
     // Puts a whole menu.cue in place, as written (comments too); Undo brings back the old one.
     @Synchronized

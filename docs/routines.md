@@ -48,7 +48,14 @@ You don't have to type them. **Put together** builds a routine step by step from
 
 ## Playground
 
-The **Playground** (at the top of **What Boldly can do**) puts the same routines together from live blocks joined by moving strands. Reads run for real as you build and show their answers, acts say what they would do, and an if lights up the way it would go now. Drag **Pretend** on a read's number to see what the rest would do without waiting for it. The keys under the blocks offer what fits first, then each group with how many read (eye) and act (bolt), then A–Z; hold a group to open its ring. **Code** shows the routine as text, and **Keep it** saves it to `routines/<name>.cue` like Put together does.
+The **Playground** puts routines together from live blocks joined by moving strands. Open it from the hold menu (right under What Boldly can do), from All apps, or from the card at the top of What Boldly can do. An empty Playground offers examples to start from and your own routines to change.
+
+- Pick a question such as **Is the torch on?** and it comes with its If: one block, with Then and Otherwise ready to fill. The keys underneath offer what fits there first (Torch off under "the torch is on").
+- Checks (eye) show their answer as you build; things it does (bolt) only say what they would do. Nothing asks for permission until you tap **Try it**.
+- Tap a block to change it, add the next one after it, or take it away. **Undo** takes back the last change, and the block you just added has a ×.
+- **What if…** under a reading's number shows what the rest would do at another value.
+- **Tell me** can say what an earlier step found, in words.
+- **Code** shows the routine as text, and **Keep it** saves it to `routines/<name>.cue`. What it may do without asking is settled there, where it's listed.
 
 ## Recipes
 

@@ -232,7 +232,7 @@ class Picker(
     lateinit var root: FrameLayout
     private lateinit var scroll: ScrollView
 
-    fun build(onHome: Set<String>, close: () -> Unit): FrameLayout {
+    fun build(onHome: Set<String>, title: String = "Add a widget", close: () -> Unit): FrameLayout {
         val c = act
         val sheet = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
@@ -242,7 +242,7 @@ class Picker(
             isClickable = true
         }
         sheet.addView(TextView(c).apply {
-            text = "Add a widget"
+            text = title
             textSize = 22f
             setTextColor(look.ink)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -283,10 +283,13 @@ class Picker(
                 addView(TextView(c).apply { text = app.label; textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(c.dp(10f).toInt(), 0, 0, 0) })
             })
             val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(10f).toInt(), 0, c.dp(10f).toInt(), 0); gravity = Gravity.BOTTOM }
-            infos.forEach { info ->
+            // An app that calls several widgets by one name: their sizes tell them apart.
+            val names = infos.map { it.loadLabel(act.packageManager) }
+            infos.forEachIndexed { k, info ->
                 val (w, h) = widgets.cells(info, cellW, cellH)
                 val item = JSONObject().put("android", info.provider.flattenToShortString()).put("size", JSONArray().put(w).put(h))
-                row.addView(preview(info.loadLabel(act.packageManager), w, h, item, info) { box -> previewOf(info, box) })
+                val label = if (names.count { it == names[k] } > 1) "${names[k]} · $w×$h" else names[k]
+                row.addView(preview(label, w, h, item, info) { box -> previewOf(info, box) })
             }
             list.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(row) })
         }

@@ -29,6 +29,10 @@ object Backgrounds {
     fun loadOr(context: Context, name: String, dir: File, dark: Boolean, opts: BitmapFactory.Options? = null): Bitmap =
         load(context, name, dir, dark, opts) ?: context.assets.open(if (dark) "strands/flight-night.jpg" else "strands/flight.jpg").use { BitmapFactory.decodeStream(it, null, opts)!! }
 
+    // Only Boldly's own lines flow. A person's own picture stays still,
+    // with nothing drawn over it; it only slides between pages.
+    fun flows(name: String) = name.startsWith("strands/") || name.startsWith("lines/")
+
     // The dark-look partner of a background: Boldly's pictures have night
     // versions; drawn lines and photos stay the same name.
     fun night(name: String) = when (name) { "strands/flight" -> "strands/flight-night"; "strands/calm" -> "strands/calm-night"; else -> name }

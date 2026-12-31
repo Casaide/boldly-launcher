@@ -46,8 +46,19 @@ jobs:
       - name: Delete the request branch
         if: startsWith(github.ref, 'refs/heads/release-now/')
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/${GITHUB_REF#refs/heads/}"
-  release:
+  # Boldly used the way people use it, on an emulator, before anything ships:
+  # every screen, real gestures, old folders and the personas (screens.yml).
+  screens:
     needs: check
+    if: needs.check.outputs.new
+    name: Screens
+    permissions:
+      contents: read
+    uses: ./.github/workflows/screens.yml
+    with:
+      full: true
+  release:
+    needs: [check, screens]
     if: needs.check.outputs.new
     runs-on: ubuntu-latest
     name: Release Boldly

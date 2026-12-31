@@ -22,8 +22,8 @@ fun main(args: Array<String>) {
     assets.walkTopDown().filter { it.isFile && (it.extension == "json" || it.extension == "cue") }.sortedBy { it.path }.forEach { f ->
         val rel = f.relativeTo(assets).path
         val text = f.readText()
-        // Routines may declare params types (number, string...): read loosely, as Engine does.
-        val routine = "/routines/" in "/$rel"
+        // Routines and plugins may declare params types (number, string...): read loosely, as Engine and Plugins do.
+        val routine = "/routines/" in "/$rel" || ("/plugins/" in "/$rel" && f.name == "plugin.cue")
         val first = runCatching { if (routine) Cue.loose(text) else Cue.parse(text) }
         check("$rel reads", first.isSuccess) { first.exceptionOrNull()?.message.orEmpty() }
         val o = first.getOrNull() ?: return@forEach
