@@ -1,5 +1,5 @@
-step 58
-done: 58 type Quiet night
+step 59
+done: 59 tap 660 1396
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -73,7 +73,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:40' at 113,105
+text '11:41' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
