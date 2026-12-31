@@ -1,5 +1,5 @@
-step 42
-done: 42 tap 683 255
+step 43
+done: 43 tap 70 128
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed

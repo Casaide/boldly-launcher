@@ -41,3 +41,4 @@
 40 done: 40 press Change it
 41 done: 41 tap 683 255
 42 done: 42 tap 683 255
+43 done: 43 tap 70 128
