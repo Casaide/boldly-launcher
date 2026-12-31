@@ -348,6 +348,21 @@ class Folder(private val context: Context) {
     // How long ago the last undoable change was, in ms.
     val undoAge get() = undoDir.listFiles()?.maxOfOrNull { it.name.toLongOrNull() ?: 0L }?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
 
+    // Deletes one of yours (routines/<name>.cue) and takes it off home, the
+    // dock and All apps. One Undo puts all of it back.
+    @Synchronized
+    fun deleteRoutine(name: String, note: String) {
+        snapshot(note, listOf("routines/$name.cue"))
+        fun mine(v: Any?) = v is JSONObject && v.optString("routine") == name
+        val home = load("home")
+        listOf("items", "apps").forEach { k -> home.optJSONArray(k)?.let { a -> home.put(k, org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filterNot(::mine))) } }
+        home.optJSONArray("allApps")?.let { a -> home.put("allApps", org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filter { it != name })) }
+        write("home", home)
+        val dock = load("dock")
+        dock.optJSONArray("apps")?.let { a -> dock.put("apps", org.json.JSONArray((0 until a.length()).map { a.opt(it) }.filterNot(::mine))); write("dock", dock) }
+        File(dir, "routines/$name.cue").delete()
+    }
+
     // Puts a whole menu.cue in place, as written (comments too); Undo brings back the old one.
     @Synchronized
     fun replaceMenu(text: String, note: String) {

@@ -757,7 +757,7 @@ class HomeActivity : Activity() {
     private val recent by lazy { Recent(this) }
     // Capabilities: first touched on the main thread (home's tiles), as AppStore needs.
     val engine by lazy { Engine.of(this) }
-    private val abilities by lazy { AbilityUi(this) }
+    val abilities by lazy { AbilityUi(this) }
 
     // Opening one of yours in Put together (RanCard).
     fun editRoutine(name: String) = abilities.edit(name)
@@ -807,7 +807,24 @@ class HomeActivity : Activity() {
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
             MenuItem("What Boldly can do", menu.mark(R.drawable.g_spark)) { abilities.open() },
             MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.remove(Source.Home(t.index)) },
+            MenuItem("Delete", menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { deleteRoutine(t.name, t.title) },
         ))
+    }
+
+    // Deletes one of yours: its file, its tiles on home and in the dock, its
+    // place in All apps. Says first if other routines run it. Undo brings it all back.
+    fun deleteRoutine(name: String, title: String) {
+        arrange.closeFolder()
+        val users = engine.usedBy(name)
+        val note = if (users.isEmpty()) "Its tile on home goes too. You can undo this right after."
+            else "${users.joinToString(", ")} ${if (users.size == 1) "runs" else "run"} it, and will stop working. You can undo this right after."
+        ask.confirm("Delete $title?", note, "Delete") {
+            io.execute {
+                folder.deleteRoutine(name, "Deleted $title")
+                engine.record("routine.delete", org.json.JSONObject().put("name", name), "hold menu", "done")
+                main.post { reload(); notice("$title deleted", "Undo" to { undo() }) }
+            }
+        }
     }
     private val PICK = 31
 
@@ -1181,11 +1198,16 @@ class HomeActivity : Activity() {
     // A small note just above the dock, with one action. Goes by itself.
     // An app that newly offers capabilities: said once on home, with Look,
     // which shows everything it offers before anything is turned on.
+    // Only apps: a plugin is a script the person made in Terminal themselves.
+    // All the new ones make one card, said once.
+    private val offerCard by lazy { OfferCard(this) }
     private fun offerNews() {
         if (!resumed) return
-        val o = engine.offers.fresh().firstOrNull() ?: return
-        engine.offers.told(o)
-        notice("${o.label} can add ${o.verbs.length()} things Boldly can do", "Look" to { abilities.approve(o) })
+        val fresh = engine.offers.fresh()
+        if (fresh.isEmpty()) return
+        fresh.forEach { engine.offers.told(it) }
+        val apps = fresh.filter { it.plugin.isEmpty() }
+        offerCard.show(apps, setup.look, home.dock.height + home.paddingBottom + dp(16f).toInt())
     }
 
     // Turns one of Boldly's built-in packs on or off (What Boldly can do),
@@ -1212,8 +1234,11 @@ class HomeActivity : Activity() {
             elevation = dp(6f)
             val p = dp(18f).toInt()
             setPadding(p, dp(12f).toInt(), p, dp(12f).toInt())
-            addView(android.widget.TextView(context).apply { this.text = text; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()) })
+            // The words wrap; the button always keeps its room.
+            addView(android.widget.TextView(context).apply { this.text = text; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 3 },
+                android.widget.LinearLayout.LayoutParams(-2, -2, 1f))
             if (action != null) addView(android.widget.TextView(context).apply {
+                isSingleLine = true
                 this.text = action.first; textSize = 15f
                 setTextColor(Wash.blend(look.accent, 0xFFFFFFFF.toInt(), 0.55f))
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -1224,7 +1249,7 @@ class HomeActivity : Activity() {
             translationY = dp(12f)
         }
         val bottom = home.dock.height + home.paddingBottom + dp(20f).toInt()
-        stage.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = bottom })
+        stage.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = bottom; leftMargin = dp(16f).toInt(); rightMargin = dp(16f).toInt() })
         pill.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(ease).start()
         bar = pill
         main.postDelayed({ if (bar === pill) { pill.animate().alpha(0f).setDuration(200).withEndAction { stage.removeView(pill) }.start(); bar = null } }, 8000)
