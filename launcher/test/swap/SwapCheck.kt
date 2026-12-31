@@ -15,6 +15,7 @@ fun main() {
     check("bare app.json with title", "{\"title\": \"Radar\", \"screens\": {}}", setOf("apps/radar/app.cue"))
     check("smart quotes + trailing comma", "{\u201Ctitle\u201D: \u201CQuiet\u201D, \u201Csteps\u201D: [],}", setOf("routines/quiet.cue"))
     check("path written in bold before block", "**apps/radar/app.json**\n```json\n{\"title\": \"Radar\"}\n```\n**apps/radar/screens/main.json**\n```json\n{}\n```", setOf("apps/radar/app.json", "apps/radar/screens/main.json"))
+    check("a plugin, its cue and script", "Here's your plugin:\n\n<!-- boldly:file plugins/news/plugin.cue -->\n```cue\nname: \"news\"\nsite: \"https://example.org\"\nscript: \"news.js\"\nreads: top: title: \"Top\"\n```\n\n<!-- boldly:file plugins/news/news.js -->\n```js\nboldly.read('top', () => ({items: []}))\n```", setOf("plugins/news/plugin.cue", "plugins/news/news.js"))
     check("home by keys", "{\"items\": [\"@agent\"], \"clock\": true}", setOf("home"))
     check("not json", "hello there", emptySet())
     if (bad > 0) { println("$bad failed"); kotlin.system.exitProcess(1) }
