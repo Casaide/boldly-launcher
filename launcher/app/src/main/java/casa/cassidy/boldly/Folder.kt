@@ -153,6 +153,7 @@ class Folder(private val context: Context) {
         }
         // Example widgets: copied once; later updated only while nobody has
         // changed them (the copy still matches what was seeded).
+        BootLog.mark(" seed: stems")
         assets.list("boldly/widgets")?.forEach { name ->
             val f = File(dir, "widgets/$name")
             // An example seeded as .json by an older build, never changed: the .cue replaces it.
@@ -173,6 +174,7 @@ class Folder(private val context: Context) {
         }
         // Example pages: copied once and not again after they're deleted;
         // updated later only while nobody has changed them.
+        BootLog.mark(" seed: widgets")
         assets.list("boldly/pages")?.forEach { name ->
             val f = File(dir, "pages/$name")
             val mark = File(good, "seeded-page-$name")
@@ -184,6 +186,7 @@ class Folder(private val context: Context) {
                 mark.writeText(seed)
             }
         }
+        BootLog.mark(" seed: pages")
         assets.open("boldly/GUIDE.md").use { inp -> File(dir, "GUIDE.md").outputStream().use { inp.copyTo(it) } }
     }
 

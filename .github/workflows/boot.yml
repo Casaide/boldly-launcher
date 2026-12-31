@@ -42,7 +42,7 @@ jobs:
         if: always()
         run: |
           python3 launcher/test/boot/report.py boot-out >> "$GITHUB_STEP_SUMMARY" || true
-          for f in boot-out/*keyguard.png boot-out/*after-*.png boot-out/wallpaper-*.png; do
+          for f in boot-out/*keyguard.png boot-out/*locked-screen.png boot-out/*after-*.png boot-out/wallpaper-*.png; do
             [ -f "$f" ] || continue
             echo "BEGIN $(basename "$f")"; convert "$f" -resize 300x -quality 60 jpg:- | base64 -w 1500; echo "END $(basename "$f")"
           done

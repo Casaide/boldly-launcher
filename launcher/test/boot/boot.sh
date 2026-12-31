@@ -61,12 +61,6 @@ tapText "lock screen" ; sleep 3
 adb shell dumpsys wallpaper | grep -iE "component|mWallpaperComponent|Lock" | head -20 | tee "$out/wallpaper-set.txt"
 adb shell input keyevent KEYCODE_HOME
 
-echo "== cold starts (process killed, already unlocked)" | tee "$out/cold.txt"
-for i in 1 2 3 4 5; do
-  adb shell am force-stop $app; sleep 3
-  adb shell am start -W -n $app/.HomeActivity | grep -E "TotalTime|WaitTime" | tr '\n' ' ' | tee -a "$out/cold.txt"; echo | tee -a "$out/cold.txt"
-done
-
 # 1. Restart, unlock as soon as Android says it booted.
 for run in boldly-fast boldly-settled; do
   adb reboot; waitboot
@@ -74,15 +68,27 @@ for run in boldly-fast boldly-settled; do
   adb shell dumpsys wallpaper | grep -iE "mWallpaperComponent|component=" | head -5 > "$out/$run-wallpaper-locked.txt"
   adb shell dumpsys activity activities | grep -m3 -E "topResumedActivity|ResumedActivity" > "$out/$run-top-locked.txt"
   [ $run = boldly-settled ] && sleep 30
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 2; pic "$run-locked-screen"
   unlock_and_watch $run
 done
 
-# 2. The emulator's own launcher, for comparison.
+echo "== restarts of home after its process is killed (already unlocked)" | tee "$out/cold.txt"
+adb shell dumpsys wallpaper | grep -E "mWallpaperComponent" | head -1 | tee -a "$out/cold.txt"
+for i in 1 2 3 4 5; do
+  adb logcat -c
+  adb shell am force-stop $app; sleep 12
+  adb logcat -d | grep -E "BoldlyBoot: first draw|Displayed casa" | tr '\n' ' ' | tee -a "$out/cold.txt"; echo | tee -a "$out/cold.txt"
+done
+adb logcat -d | grep -iE "wallpaper.*(revert|gone|crash|clear)" | head | tee -a "$out/cold.txt"
+adb shell dumpsys wallpaper | grep -E "mWallpaperComponent" | head -1 | tee -a "$out/cold.txt"
+
+# 2. The emulator's own launcher, for comparison (Boldly removed).
+adb uninstall $app
 adb shell pm enable com.android.launcher3 > /dev/null 2>&1; adb shell pm enable com.google.android.apps.nexuslauncher > /dev/null 2>&1
 adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tee -a "$out/times.txt"
 stock=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r ' | grep / | grep -v -e boldly -e settings | head -1)
 echo "stock home: $stock" | tee -a "$out/times.txt"
-adb shell cmd package set-home-activity "$stock"
+adb shell cmd package set-home-activity "$stock"; adb shell dumpsys activity activities | grep -m1 topResumedActivity
 adb reboot; waitboot
 echo "stock boot_completed at $(up)" | tee -a "$out/times.txt"
 unlock_and_watch stock

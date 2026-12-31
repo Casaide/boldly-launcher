@@ -98,6 +98,7 @@ class HomeActivity : Activity() {
         BootLog.mark("folder start")
         folder = Folder(this).apply {
             Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
+            BootLog.mark(" folder: packs settled")
             seed()
         }
         BootLog.mark("folder seeded")
@@ -187,8 +188,11 @@ class HomeActivity : Activity() {
         hintFade()
         home.onCardGone = { id -> prefs.edit().putStringSet("hidden", hidden() + id).apply() }
 
+        BootLog.mark("listeners set")
         fillAll()
+        BootLog.mark("fillAll")
         apply()
+        BootLog.mark("apply")
         store.listen { apps ->
             icons.warm(apps)
             fillAll()
@@ -196,9 +200,11 @@ class HomeActivity : Activity() {
             io.execute { folder.writeApps(apps, store.roles()) }
         }
         folder.watch { reload() }
+        BootLog.mark("watch")
         paintWindow()
         meter.show(prefs.getBoolean("meter", false))
         applied(intent)
+        BootLog.mark("applied")
 
         // The moments: the burst once after install, a gentle rise on the
         // first unlock of the morning, nothing on other unlocks.
@@ -213,7 +219,9 @@ class HomeActivity : Activity() {
         }, android.content.IntentFilter(Intent.ACTION_USER_PRESENT))
         registerReceiver(noticeReceiver, android.content.IntentFilter(casa.cassidy.boldly.kit.Notices.CHANGED), android.content.Context.RECEIVER_NOT_EXPORTED)
         // Routines that start by themselves listen from here (Events.kt).
+        BootLog.mark("moment+receivers")
         runCatching { Events.start(this) }
+        BootLog.mark("onCreate end")
     }
 
     override fun onPause() {
@@ -313,12 +321,17 @@ class HomeActivity : Activity() {
         background.spread = setup.spread
         menu.look = setup.look
         menu.strands = Wash.colours(setup)
+        BootLog.mark(" apply: look set")
         home.apply(setup, hidden())
+        BootLog.mark(" apply: home.apply")
         catchup.on = setup.catchup
         catchup.refresh()
+        BootLog.mark(" apply: catchup")
         arrange.look = setup.look
         arrange.show(setup)
+        BootLog.mark(" apply: arrange.show")
         pages.show(setup, arrange.cell, icons, store)
+        BootLog.mark(" apply: pages.show")
         allApps.paint(setup.look, Wash.colours(setup))
         rail.show(store.apps, setup.look)
         val notes = buildList {
