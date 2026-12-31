@@ -195,13 +195,7 @@ back
 hold
 press 'What Boldly can do' 6
 # Past the examples that name other companies' sites, to the phone's own.
-for _ in 1 2 3 4 5 6; do
-  [ -n "$(at 'LIGHT AND SCREEN')" ] && break
-  adb shell input swipe 540 1900 540 1100 500
-  sleep 1
-done
-where=$(at 'LIGHT AND SCREEN')
-[ -z "$where" ] || adb shell input swipe 540 ${where#* } 540 600 800
+adb shell input swipe 540 2000 540 750 1200
 sleep 3
 shot 3-light-capabilities
 back
