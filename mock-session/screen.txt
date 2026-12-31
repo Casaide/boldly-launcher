@@ -1,5 +1,5 @@
-step 59
-done: 59 tap 660 1396
+step 60
+done: 60 press Keep it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -84,3 +84,7 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
+text 'Turn on “Quiet night”?' at 360,1331
+text 'Each time, it will do this without asking:&#10;• Ringer&#10;&#10;Turn it off any time, from What Boldly can do.' at 360,1397
+button 'Turn it on' at 360,1486
+button 'Not now' at 360,1531
