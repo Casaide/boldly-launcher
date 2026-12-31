@@ -20,7 +20,7 @@ fun main() {
     fun words(start: String) = When.words(When.of(JSONObject("{start: $start}"))!!, titles::get)
     check("every", words("{every: \"15m\"}"), "every 15 minutes")
     check("every 1h", words("{every: \"1h\"}"), "every hour")
-    check("at", words("{at: \"7:30\"}"), "at 7:30")
+    check("at", words("{at: \"7:30\"}"), "every day at 7:30")
     check("at weekdays", words("{at: \"7:30\", days: \"weekdays\"}"), "at 7:30 on weekdays")
     check("at days", words("{at: \"9:00\", days: \"sat,sun\"}"), "at 9:00 on Saturdays and Sundays")
     check("when", words("{when: {event: \"bluetooth.connected\", as: \"device\"}}"), "when a Bluetooth device connects")
