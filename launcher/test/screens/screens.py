@@ -497,7 +497,7 @@ def hold_menu_items():
     back()
     pause(0.8)
     # Undo and the look change home on purpose; the rest are tools for building Boldly.
-    skip = ("Undo", "Light", "Dark", "Auto", "Frame times", "Run scroll test", "Show frame times", "Hide frame times")
+    skip = ("Undo", "Light", "Dark", "Auto", "Frame times", "Run scroll test", "Show frame times", "Hide frame times", "First screen")
     for label in labels:
         if label in skip:
             continue
