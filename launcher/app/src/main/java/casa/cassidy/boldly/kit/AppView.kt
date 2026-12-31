@@ -179,7 +179,8 @@ object AppView {
     fun list(context: Context): List<JSONObject> {
         val ex = examples(context)
         val gone = removed(context)
-        val names = (ex.filterNot { it in gone } + root(context).list().orEmpty().filterNot { it.startsWith(".") }).distinct().sorted()
+        val packs = casa.cassidy.boldly.Packs(context)
+        val names = (ex.filterNot { it in gone || packs.appOff(it) } + root(context).list().orEmpty().filterNot { it.startsWith(".") }).distinct().sorted()
         return names.mapNotNull { n ->
             val d = dir(context, n)
             val app = part(d, "app") ?: return@mapNotNull null

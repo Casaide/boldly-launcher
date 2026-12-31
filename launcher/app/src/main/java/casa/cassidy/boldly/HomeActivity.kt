@@ -92,14 +92,17 @@ class HomeActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         if (Build.VERSION.SDK_INT >= 35) window.setFrameRateBoostOnTouchEnabled(true)
 
-        folder = Folder(this).apply { seed() }
+        folder = Folder(this).apply {
+            Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
+            seed()
+        }
         setup = folder.read(night())
         store = AppStore(this)
         icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
         menu = HoldMenu(this, setup.look)
         store.start()
         store.yours = ::yoursInAll
-        store.listen { io.execute { engine.refreshOffers() } }
+        store.listen { io.execute { engine.refreshOffers(); main.post { offerNews() } } }
         store.refreshMade()
         icons.warm(store.apps + store.made)
 
@@ -1141,6 +1144,29 @@ class HomeActivity : Activity() {
     private var bar: View? = null
 
     // A small note just above the dock, with one action. Goes by itself.
+    // An app that newly offers capabilities: said once on home, with Look,
+    // which shows everything it offers before anything is turned on.
+    private fun offerNews() {
+        if (!resumed) return
+        val o = engine.offers.fresh().firstOrNull() ?: return
+        engine.offers.told(o)
+        notice("${o.label} can add ${o.verbs.length()} things Boldly can do", "Look" to { abilities.approve(o) })
+    }
+
+    // Turns one of Boldly's built-in packs on or off (What Boldly can do),
+    // with its example apps, and says so with Undo.
+    fun setPack(id: String, on: Boolean, cause: String, done: () -> Unit) {
+        io.execute {
+            engine.setPack(id, on, cause)
+            store.refreshMade()
+            runCatching { folder.writeCapabilities(engine.list()) }
+            main.post {
+                reload(); done()
+                notice("${engine.packs.of(id).title} ${if (on) "is on" else "is off"}", "Undo" to { setPack(id, !on, "undo", done) })
+            }
+        }
+    }
+
     fun notice(text: String, action: Pair<String, () -> Unit>?) {
         bar?.let { stage.removeView(it) }
         val look = setup.look
@@ -1263,6 +1289,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        main.postDelayed({ offerNews() }, 1500)
         main.removeCallbacks(tick)
         main.post(tick)
         background.resume()

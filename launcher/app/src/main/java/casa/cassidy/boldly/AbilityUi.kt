@@ -90,7 +90,7 @@ class AbilityUi(private val act: HomeActivity) {
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(28f).toInt()) }
         val sheet = panel("What Boldly can do", "Put together") { act.arrange.closeFolder(); compose(JSONArray(), "") }
         val scroll = ScrollView(c).apply { isVerticalScrollBarEnabled = false; addView(list) }
-        val all = engine.list().list().filterIsInstance<JSONObject>()
+        var all = engine.list().list().filterIsInstance<JSONObject>()
         val search = EditText(c).apply {
             hint = "Search all ${all.size}"; textSize = 15f; isSingleLine = true
             setTextColor(look.ink); setHintTextColor(look.soft)
@@ -126,7 +126,17 @@ class AbilityUi(private val act: HomeActivity) {
                 rows.forEach { list.addView(row(it)) }
             }
             if ("yours" in picked && q.isEmpty() && hits.none { it.optString("kind") == "routine" }) list.addView(note("Put two or three of these together and they become one of yours, ready for home."))
-            if (hits.isEmpty()) list.addView(note("Nothing called that. Try Put together, or ask ${act.agentName()} there to build it."))
+            // Boldly's own packs, each with its switch: all of them on the
+            // plain list, and any a search finds (by name or by what's in it).
+            val packs = engine.packs.all.filter { p ->
+                if (q.isEmpty()) picked.isEmpty()
+                else p.title.contains(q, true) || p.line.contains(q, true) || engine.packVerbs(p.id).any { v -> v.title.contains(q, true) || v.summary.contains(q, true) }
+            }
+            if (packs.isNotEmpty()) {
+                list.addView(heading("BUILT IN"))
+                packs.forEach { p -> list.addView(packRow(p) { all = engine.list().list().filterIsInstance<JSONObject>(); fill(search.text.toString().trim()) }) }
+            }
+            if (hits.isEmpty() && packs.isEmpty()) list.addView(note("Nothing called that. Try Put together, or ask ${act.agentName()} there to build it."))
         }
         engine.allGroups().forEach { g ->
             val col = android.graphics.Color.parseColor(g.colour)
@@ -214,6 +224,31 @@ class AbilityUi(private val act: HomeActivity) {
         setImageDrawable(g)
         val p = (s * 0.24f).toInt(); setPadding(p, p, p, p)
         layoutParams = LinearLayout.LayoutParams(s, s)
+    }
+
+    // One built-in pack: what it is, and On or Off. Tapping switches it.
+    private fun packRow(p: Packs.Pack, refill: () -> Unit): View = LinearLayout(act).apply {
+        val on = engine.packs.on(p.id)
+        val col = android.graphics.Color.parseColor(p.colour)
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = act.dp(60f).toInt()
+        setPadding(act.dp(18f).toInt(), act.dp(6f).toInt(), act.dp(18f).toInt(), act.dp(6f).toInt())
+        background = RippleDrawable(ColorStateList.valueOf(Wash.alpha(look.ink, 0.10f)), null, GradientDrawable().apply { setColor(-1) })
+        addView(icon(engine.packVerbs(p.id).firstOrNull()?.glyph ?: "routine", false, 40f, col).apply { alpha = if (on) 1f else 0.5f })
+        addView(LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
+            addView(TextView(act).apply { text = p.title; textSize = 16f; setTextColor(if (on) look.ink else look.soft); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+            addView(TextView(act).apply { text = p.line; textSize = 13f; setTextColor(look.soft) })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(TextView(act).apply {
+            text = if (on) "On" else "Off"; textSize = 13f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (on) 0xFFFFFFFF.toInt() else look.soft)
+            minWidth = act.dp(52f).toInt()
+            setPadding(act.dp(12f).toInt(), act.dp(6f).toInt(), act.dp(12f).toInt(), act.dp(6f).toInt())
+            background = GradientDrawable().apply { cornerRadius = act.dp(16f); setColor(if (on) col else Wash.alpha(look.ink, 0.08f)) }
+        })
+        setOnClickListener { act.setPack(p.id, !on, "What Boldly can do", refill) }
     }
 
     private fun offerRow(o: Offers.Offer): View = LinearLayout(act).apply {
