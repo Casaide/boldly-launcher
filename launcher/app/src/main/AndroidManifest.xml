@@ -226,6 +226,15 @@
             android:theme="@style/Open" />
 
         <!-- The question before an action runs, over whatever is on screen. -->
+        <!-- A site plugin's website, where the person signs in once. -->
+        <activity
+            android:name=".SiteActivity"
+            android:exported="false"
+            android:taskAffinity="casa.cassidy.boldly.site"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".ApproveActivity"
             android:exported="false"

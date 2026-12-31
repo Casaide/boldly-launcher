@@ -14,6 +14,9 @@ within about a second. Edit the files in place; nothing else is needed.
   home screen that can open a full view. See "Widgets" below.
 - `pages/<name>.cue`: one file per page beside home (swipe right on home
   for the page on the left). See "Pages" below.
+- `plugins/<name>/plugin.cue`: an app or website turned into capabilities
+  (a news feed cut down, or a site the person is signed in to). See
+  "Plugins" below.
 - `apps.json`: written by the launcher. Every app on the phone (`label`,
   `pkg`) and which app fills each role. Read it; don't edit it.
 - `status.json`: written by the launcher after every change. For each file,
@@ -387,6 +390,50 @@ adds folders from the hold menu (Add a folder), which writes the same line.
 The person decides what runs: a read asks once, an act asks each time
 unless they chose Always, and sending, paying, deleting or installing
 always asks. Every run is logged with what started it.
+
+## Plugins
+
+A plugin turns a website or a feed into capabilities, `<name>.<read>` and
+`<name>.<act>`, usable everywhere the phone's own are. One folder,
+`plugins/<name>/`, with `plugin.cue` and, for a site, a script. It's off
+until the person turns it on after seeing what it reads, does and reaches;
+changing its files turns it off again. Boldly's examples (`bbc`, `asana`)
+show in the list too; copy one here to change it.
+
+A feed (RSS or Atom), cut down to what's wanted:
+
+    name:  "bbc"          // lower case, the folder's name
+    title: "BBC News"
+    reads: tech: {
+    	title: "BBC tech and science"
+    	feed: ["https://feeds.bbci.co.uk/news/technology/rss.xml"]
+    	only: []                  // keep stories naming one of these (any if empty)
+    	skip: ["/live/", "Quiz"]  // drop stories naming one of these
+    	max: 15
+    }
+
+The answer is `{items: [{title, link, summary, when, source}]}`, newest first.
+
+A website, used signed in as the person (no API key): Boldly keeps a hidden
+page on `site`, puts `script` in before the site's own code, and asks it.
+The person signs in once when they turn it on (or from the capability's
+hold menu, Open <title>).
+
+    name:    "asana"
+    title:   "Asana"
+    site:    "https://app.asana.com"     // https; the script runs only here
+    open:    "https://app.asana.com/0/home"
+    desktop: true                        // the full site, not the mobile one
+    script:  "asana.js"
+    hosts:   []                          // other sites the page may go to
+    reads: mine: title: "My tasks in Asana"
+    acts:  done: { title: "Tick off a task", params: task: string, confirm: false }
+
+In the script, `boldly.read(name, fn)` and `boldly.act(name, fn)` answer
+each one: `fn(params)` returns the answer (a promise is fine) or throws;
+throw `new Error('signin')` when the site wants the person to sign in. The
+script can use the page (`document`, `fetch` with the site's own sign-in),
+nothing on the phone. `confirm: true` makes an act ask every time.
 
 ## Answering from an agent app
 

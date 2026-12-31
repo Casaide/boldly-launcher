@@ -122,10 +122,15 @@ class AbilityUi(private val act: HomeActivity) {
                 val recent = engine.recent().mapNotNull { n -> hits.firstOrNull { it.optString("name") == n && it.optString("kind") == "verb" } }
                 if (recent.isNotEmpty()) { list.addView(heading("RECENTLY USED")); recent.forEach { list.addView(row(it)) } }
                 // Apps that offer capabilities, off until the person has seen them.
-                val waiting = engine.offers.found.filter { !engine.offers.on(it) }
-                if (waiting.isNotEmpty()) {
+                val waiting = engine.offers.found.filter { !engine.offers.on(it) }.partition { it.pkg == Plugins.PKG }
+                if (waiting.second.isNotEmpty()) {
                     list.addView(heading("FROM YOUR APPS"))
-                    waiting.forEach { o -> list.addView(offerRow(o)) }
+                    waiting.second.forEach { o -> list.addView(offerRow(o)) }
+                }
+                // Plugins (websites and feeds), off until turned on.
+                if (waiting.first.isNotEmpty()) {
+                    list.addView(heading("PLUGINS"))
+                    waiting.first.forEach { o -> list.addView(offerRow(o)) }
                 }
             }
             engine.allGroups().filter { picked.isEmpty() || it.id in picked }.forEach { g ->
@@ -283,8 +288,13 @@ class AbilityUi(private val act: HomeActivity) {
             val how = when { v?.optString("role") == "send" -> "reaches other people · asks every time"; v?.optString("role") == "private" -> "your own messages · asks"; v?.optString("tier") == "act" -> "does something · asks"; else -> "reads" }
             "• ${v?.optString("title", k) ?: k}  ($how)"
         }.joinToString("\n")
-        act.ask.confirm("Use ${o.label} in Boldly?", "${o.label} offers:\n$lines\n\nSigned by ${o.cert.take(23)}…\nNothing runs until you use it, and you can turn it off here.", "Turn on") {
+        // A plugin has no signature: say where its files are and every site it reaches instead.
+        val plugin = o.pkg == Plugins.PKG
+        val who = if (plugin) "A plugin from ${o.file.optString("from")}. It reaches ${o.file.optJSONArray("reaches")?.let { r -> (0 until r.length()).joinToString(", ") { r.optString(it) } }} and nothing else." +
+            (if (o.file.has("site")) "\nYou'll sign in on the site next, once." else "") else "Signed by ${o.cert.take(23)}…"
+        act.ask.confirm("Use ${o.label} in Boldly?", "${o.label} offers:\n$lines\n\n$who\nNothing runs until you use it, and you can turn it off here.", "Turn on") {
             engine.offers.turnOn(o); engine.refreshOffers(); act.arrange.closeFolder(); act.notice("What ${o.label} offers is in What Boldly can do", null)
+            if (plugin && o.file.has("site")) SiteActivity.open(act, o.plugin)
         }
     }
 
@@ -344,6 +354,7 @@ class AbilityUi(private val act: HomeActivity) {
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })
+            engine.offers.offerOf(name.substringBefore('.'))?.takeIf { it.file.has("site") }?.let { o -> add(MenuItem("Open ${o.label}", act.menu.mark(R.drawable.g_net), "Sign in, or use the site") { act.arrange.closeFolder(); SiteActivity.open(act, o.plugin) }) }
             engine.offers.offerOf(name.substringBefore('.'))?.let { o -> add(MenuItem("Turn off ${o.label}", act.menu.mark(R.drawable.g_remove), "Everything it added") { engine.offers.turnOff(o); engine.refreshOffers(); act.arrange.closeFolder() }) }
             if (engine.allowance(name) != null) add(MenuItem("Ask me again", act.menu.mark(R.drawable.g_undo)) { engine.forget(name) })
         }

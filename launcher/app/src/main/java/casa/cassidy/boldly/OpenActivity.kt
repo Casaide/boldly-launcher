@@ -55,15 +55,17 @@ class OpenActivity : Activity() {
         val files = LinkedHashMap<String, String>()
         read.files.forEach { (key, t) ->
             // A whole app's or a routine's file: said by what it is.
-            if (key.startsWith("apps/") || key.startsWith("routines/")) {
+            if (key.startsWith("apps/") || key.startsWith("routines/") || key.startsWith("plugins/")) {
                 val there = File(folder.dir, key).exists()
                 val title = runCatching { if (key.endsWith(".cue")) (runCatching { Cue.loose(t) }.getOrNull()?.optString("title") ?: Syntax.parse(Engine.of(this).syntax, t).title) else JSONObject(t.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")).optString("title") }.getOrNull().orEmpty()
                 val what = when {
                     key.startsWith("routines/") -> "one of yours" + if (title.isNotEmpty()) ", “$title”" else ""
+                    key.startsWith("plugins/") && key.endsWith("/plugin.cue") -> "the plugin " + title.ifEmpty { key.split('/')[1] } + " (off until you turn it on)"
+                    key.startsWith("plugins/") -> "${key.substringAfterLast('/')} for the plugin ${key.split('/')[1]}"
                     key.endsWith("/app.json") || key.endsWith("/app.cue") -> "the app " + (title.ifEmpty { key.split('/')[1] })
                     else -> "${key.substringAfter('/').substringAfter('/')} in ${key.split('/')[1]}"
                 }
-                val ok = if (key.endsWith(".cue")) runCatching { Cue.loose(t) }.isSuccess || runCatching { Syntax.parse(Engine.of(this).syntax, t) }.isSuccess else runCatching { JSONObject(t.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")) }.isSuccess
+                val ok = if (key.endsWith(".js")) true else if (key.endsWith(".cue")) runCatching { Cue.loose(t) }.isSuccess || runCatching { Syntax.parse(Engine.of(this).syntax, t) }.isSuccess else runCatching { JSONObject(t.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")) }.isSuccess
                 files[key] = if (ok) t else Swap.lenient(t)?.toString(2) ?: t
                 lines += (if (there) "Changes " else "Adds ") + what
                 return@forEach
