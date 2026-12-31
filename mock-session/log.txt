@@ -11,3 +11,4 @@
 10 done: 10 press Cancel
 11 done: 11 hold 386 200 900
 12 done: 12 press Take it away
+13 done: 13 press Keep it
