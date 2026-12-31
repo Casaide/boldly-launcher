@@ -1,5 +1,5 @@
-step 25
-done: 25 tap 534 1364
+step 26
+done: 26 press Done
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -28,21 +28,24 @@ text 'Radios around' at 386,432
 text ' reads' at 106,453
 text ' · No radios' at 408,453
 text ' acts' at 102,535
-button '×' at 674,524
-text 'Next goes here' at 360,596
+text 'Set the volume to 0%' at 366,596
+text ' acts' at 102,617
+text ' · waits' at 384,617
+button '×' at 674,606
+text 'Next goes here' at 360,678
 text 'Adds the end' at 317,1269
 text ' reads  ' at 638,1269
 text ' acts' at 681,1269
-text 'Told' at 192,1302
+text 'Volume' at 192,1302
 text ' reads' at 59,1319
-text ' also your notices' at 119,1319
+text ' also ' at 88,1319
 text 'Is the torch on?' at 534,1302
 text ' reads' at 401,1319
 text ' a good start' at 449,1319
 text "What's playing" at 192,1358
 text ' reads' at 59,1375
 text ' a good start' at 107,1375
-text 'Set volume' at 534,1358
+text 'Timer' at 534,1358
 text ' acts' at 398,1375
 text ' a good start' at 443,1375
 button 'Yours' at 87,1422
@@ -69,19 +72,9 @@ button 'Apps, people and notices' at 87,1478
 text 'Apps' at 87,1471
 text '11 ' at 38,1487
 text '19' at 60,1487
-button 'Time and plans' at 223,1478
-text 'Time' at 223,1471
-text '4 ' at 171,1487
-text '5' at 187,1487
-button 'Lists, numbers and words' at 359,1478
-text 'Lists' at 359,1471
-text '23 ' at 310,1487
-text '0' at 329,1487
-text 'A–Z' at 495,1470
-text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:30' at 113,105
+text '11:31' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -92,7 +85,3 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'Set volume' at 360,1373
-button 'Level (0–100)' at 360,1419
-button 'Done' at 360,1486
-button 'Cancel' at 360,1531
