@@ -54,3 +54,4 @@
 53 done: 53 press Ringer
 54 done: 54 tap 360 1410
 55 done: 55 type silent
+56 done: 56 press Done
