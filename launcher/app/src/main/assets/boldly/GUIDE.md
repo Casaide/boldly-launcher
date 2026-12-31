@@ -318,7 +318,7 @@ dev: false
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
     `look` (Background, Auto, Light, Dark, moving lines and the phone's wallpaper), `background` (just the picker),
     `add-widget`, `add-page` (a new page beside home), `add-folder`, `make` (make something with your agent),
-    `your-files`, `link` (Link with Claude Code on a computer, while not
+    `your-files`, `link` (Link with your computer, while not
     linked), `undo` (only for a change in the last day), `share-setup`,
     `apply-setup` (review and apply a Boldly setup file), `edit-menu`.
   - `{"label": ..., "link": ...}`: opens the link.

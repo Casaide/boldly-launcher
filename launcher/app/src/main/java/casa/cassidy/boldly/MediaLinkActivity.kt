@@ -84,7 +84,7 @@ class MediaLinkActivity : Activity() {
         val details = button("Copy details", filled = false) {
             val text = "Boldly ${packageManager.getPackageInfo(packageName, 0).versionName}, Android ${android.os.Build.VERSION.RELEASE}\n" + jf.lastDetail
             getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Boldly", text))
-            note.text = "Copied. Paste it to Claude."
+            note.text = "Copied. Paste it to " + (Agents(this).default()?.name ?: "whoever helps you") + "."
         }.apply { visibility = View.GONE }
         var busy = false
         val find = {
