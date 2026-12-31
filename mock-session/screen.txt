@@ -1,12 +1,14 @@
-step 3
-done: 3 swipe 360 1446 360 600 300
+step 4
+done: 4 tap 360 1446
 in front: casa.cassidy.boldly
 screen: 720x1600
-all apps: closed
+all apps: open
 tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
+text 'NEW' at 351,60
+text 'ALL APPS · 20' at 360,201
 text '11:24' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
