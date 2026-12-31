@@ -53,6 +53,19 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private val live = IdentityHashMap<JSONObject, Pair<String, Any?>>()
     private val pretend = IdentityHashMap<JSONObject, Pair<String, Double>>()
     private var runs = 0
+    // Undo: what the routine was before each change, newest last.
+    private val history = ArrayList<Pair<String, String?>>()
+    private var lastAdded: JSONObject? = null
+    private lateinit var undoButton: TextView
+    private fun remember() { history += steps.toString() to start?.toString(); if (history.size > 40) history.removeAt(0) }
+    private fun undo() {
+        val (was, st) = history.removeLastOrNull() ?: return
+        steps = JSONArray(was); start = st?.let(::JSONObject)
+        into = steps; at = steps.length(); lastAdded = null
+        live.clear(); pretend.clear(); lastReal.clear()
+        root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        changed()
+    }
 
     // The tray: "" for suggestions and groups, a group id, or "az".
     private var mode = ""
@@ -75,8 +88,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private val card get() = if (look.dark) look.card else Color.WHITE
 
     // Reads blue with an eye, acts warm with a bolt, flow grey with a diamond.
-    private val readInk = 0xFF2F5FD0.toInt()
-    private val actInk = 0xFFC24A1C.toInt()
+    private val readInk get() = if (look.dark) 0xFF8FB0FF.toInt() else 0xFF2F5FD0.toInt()
+    private val actInk get() = if (look.dark) 0xFFFF8F5E.toInt() else 0xFFC24A1C.toInt()
     private val flowInk = 0xFF6A7590.toInt()
     private fun keyBack(t: String) = when (t) {
         "act" -> if (look.dark) Wash.blend(look.card, 0xFFE0603A.toInt(), 0.16f) else 0xFFFFF4EE.toInt()
@@ -95,7 +108,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         start = starts?.takeIf { it.length() > 0 }
         sample = JSONObject()
         into = steps; at = steps.length()
-        live.clear(); pretend.clear()
+        live.clear(); pretend.clear(); history.clear(); lastAdded = null
         mode = ""; family = ""; codeOn = false
         build(named)
         act.arrange.openSheet(root)
@@ -125,8 +138,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(px(4f), 0, px(4f), px(8f))
             addView(trayLine.apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(TierMark(act, "read")); addView(text(" reads  ", 11f, look.soft))
-            addView(TierMark(act, "act")); addView(text(" acts", 11f, look.soft))
+            addView(TierMark(act, look.dark, "read")); addView(text(" reads  ", 11f, look.soft))
+            addView(TierMark(act, look.dark, "act")); addView(text(" acts", 11f, look.soft))
         })
         // Every state of the tray is this tall, so nothing above it moves.
         trayBody = FrameLayout(act)
@@ -168,6 +181,13 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             setPadding(px(16f), 0, px(16f), 0)
             setOnClickListener { codeOn = !codeOn; refresh() }
         }
+        undoButton = text("Undo", 14f, look.ink, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(px(14f), 0, px(14f), 0)
+            contentDescription = "Undo the last change"
+            setOnClickListener { undo() }
+        }
+        addView(undoButton, LinearLayout.LayoutParams(-2, px(38f)).apply { marginEnd = px(8f) })
         addView(codeButton, LinearLayout.LayoutParams(-2, px(38f)))
     }
 
@@ -183,6 +203,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         canvas.removeAllViews()
         codeButton.background = GradientDrawable().apply { cornerRadius = dp(19f); if (codeOn) setColor(look.ink) else { setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) } }
         codeButton.setTextColor(if (codeOn) look.paper else look.ink)
+        undoButton.visibility = if (history.isEmpty() || codeOn) View.GONE else View.VISIBLE
+        undoButton.background = GradientDrawable().apply { cornerRadius = dp(19f); setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) }
         if (codeOn) {
             val r = JSONObject().put("title", name.text.toString().ifEmpty { "Mine" }).apply { start?.let { put("start", it) } }.put("steps", steps)
             canvas.addView(text("THE SAME, AS WRITTEN", 11f, look.accent, bold = true).apply { letterSpacing = 0.14f; setPadding(px(4f), px(6f), 0, px(8f)) })
@@ -206,7 +228,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             addView(text(if (words == null) "When you tap it" else words, 15f, look.ink, bold = true))
             addView(text(if (words == null) "Tap to make it start by itself" else "Starts by itself · tap to change", 12f, look.soft))
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        setOnClickListener { StartPicker(act, ui).open { p -> start = p.start; sample = p.sample; changed() } }
+        setOnClickListener { StartPicker(act, ui).open { p -> remember(); start = p.start; sample = p.sample; changed() } }
     }
 
     // One list of steps, joined by a strand. The root list ends with where
@@ -214,12 +236,22 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun column(list: JSONArray, root: Boolean): View {
         val col = Strands(act).apply { orientation = LinearLayout.VERTICAL }
         strands += col
-        list.objects().forEachIndexed { i, s ->
-            col.addView(if (s.has("if")) ifBlock(s, list, i) else stepBlock(s, list, i), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || i > 0) 18f else 8f) })
+        val items = list.objects()
+        items.forEachIndexed { i, s ->
+            // A question and the check on its answer are one block.
+            if (asks(s, items.getOrNull(i + 1))) return@forEachIndexed
+            val read = items.getOrNull(i - 1)?.takeIf { asks(it, s) }
+            col.addView(if (s.has("if")) ifBlock(s, list, i, read) else stepBlock(s, list, i, narrow = !root), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || i > 0) 18f else 8f) })
         }
         if (into === list && at == list.length()) col.addView(gap(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (root || list.length() > 0) 18f else 8f) })
-        else if (list.length() == 0) col.addView(gap(false, list), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) })
+        else if (list.length() == 0 || root) col.addView(gap(false, list), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) })
         return col
+    }
+
+    // Whether step b is an if on read a's answer, straight after it.
+    private fun asks(a: JSONObject?, b: JSONObject?): Boolean {
+        val as_ = a?.optString("as")?.takeIf { it.isNotEmpty() } ?: return false
+        return b?.optJSONObject("if")?.optString("value")?.startsWith("\$$as_.") == true
     }
 
     // Where the next capability goes: a dashed outline, or a quiet + to move it here.
@@ -238,7 +270,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         elevation = dp(2f)
     }
 
-    private fun stepBlock(s: JSONObject, list: JSONArray, i: Int): View {
+    private fun stepBlock(s: JSONObject, list: JSONArray, i: Int, narrow: Boolean = false): View {
         val call = s.optString("call")
         val v = engine.verb(call)
         val routine = s.has("run")
@@ -255,11 +287,13 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val state = stateText(s)
         words.addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
-            addView(TierMark(act, tier))
+            addView(TierMark(act, look.dark, tier))
             addView(text(" " + (if (routine) "runs" else if (tier == "read") "reads" else "acts"), 12f, if (tier == "read") readInk else actInk, bold = true))
-            addView(text(" · $state", 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (!narrow) addView(text(" · $state", 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this }, LinearLayout.LayoutParams(0, -2, 1f))
         })
+        if (narrow) words.addView(text(state.replaceFirstChar { it.uppercase() }, 12f, look.soft).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this; tag = "own" })
         head.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+        takeAway(head, s, list)
         head.setOnClickListener { into = list; at = i + 1; refresh() }
         head.setOnLongClickListener { it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); stepMenu(s, list); true }
         outer.addView(head)
@@ -282,15 +316,15 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
 
     // The views a live run changes, so a drag can update them in place.
     private val stateViews = IdentityHashMap<JSONObject, TextView>()
-    private class IfViews(val strands: View, val now: TextView, val then: TextView, val otherwise: TextView) { var lit = -1 }
+    private class IfViews(val strands: View, val now: TextView, val then: TextView, val otherwise: TextView, val read: JSONObject?) { var lit = -1 }
     private val ifViews = IdentityHashMap<JSONObject, IfViews>()
     private var dragging = false
 
     private fun paintLive() {
-        stateViews.forEach { (s, tv) -> tv.text = " · ${stateText(s)}" }
+        stateViews.forEach { (s, tv) -> tv.text = if (tv.tag == "own") stateText(s).replaceFirstChar { it.uppercase() } else " · ${stateText(s)}" }
         ifViews.forEach { (s, v) ->
             val way = live[s]?.first
-            v.now.text = " " + when (way) { "yes" -> "now yes"; "no" -> "now no"; else -> "checks" }
+            v.now.text = nowWords(way, v.read)
             v.then.setTextColor(if (way == "yes") look.accent else look.soft)
             v.otherwise.setTextColor(if (way == "no") look.accent else look.soft)
             (v.strands as? Branches)?.lit = when (way) { "yes" -> 0; "no" -> 1; else -> -1 }
@@ -338,26 +372,37 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         })
     }
 
-    private fun ifBlock(s: JSONObject, list: JSONArray, i: Int): View {
+    // Under an if: what it found now and which way that goes.
+    private fun nowWords(way: String?, read: JSONObject?): String {
+        val found = read?.let { live[it] }?.takeIf { it.first == "did" || it.first == "pretend" }?.let { stateText(read) }
+        val goes = when (way) { "yes" -> "so Then"; "no" -> "so Otherwise"; else -> null }
+        return " " + listOfNotNull(found, goes).joinToString(" · ").ifEmpty { if (runs > 0) "checks" else "…" }
+    }
+
+    private fun ifBlock(s: JSONObject, list: JSONArray, i: Int, read: JSONObject? = null): View {
         val outer = Branches(act).apply { orientation = LinearLayout.VERTICAL }
         strands += outer
         var nowView: TextView? = null
         val labels = ArrayList<TextView>()
         val way = live[s]?.first
         val head = shell(false)
-        head.addView(ui.icon("if", false, 40f, flowInk))
+        val rv = read?.let { engine.verb(it.optString("call")) }
+        if (rv != null) head.addView(ui.icon(rv.glyph, false, 40f, Color.parseColor(engine.groupOf(rv.entity).colour)))
+        else head.addView(ui.icon("if", false, 40f, flowInk))
         head.addView(LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; setPadding(px(12f), 0, 0, 0)
             addView(text(condWords(s.getJSONObject("if")), 15f, look.ink, bold = true))
             addView(LinearLayout(act).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
-                addView(TierMark(act, "flow"))
-                addView(text(" " + when (way) { "yes" -> "now yes"; "no" -> "now no"; else -> "checks" }, 12f, look.soft).also { nowView = it })
+                addView(TierMark(act, look.dark, if (rv != null) "read" else "flow"))
+                addView(text(nowWords(way, read), 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }.also { nowView = it }, LinearLayout.LayoutParams(0, -2, 1f))
             })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         head.setOnClickListener { editCond(s) }
-        head.setOnLongClickListener { it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); stepMenu(s, list); true }
+        head.setOnLongClickListener { it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); stepMenu(s, list, read); true }
+        takeAway(head, s, list, read)
         outer.addView(head)
+        read?.let { rd -> pretendable(rd)?.let { (field, real) -> outer.addView(pretendBar(rd, field, real, rv?.let { Color.parseColor(engine.groupOf(it.entity).colour) } ?: flowInk)) } }
         if (!s.has("else")) s.put("else", JSONArray())
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("then" to "THEN", "else" to "OTHERWISE").forEachIndexed { k, (key, label) ->
@@ -374,17 +419,39 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         }
         outer.lit = when (way) { "yes" -> 0; "no" -> 1; else -> -1 }
         outer.addView(row)
-        ifViews[s] = IfViews(outer, nowView!!, labels[0], labels[1])
+        ifViews[s] = IfViews(outer, nowView!!, labels[0], labels[1], read)
         return outer
     }
 
-    private fun stepMenu(s: JSONObject, list: JSONArray) {
+    // Takes a step away (with the question it checks, when they're one block).
+    private fun remove(s: JSONObject, list: JSONArray, read: JSONObject? = null) {
+        remember()
+        listOfNotNull(s, read).forEach { x ->
+            val idx = list.objects().indexOf(x); if (idx < 0) return@forEach
+            list.remove(idx); if (into === list && at > idx) at--
+            if (contains(x, into)) { into = steps; at = steps.length() }
+            pretend.remove(x)
+        }
+        if (lastAdded === s || lastAdded === read) lastAdded = null
+        changed()
+    }
+
+    // The block just added carries a × to take it straight back out.
+    private fun takeAway(head: LinearLayout, s: JSONObject, list: JSONArray, read: JSONObject? = null) {
+        if (lastAdded !== s && (read == null || lastAdded !== read)) return
+        head.addView(text("×", 22f, look.soft).apply {
+            gravity = Gravity.CENTER; contentDescription = "Take it away"
+            setOnClickListener { remove(s, list, read) }
+        }, LinearLayout.LayoutParams(px(40f), px(40f)))
+    }
+
+    private fun stepMenu(s: JSONObject, list: JSONArray, read: JSONObject? = null) {
         val v = engine.verb(s.optString("call"))
         val items = listOfNotNull("Take it away", if (v != null && v.params.isNotEmpty()) "Change its settings" else null, if (s.has("if")) "Change the check" else null)
         act.ask.pick(s.optString("title").ifEmpty { v?.title ?: "This step" }, items) { k ->
             when (items[k]) {
-                "Take it away" -> { val idx = list.objects().indexOf(s); list.remove(idx); if (into === list && at > idx) at--; if (contains(s, into)) { into = steps; at = steps.length() }; pretend.remove(s); changed() }
-                "Change its settings" -> ui.ask(v!!.title, v.params, s.optJSONObject("with") ?: JSONObject()) { p -> s.put("with", p).put("title", v.would(p)); changed() }
+                "Take it away" -> remove(s, list, read)
+                "Change its settings" -> ui.ask(v!!.title, v.params, s.optJSONObject("with") ?: JSONObject()) { p -> remember(); s.put("with", p).put("title", v.would(p)); changed() }
                 "Change the check" -> editCond(s)
             }
         }
@@ -440,9 +507,9 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val read = find(steps) { it.optString("as") == c.optString("value").removePrefix("$").substringBefore('.') } ?: return
         val options = checks(read)
         act.ask.pick("Check", options.map { it.label } + "Choose a number…") { k ->
-            if (k < options.size) { s.put("if", options[k].cond).put("title", options[k].label); changed() }
+            if (k < options.size) { remember(); s.put("if", options[k].cond).put("title", options[k].label); changed() }
             else ui.ask("Below what?", mapOf("level" to "int & >=0"), JSONObject().put("level", c.optInt("than", 10))) { p ->
-                c.put("op", "<").put("than", p.optInt("level")); s.put("title", condWords(c)); changed()
+                remember(); c.put("op", "<").put("than", p.optInt("level")); s.put("title", condWords(c)); changed()
             }
         }
     }
@@ -460,9 +527,11 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         act.ask.pick("If what?", reads.map { it.title }, "Pick something to check first") { k ->
             val v = reads[k]
             val st = JSONObject().put("call", v.name).put("with", JSONObject()).put("title", v.title).put("as", nameFor(v))
-            insert(st)
+            remember()
+            insert(st, keep = true)
             val options = checks(st)
-            if (options.isNotEmpty()) insert(JSONObject().put("if", options[0].cond).put("title", options[0].label).put("then", JSONArray()).put("else", JSONArray()), into = true)
+            if (options.isNotEmpty()) insert(JSONObject().put("if", options[0].cond).put("title", options[0].label).put("then", JSONArray()).put("else", JSONArray()), into = true, keep = true)
+            lastAdded = st; refresh()
         }
     }
 
@@ -483,10 +552,20 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     // ---- Adding --------------------------------------------------------------
 
     private fun choose(v: Verb) {
+        if (v.reads && v.params.isEmpty() && v.fields.values.any { it.optString("kind") == "bool" }) {
+            val st = stepOf(v, JSONObject())
+            val check = checks(st).first()
+            remember()
+            insert(st, keep = true)
+            insert(JSONObject().put("if", check.cond).put("title", check.label).put("then", JSONArray()).put("else", JSONArray()), into = true, keep = true)
+            lastAdded = st
+            refresh()
+            return
+        }
         if (v.params.isEmpty()) { insert(stepOf(v, JSONObject())); return }
         ui.ask(v.title, v.params, JSONObject()) { p -> insert(stepOf(v, p)) }
     }
-    private fun stepOf(v: Verb, p: JSONObject) = JSONObject().put("call", v.name).put("with", p).put("title", v.would(p)).apply { if (v.reads) put("as", nameFor(v)) }
+    private fun stepOf(v: Verb, p: JSONObject) = JSONObject().put("call", v.name).put("with", p).put("title", if (v.name.endsWith(".toggle")) "Switch ${v.noun ?: v.title.lowercase()} over" else v.would(p)).apply { if (v.reads) put("as", nameFor(v)) }
 
     private fun nameFor(v: Verb): String {
         val base = mapOf("media" to "music", "notification" to "notes", "app" to "apps")[v.entity] ?: v.entity
@@ -497,7 +576,9 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     // Puts a step where the next one goes; an if takes the next ones into its Then.
-    private fun insert(st: JSONObject, into: Boolean = false) {
+    private fun insert(st: JSONObject, into: Boolean = false, keep: Boolean = false) {
+        if (!keep) remember()
+        lastAdded = st
         val items = this.into.objects().toMutableList()
         items.add(at.coerceIn(0, items.size), st)
         while (this.into.length() > 0) this.into.remove(0)
@@ -625,7 +706,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         trayBody.removeAllViews()
         val where = whereWords()
         when (mode) {
-            "" -> { trayLine.text = "Fits $where · hold a group: ring"; trayBody.addView(homeTray()) }
+            "" -> { trayLine.text = "Adds ${where.removePrefix("at ")}"; trayBody.addView(homeTray()) }
             "az" -> {
                 val all = (engine.verbs.filter { it.name != "torch.set" }.map { keyOf(it) } + routineKeys() + ifKey).sortedBy { it.label.lowercase() }
                 trayLine.text = "Every capability, A–Z · ${all.size}"
@@ -652,8 +733,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val owner = find(steps) { s -> s.optJSONArray("then") === into || s.optJSONArray("else") === into }
         return when {
             owner == null -> if (at >= steps.length()) "at the end" else "after step $at"
-            owner.optJSONArray("then") === into -> "into Then"
-            else -> "into Otherwise"
+            owner.optJSONArray("then") === into -> "under Then"
+            else -> "under Otherwise"
         }
     }
 
@@ -691,8 +772,9 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             addView(text(groupShort(g), 13f, look.ink, bold = true).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
             addView(LinearLayout(act).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(TierMark(act, "read", 10f)); addView(text("$reads ", 11f, Wash.blend(colour, look.ink, 0.45f), bold = true))
-                addView(TierMark(act, "act", 10f)); addView(text("$acts", 11f, Wash.blend(colour, look.ink, 0.45f), bold = true))
+                val ink = if (look.dark) Wash.blend(colour, look.ink, 0.7f) else Wash.blend(colour, look.ink, 0.45f)
+                addView(TierMark(act, look.dark, "read", 9f)); addView(text("$reads ", 10f, ink, bold = true).apply { isSingleLine = true })
+                addView(TierMark(act, look.dark, "act", 9f)); addView(text("$acts", 10f, ink, bold = true).apply { isSingleLine = true })
             })
             setOnClickListener { mode = g.id; family = ""; fillTray() }
             setOnLongClickListener { it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); ring(g); true }
@@ -702,8 +784,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun azKey() = LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         background = GradientDrawable().apply { cornerRadius = dp(16f); setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.12f)) }
-        addView(text("A–Z", 13f, look.ink, bold = true))
-        addView(text("${engine.verbs.size + engine.routines().size + 1}", 11f, look.soft, bold = true))
+        addView(text("A–Z", 13f, look.ink, bold = true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+        addView(text("${engine.verbs.size + engine.routines().size + 1}", 11f, look.soft, bold = true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
         setOnClickListener { mode = "az"; family = ""; fillTray() }
     }
 
@@ -745,7 +827,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             addView(text(k.label, if (wide) 14f else 13f, look.ink, bold = true).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END })
             addView(LinearLayout(act).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(TierMark(act, k.tier, 10f))
+                addView(TierMark(act, look.dark, k.tier, 10f))
                 if (wide) addView(text(" " + when (k.tier) { "read" -> "reads"; "flow" -> "flow"; else -> "acts" }, 11f, when (k.tier) { "read" -> readInk; "flow" -> flowInk; else -> actInk }, bold = true))
                 addView(text(" " + k.sub, if (wide) 11f else 10.5f, look.soft).apply {
                     isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -760,26 +842,43 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     // What fits where the next one goes, likeliest first, each with why.
     private fun suggestions(): List<Key> {
         val out = ArrayList<Key>()
+        val here = into.objects()
         fun add(k: Key?) { if (k != null && out.none { it.label == k.label }) out += k }
+        fun fresh(v: Verb) = here.none { it.optString("call") == v.name } && !v.name.endsWith(".toggle") && v.name != "torch.set"
         val before = readsBefore()
-        val prev = before.lastOrNull()
-        // After a read that can be checked: what to do with its answer.
-        if (prev != null && checks(prev).isNotEmpty() && find(steps) { it.has("if") && it.getJSONObject("if").optString("value").startsWith("\$${prev.optString("as")}.") } == null)
-            add(Key("If…", "uses ${prev.optString("title").lowercase()}", flowInk, "flow", "logic") { addIf() })
-        // Inside a branch: what goes with what it checked ("the torch is on": turn it off).
+        val prev = here.getOrNull(at - 1)?.takeIf { engine.verb(it.optString("call"))?.reads == true && it.optString("as").isNotEmpty() }
+        // Straight after a question nothing checks yet: what to check, ready to fill.
+        if (prev != null && !asks(prev, here.getOrNull(at)) && find(steps) { it.optJSONObject("if")?.optString("value")?.startsWith("\$${prev.optString("as")}.") == true } == null)
+            checks(prev).take(2).forEach { c -> add(Key(c.label + "…", "then do something", flowInk, "flow", "logic") { remember(); insert(JSONObject().put("if", c.cond).put("title", c.label).put("then", JSONArray()).put("else", JSONArray()), into = true, keep = true) }) }
+        // Inside a branch: what goes with what it found (the torch is on: turn it off).
         val owner = find(steps) { s -> s.optJSONArray("then") === into || s.optJSONArray("else") === into }
         if (owner != null) {
-            val ref = owner.getJSONObject("if").optString("value").removePrefix("$").substringBefore('.')
+            val c = owner.getJSONObject("if")
+            val ref = c.optString("value").removePrefix("$").substringBefore('.')
             val read = find(steps) { it.optString("as") == ref }?.let { engine.verb(it.optString("call")) }
-            if (read != null) engine.verbs.filter { !it.reads && it.entity == read.entity }.take(2).forEach { add(keyOf(it, "goes with ${read.title.lowercase()}")) }
-            add(engine.verb("notice.tell")?.let { keyOf(it, "can say what it found") })
+            if (read != null) {
+                val acts = engine.verbs.filter { !it.reads && it.entity == read.entity && fresh(it) }
+                val yes = c.opt("than") == true && c.optString("op") == "=="
+                val no = c.opt("than") == false && c.optString("op") == "=="
+                // Whether, in this branch, the thing is on (true), off (false) or neither (null).
+                val isOn = when { yes -> owner.optJSONArray("then") === into; no -> owner.optJSONArray("else") === into; else -> null }
+                val offWords = listOf("off", "stop", "pause", "mute", "close")
+                val onWords = listOf("on", "start", "play", "unmute", "open")
+                val fit = when (isOn) {
+                    true -> acts.filter { a -> offWords.any { a.name.substringAfterLast('.') == it } }
+                    false -> acts.filter { a -> onWords.any { a.name.substringAfterLast('.') == it } }
+                    null -> acts
+                }
+                (fit.ifEmpty { acts }).take(2).forEach { add(keyOf(it, "for ${read.noun ?: read.title.lowercase()}")) }
+            }
+            engine.verb("notice.tell")?.takeIf(::fresh)?.let { add(keyOf(it, "tell you what it found")) }
         }
         // Acts on the same thing as the step before.
-        val last = into.objects().getOrNull(at - 1)?.let { engine.verb(it.optString("call")) }
-        if (last != null) engine.verbs.filter { it.entity == last.entity && it.name != last.name && it.reads != last.reads && it.name != "torch.set" }.take(1).forEach { add(keyOf(it, "same as before")) }
-        engine.recent().mapNotNull(engine::verb).take(3).forEach { add(keyOf(it, "used lately")) }
+        val last = here.getOrNull(at - 1)?.let { engine.verb(it.optString("call")) }
+        if (last != null) engine.verbs.filter { it.entity == last.entity && it.name != last.name && it.reads != last.reads && fresh(it) }.take(1).forEach { add(keyOf(it, "also ${last.noun ?: "for " + last.title.lowercase()}")) }
         if (before.isEmpty()) add(Key("If…", "check something first", flowInk, "flow", "logic") { addIf() })
-        listOf("torch.toggle", "media.now", "battery.get", "notice.tell", "volume.set", "timer.start").mapNotNull(engine::verb).forEach { add(keyOf(it, "a good start")) }
+        engine.recent().mapNotNull(engine::verb).filter(::fresh).take(3).forEach { add(keyOf(it, "used lately")) }
+        listOf("torch.get", "battery.get", "notice.tell", "media.now", "volume.set", "timer.start").mapNotNull(engine::verb).filter(::fresh).forEach { add(keyOf(it, "a good start")) }
         return out
     }
 
@@ -912,10 +1011,10 @@ private fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNul
 // Reads, acts, flow: an eye, a bolt, a diamond. Shape and colour both, so
 // they read apart without colour.
 @SuppressLint("ViewConstructor")
-class TierMark(c: Context, private val tier: String, size: Float = 12f) : View(c) {
+class TierMark(c: Context, dark: Boolean, private val tier: String, size: Float = 12f) : View(c) {
     private val s = c.dp(size)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = when (tier) { "read" -> 0xFF2F5FD0.toInt(); "act" -> 0xFFD2511F.toInt(); else -> 0xFF6A7590.toInt() }
+        color = when (tier) { "read" -> if (dark) 0xFF8FB0FF.toInt() else 0xFF2F5FD0.toInt(); "act" -> if (dark) 0xFFFF8F5E.toInt() else 0xFFD2511F.toInt(); else -> if (dark) 0xFFA5B0C8.toInt() else 0xFF6A7590.toInt() }
         style = if (tier == "act") Paint.Style.FILL else Paint.Style.STROKE
         strokeWidth = s * 0.11f; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
     }
@@ -960,9 +1059,9 @@ class RingView(
     private val big = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 20f * d; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); color = look.ink }
     private val small = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f * d; color = look.soft }
     private val path = Path()
-    private val read = TierMark(c, "read", 11f)
-    private val act = TierMark(c, "act", 11f)
-    private val flow = TierMark(c, "flow", 11f)
+    private val read = TierMark(c, look.dark, "read", 11f)
+    private val act = TierMark(c, look.dark, "act", 11f)
+    private val flow = TierMark(c, look.dark, "flow", 11f)
     private val card = if (look.dark) look.card else Color.WHITE
     private val ink get() = Wash.blend(colour, look.ink, 0.45f)
 
