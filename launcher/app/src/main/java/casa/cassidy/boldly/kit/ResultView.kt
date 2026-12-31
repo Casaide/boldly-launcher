@@ -62,6 +62,10 @@ class ResultView(context: Context, private val look: Look, private val strands: 
 
     // For a widget on home: no tabs, nothing to tap inside, at most `rows` rows.
     var compact = false
+    // Fills the height it's given (a widget on home), pictures taking what's left.
+    var fill = false
+    // What a file's part says about its data, over what the shape says.
+    var hint: Picture.Hint? = null
     var rows = 24
 
     init { orientation = VERTICAL }
@@ -128,7 +132,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     fun show(verb: String, value: Any?) {
         spinner?.cancel(); spinner = null
         verbName = verb
-        val p = Picture.of(verb, value).let { if (prefer.isNotEmpty()) it.asKind(prefer) else it }
+        val p = Picture.of(verb, value, hint).let { if (prefer.isNotEmpty()) it.asKind(if (prefer == "nearby" && "nearby" !in it.views) "rings" else prefer) else it }
         picture = p
         draw(p)
         onShown?.invoke(p.says, value, p.place)
@@ -139,7 +143,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         kind = p.kind
         val shown = p.views.filter { it != "raw" || p.views.size > 1 }
         if (shown.size > 1 && !compact) addView(tabs(shown, p.kind) { k -> picture?.let { draw(it.asKind(k)); onPicked?.invoke(k) } }, LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-        addView(body(p), LayoutParams(-1, if (compact) -1 else -2))
+        addView(body(p), LayoutParams(-1, if (fill) -1 else -2))
     }
 
     private fun body(p: Picture): View = when (p.kind) {
@@ -147,10 +151,9 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         "trace" -> column(Spark(context, look, strands).also { s -> p.series.takeLast(40).forEach { v -> s.set(JSONObject().put("value", v)) { it } } }.let { sized(it, 64) },
             small("${p.series.size} readings · low ${Picture.say(p.series.min())} · high ${Picture.say(p.series.max())}"))
         "plot", "bars" -> bars(p)
-        "nearby" -> column(Nearby(context, look, strands, p.marks, p.unit, if (compact) 3 else 6).let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it },
-            small(if (compact) "Nearer the middle: stronger signal, not direction" else "Nearer the middle means a stronger signal. It can't tell which way.").apply { if (compact) maxLines = 1 })
+        "nearby", "rings" -> rings(p.marks.map { it.item }, p.rings)
         "chart" -> column(OverTime(context, look, strands, p.marks.mapNotNull { m -> m.value?.let { v -> Picture.whenOf(m.item.opt(p.time))?.let { it to v } } }, p.unit)
-            .let { if (compact) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it })
+            .let { if (fill) it.apply { layoutParams = LayoutParams(-1, 0, 1f) } else it })
         "meters" -> bars(p)
         "board" -> board(p)
         "table" -> table(p)
@@ -158,6 +161,22 @@ class ResultView(context: Context, private val look: Look, private val strands: 
         "fields" -> fields(p.fields)
         "raw" -> raw(p.raw)
         else -> small(p.says)
+    }
+
+    // Things around a centre (Rings), with a key for its colours and its line.
+    fun rings(items: List<JSONObject>, props: JSONObject): View {
+        val r = Rings(context, look, strands, if (compact) 3 else 6).apply { set(items, props) }
+        val parts = mutableListOf<View>(if (fill) r.apply { layoutParams = LayoutParams(-1, 0, 1f) } else r)
+        if (r.kinds.isNotEmpty()) parts += TextView(context).apply {
+            val b = android.text.SpannableStringBuilder()
+            r.kinds.forEach { k ->
+                val at = b.length; b.append("● "); b.setSpan(android.text.style.ForegroundColorSpan(r.colourOf(k)), at, at + 1, 0)
+                b.append(if (k.length <= 3 && runCatching { android.graphics.Color.parseColor(k) }.isFailure) k.uppercase() else Picture.words(k)).append("   ")
+            }
+            text = b; textSize = 12f; setTextColor(look.soft); maxLines = if (compact) 1 else 2; ellipsize = TextUtils.TruncateAt.END
+        }
+        if (r.caption.isNotEmpty()) parts += small(r.caption).apply { if (compact) { maxLines = 1; ellipsize = TextUtils.TruncateAt.END } }
+        return column(*parts.toTypedArray())
     }
 
     // Rows of label, bar and reading; a plot's signals scale from -100 to -30 dBm.
@@ -452,7 +471,7 @@ class ResultView(context: Context, private val look: Look, private val strands: 
     companion object {
         // A view's name on screen.
         fun viewName(k: String) = mapOf("plot" to "Signal", "bars" to "Bars", "meters" to "Meters", "board" to "Board", "table" to "List", "trace" to "Trace",
-            "readout" to "Number", "place" to "Place", "fields" to "Details", "raw" to "Raw", "nearby" to "Nearby", "chart" to "Over time")[k] ?: k
+            "readout" to "Number", "place" to "Place", "fields" to "Details", "raw" to "Raw", "nearby" to "Nearby", "rings" to "Rings", "chart" to "Over time")[k] ?: k
 
         private fun night(c: Context) = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }

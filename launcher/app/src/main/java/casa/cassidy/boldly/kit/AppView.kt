@@ -398,6 +398,7 @@ class AppActivity : Activity() {
     private val render by lazy {
         val icons = IconStore(this, dp(40f).toInt()).apply { begin(look.dark) }
         WidgetRender(this, icons, Engine.of(this).store, look) { e -> act(e) }.also { r ->
+            r.strands = strands
             r.bind = { f -> binds.add(f); runCatching(f) }
             r.missing = "–"
             r.parts["Card"] = { p, m -> card(p, m) }

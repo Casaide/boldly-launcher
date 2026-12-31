@@ -88,6 +88,7 @@ class AbilityUi(private val act: HomeActivity) {
     // those; the search box narrows whatever is showing.
     fun open() {
         timedCache = null
+        card.close(now = true)
         val c = act
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(28f).toInt()) }
         val sheet = panel("What Boldly can do", "Put together") { act.arrange.closeFolder(); compose(JSONArray(), "") }
