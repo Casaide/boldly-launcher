@@ -1,5 +1,5 @@
-step 13
-done: 13 press Keep it
+step 14
+nothing on screen says 'Put on home'
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -10,7 +10,7 @@ tile (dock) Messages at 615,1508
 text 'NEW' at 351,60
 text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
-text '11:27' at 113,105
+text '11:28' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -22,5 +22,3 @@ text 'Settings' at 105,1508
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text '“Is the torch on?” is in your hold menu' at 305,1422
-button 'Put on home' at 486,1422
