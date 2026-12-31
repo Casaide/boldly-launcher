@@ -1,5 +1,5 @@
-step 46
-done: 46 tap 680 1331
+step 47
+done: 47 tap 680 1331
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -88,7 +88,7 @@ text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
 text 'At what time?' at 360,1006
-button '7' at 360,1051
+button '7:30' at 360,1051
 button 'Every day' at 134,1106
 button 'Weekdays' at 359,1106
 button 'Weekends' at 585,1106
