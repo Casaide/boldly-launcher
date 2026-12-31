@@ -31,3 +31,4 @@
 30 done: 30 type Low battery
 31 done: 31 press Keep it
 32 done: 32 tap 660 1396
+33 done: 33 press Keep it

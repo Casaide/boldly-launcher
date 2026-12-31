@@ -1,5 +1,5 @@
-step 32
-done: 32 tap 660 1396
+step 33
+done: 33 press Keep it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -85,3 +85,7 @@ text 'Tap to let Boldly read your notifications, on this phone only' at 188,251
 text 'Make it yours' at 360,304
 text "This home comes from home.json, dock.json and theme.json. Change one and it changes here. Swipe this card away when you're done." at 360,336
 button 'All apps' at 360,1446
+text 'Turn on “Low battery”?' at 360,1331
+text 'Each time, it will do this without asking:&#10;• Tell me&#10;&#10;Turn it off any time, from What Boldly can do.' at 360,1397
+button 'Turn it on' at 360,1486
+button 'Not now' at 360,1531
