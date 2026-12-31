@@ -64,6 +64,8 @@ class HomeActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("boldly", MODE_PRIVATE) }
     private val ease = PathInterpolator(0.2f, 0f, 0f, 1f)
     private var open = false
+    // True while the sheet animates to open or closed.
+    private var sheetMoving = false
     private var back: Any? = null
 
     // Safe start: if home closed unexpectedly twice soon after opening, it
@@ -113,13 +115,13 @@ class HomeActivity : Activity() {
         home.date.setOnClickListener { catchup.tap() }
         Inbox.listen { refreshWidgets() }
         widgets = Widgets(this, icons, store, folder, Live(this, store))
-        render = WidgetRender(this, icons, store, setup.look, ::widgetAction)
+        render = WidgetRender(this, icons, store, setup.look, ::widgetAction).also { it.strands = Wash.colours(setup) }
         arrange.widgets = ::widgetView
         arrange.onWidgetRemoved = { item -> widgets.delete(item.optInt("id", -1)) }
         arrange.bindAndInsert = { info, item, pos -> widgets.bind(info) { id -> if (id != null) arrange.insert(item.put("id", id), pos) } }
         widgets.live.onChange { main.post { refreshWidgets() } }
         pages = Pages(this, folder, widgets) { name ->
-            widgets.spec(name)?.let { spec -> MadeWidget(this, name, spec, render, widgets.live, ::askFor).apply { setOnClickListener { tapWidget(name, spec) } } }
+            widgets.spec(name)?.let { spec -> madeWidget(name, spec).apply { setOnClickListener { tapWidget(name, spec, this) } } }
         }
         pages.home = home
         pages.onSettled = { on -> backCallback(on || open) }
@@ -162,7 +164,7 @@ class HomeActivity : Activity() {
         // The sheet waits just below the screen, still drawn, so its first
         // open has nothing left to prepare.
         stage.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (!open && bottom - top != oldBottom - oldTop) sheet.translationY = (bottom - top).toFloat()
+            if (bottom - top != oldBottom - oldTop) stage.post { restSheet() }
             if (bottom - top != oldBottom - oldTop) paintSheet()
         }
 
@@ -210,6 +212,7 @@ class HomeActivity : Activity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        stage.endDrag()
         main.removeCallbacks(tick)
         background.pause()
         casa.cassidy.boldly.link.Link.pause()
@@ -253,15 +256,16 @@ class HomeActivity : Activity() {
     }
 
     // Closes menus, folders and All apps, as a drag starts.
-    fun closeAll() {
+    fun closeAll(keepPage: Boolean = false) {
         catchup.close(now = true)
         if (abilities.card.showing) abilities.card.close(now = true)
         // Unsaved code stays open: Home never throws away someone's typing.
         if (code.showing && !code.unsaved()) code.close(now = true)
         menu.dismiss()
         arrange.closeFolder()
-        if (open) settle(false)
-        pages.home()
+        stage.endDrag()
+        if (open || sheet.translationY != stage.height.toFloat()) settle(false)
+        if (!keepPage) pages.home()
     }
 
     private var washFor = ""
@@ -289,7 +293,7 @@ class HomeActivity : Activity() {
     private fun apply() {
         if (renderLook?.let { it.paper != setup.look.paper || it.ink != setup.look.ink || it.accent != setup.look.accent || it.card != setup.look.card || it.dark != setup.look.dark } != false) {
             renderLook = setup.look
-            render = WidgetRender(this, icons, store, setup.look, ::widgetAction)
+            render = WidgetRender(this, icons, store, setup.look, ::widgetAction).also { it.strands = Wash.colours(setup) }
             arrange.home.forget { it is WidgetFrame }
         }
         paintWindow()
@@ -585,8 +589,8 @@ class HomeActivity : Activity() {
             item.has("widget") -> {
                 val name = item.optString("widget")
                 val spec = widgets.spec(name) ?: return null
-                MadeWidget(this, name, spec, render, widgets.live, ::askFor).apply {
-                    setOnClickListener { tapWidget(name, spec) }
+                madeWidget(name, spec).apply {
+                    setOnClickListener { tapWidget(name, spec, this) }
                 }
             }
             item.has("android") -> widgets.hostView(item) ?: return null
@@ -602,8 +606,30 @@ class HomeActivity : Activity() {
         }
     }
 
+    // A widget file drawn: a reading (Readings.kt) or a made view.
+    private fun madeWidget(name: String, spec: org.json.JSONObject): View =
+        if (spec.has("reading")) ReadingWidget(this, name, spec, render) else MadeWidget(this, name, spec, render, widgets.live, ::askFor)
+
+    // A reading opened whole in the result card, in the view it was picked
+    // in; on home (widget set) picking another view changes the widget too.
+    fun openReading(call: String, with: org.json.JSONObject, view: String, title: String, widget: String?) =
+        abilities.card.run(call, with, "widget", view = view, title = title, widget = widget)
+
+    // A capability's answer put on home as a widget, in the view picked.
+    fun addReading(call: String, with: org.json.JSONObject, view: String, title: String, value: Any? = null) = io.execute {
+        val item = Readings.add(this, call, with, view, title, value)
+        main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }
+    }
+
+    // A reading on home shown another way: its file changes, then home.
+    fun setReadingView(name: String, view: String) = io.execute {
+        Readings.setView(this, name, view)
+        main.post { reload() }
+    }
+
     // A Claude-made widget made for this screen: its full view, or an app.
-    private fun tapWidget(name: String, spec: org.json.JSONObject) {
+    private fun tapWidget(name: String, spec: org.json.JSONObject, v: View? = null) {
+        if (v is ReadingWidget) { v.open(); return }
         val tap = spec.optString("tap", if (spec.has("full")) "full" else "")
         when {
             tap == "full" && spec.has("full") -> openFull(spec)
@@ -675,7 +701,7 @@ class HomeActivity : Activity() {
     }
 
     private fun refreshWidgets() {
-        for (i in 0 until arrange.home.childCount) ((arrange.home.getChildAt(i) as? WidgetFrame)?.content as? MadeWidget)?.refresh()
+        for (i in 0 until arrange.home.childCount) ((arrange.home.getChildAt(i) as? WidgetFrame)?.content)?.let { (it as? MadeWidget)?.refresh(); (it as? ReadingWidget)?.refresh() }
         pages.refresh()
     }
 
@@ -685,6 +711,14 @@ class HomeActivity : Activity() {
             if (t.h > 1) add(MenuItem("Shorter") { arrange.resize(t.index, t.w, t.h - 1) })
             if (t.w < 4) add(MenuItem("Wider") { arrange.resize(t.index, t.w + 1, t.h) })
             if (t.w > 1) add(MenuItem("Narrower") { arrange.resize(t.index, t.w - 1, t.h) })
+            // A reading: the other views its answer fits, and reading it now.
+            (widgetContent(t) as? ReadingWidget)?.let { r ->
+                val kept = Readings.kept(this@HomeActivity, r.name)
+                if (!r.custom) kept?.value?.let { v -> casa.cassidy.boldly.kit.Picture.of(r.call, v).views.filter { it != "raw" && it != r.view }.forEach { k ->
+                    add(MenuItem("Show as ${casa.cassidy.boldly.kit.ResultView.viewName(k).lowercase()}") { setReadingView(r.name, k) })
+                } }
+                add(MenuItem("Read it now") { Readings.read(this@HomeActivity, r.name, r.call, r.with, "widget") { refreshWidgets() } })
+            }
             if (t.item.has("widget")) add(MenuItem("See the code") { code.open(widgets.spec(t.item.optString("widget"))?.optString("title") ?: t.item.optString("widget"), "widget", t.item.optString("widget")) })
             add(MenuItem("Remove") { arrange.remove(Source.Home(t.index)) })
         }
@@ -693,12 +727,15 @@ class HomeActivity : Activity() {
         menu.show(stage, Rect(r.centerX(), r.top, r.centerX(), r.top), title, items)
     }
 
+    private fun widgetContent(t: Tile.WidgetTile): View? = (0 until arrange.home.childCount).map { arrange.home.getChildAt(it) }
+        .filterIsInstance<WidgetFrame>().firstOrNull { it.tile.key == t.key }?.content
+
     // The Add widget picker.
     private fun openPicker() {
         val onHome = arrange.homeTiles().filterIsInstance<Tile.WidgetTile>().map { it.key.removePrefix("widget:") }.toSet()
         lateinit var picker: Picker
         picker = Picker(this, widgets, icons, store, setup.look, Wash.colours(setup), wall, arrange.home.cellWidth(), arrange.home.cellHeight,
-            made = { name -> widgets.spec(name)?.let { MadeWidget(this, name, it, render, widgets.live, ::askFor) } ?: View(this) },
+            made = { name -> widgets.spec(name)?.let { madeWidget(name, it) } ?: View(this) },
             add = { item, info ->
                 arrange.closeFolder()
                 if (info == null) arrange.insert(item, arrange.homeSize())
@@ -709,8 +746,18 @@ class HomeActivity : Activity() {
         arrange.openSheet(picker.build(onHome) { arrange.closeFolder() })
     }
 
+    // The same picker, for a page beside home: a tap adds the widget there.
+    fun openWidgetPicker(title: String, on: Set<String>, add: (org.json.JSONObject, android.appwidget.AppWidgetProviderInfo?) -> Unit) {
+        val picker = Picker(this, widgets, icons, store, setup.look, Wash.colours(setup), wall, arrange.home.cellWidth(), arrange.home.cellHeight,
+            made = { name -> widgets.spec(name)?.let { MadeWidget(this, name, it, render, widgets.live, ::askFor) } ?: View(this) },
+            add = { item, info -> arrange.closeFolder(); add(item, info) },
+            lift = { _, _, _, _, _ -> false }, move = { _, _ -> }, drop = { _, _ -> }, cancel = {})
+        arrange.openSheet(picker.build(on, title) { arrange.closeFolder() })
+    }
+
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        waiting = false
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
         if (code == BackgroundSheet.PHOTO) { data?.data?.takeIf { result == RESULT_OK }?.let(backgrounds::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
@@ -726,6 +773,27 @@ class HomeActivity : Activity() {
     override fun onStop() {
         super.onStop()
         widgets.stop()
+        // Left for another app: home is clean when you come back, with no
+        // question or list still open over it. Not while Boldly itself asked
+        // Android for something (a photo, a widget, a file) and waits for it.
+        // The page you were on stays (the screen going off stops home too).
+        if (!waiting) { ask.close(now = true); firstRun.left(); closeAll(keepPage = true) }
+    }
+
+    // Boldly opened another screen for an answer and is waiting for it.
+    private var waiting = false
+
+    @Deprecated("Activity result")
+    override fun startActivityForResult(intent: Intent, code: Int, options: android.os.Bundle?) {
+        waiting = true
+        super.startActivityForResult(intent, code, options)
+    }
+
+    // A widget's own setup screen opens this way.
+    @Deprecated("Activity result")
+    override fun startIntentSenderForResult(intent: android.content.IntentSender, code: Int, fill: Intent?, mask: Int, values: Int, extra: Int, options: android.os.Bundle?) {
+        waiting = true
+        super.startIntentSenderForResult(intent, code, fill, mask, values, extra, options)
     }
 
     // Other parts of Boldly add their own lines to the home hold menu here.
@@ -734,7 +802,7 @@ class HomeActivity : Activity() {
     private val recent by lazy { Recent(this) }
     // Capabilities: first touched on the main thread (home's tiles), as AppStore needs.
     val engine by lazy { Engine.of(this) }
-    private val abilities by lazy { AbilityUi(this) }
+    val abilities by lazy { AbilityUi(this) }
 
     // Opening one of yours in Put together (RanCard).
     fun editRoutine(name: String) = abilities.edit(name)
@@ -762,6 +830,8 @@ class HomeActivity : Activity() {
     fun capabilityIcon(glyph: String, colour: Int): View = abilities.icon(glyph, false, 26f, colour)
     fun aboveDock() = home.dock.height + home.paddingBottom + dp(14f).toInt()
     fun putOnHome(verb: String) = io.execute {
+        // A reading goes on as a widget showing its answer, not a button.
+        if (engine.verb(verb)?.reads == true) { val item = Readings.add(this, verb, org.json.JSONObject(), "", engine.title(verb)); main.post { arrange.insert(item, arrange.homeSize()); notice("On your home screen", null) }; return@execute }
         val made = engine.save(engine.title(verb), org.json.JSONArray().put(org.json.JSONObject().put("call", verb)))
         main.post { abilities.place(made) }
     }
@@ -784,7 +854,24 @@ class HomeActivity : Activity() {
             if (inAllApps(t.name)) MenuItem("Hide from All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, false) } else MenuItem("Show in All apps", menu.mark(R.drawable.g_app)) { showInAllApps(t.name, true) },
             MenuItem("What Boldly can do", menu.mark(R.drawable.g_spark)) { abilities.open() },
             MenuItem("Remove from home", menu.mark(R.drawable.g_remove)) { arrange.remove(Source.Home(t.index)) },
+            MenuItem("Delete", menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { deleteRoutine(t.name, t.title) },
         ))
+    }
+
+    // Deletes one of yours: its file, its tiles on home and in the dock, its
+    // place in All apps. Says first if other routines run it. Undo brings it all back.
+    fun deleteRoutine(name: String, title: String) {
+        arrange.closeFolder()
+        val users = engine.usedBy(name)
+        val note = if (users.isEmpty()) "Its tile on home goes too. You can undo this right after."
+            else "${users.joinToString(", ")} ${if (users.size == 1) "runs" else "run"} it, and will stop working. You can undo this right after."
+        ask.confirm("Delete $title?", note, "Delete") {
+            io.execute {
+                folder.deleteRoutine(name, "Deleted $title")
+                engine.record("routine.delete", org.json.JSONObject().put("name", name), "hold menu", "done")
+                main.post { reload(); notice("$title deleted", "Undo" to { undo() }) }
+            }
+        }
     }
     private val PICK = 31
 
@@ -1161,11 +1248,16 @@ class HomeActivity : Activity() {
     // A small note just above the dock, with one action. Goes by itself.
     // An app that newly offers capabilities: said once on home, with Look,
     // which shows everything it offers before anything is turned on.
+    // Only apps: a plugin is a script the person made in Terminal themselves.
+    // All the new ones make one card, said once.
+    private val offerCard by lazy { OfferCard(this) }
     private fun offerNews() {
         if (!resumed) return
-        val o = engine.offers.fresh().firstOrNull() ?: return
-        engine.offers.told(o)
-        notice("${o.label} can add ${o.verbs.length()} things Boldly can do", "Look" to { abilities.approve(o) })
+        val fresh = engine.offers.fresh()
+        if (fresh.isEmpty()) return
+        fresh.forEach { engine.offers.told(it) }
+        val apps = fresh.filter { it.plugin.isEmpty() }
+        offerCard.show(apps, setup.look, home.dock.height + home.paddingBottom + dp(16f).toInt())
     }
 
     // Turns one of Boldly's built-in packs on or off (What Boldly can do),
@@ -1192,8 +1284,11 @@ class HomeActivity : Activity() {
             elevation = dp(6f)
             val p = dp(18f).toInt()
             setPadding(p, dp(12f).toInt(), p, dp(12f).toInt())
-            addView(android.widget.TextView(context).apply { this.text = text; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()) })
+            // The words wrap; the button always keeps its room.
+            addView(android.widget.TextView(context).apply { this.text = text; textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 3 },
+                android.widget.LinearLayout.LayoutParams(-2, -2, 1f))
             if (action != null) addView(android.widget.TextView(context).apply {
+                isSingleLine = true
                 this.text = action.first; textSize = 15f
                 setTextColor(Wash.blend(look.accent, 0xFFFFFFFF.toInt(), 0.55f))
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -1204,7 +1299,7 @@ class HomeActivity : Activity() {
             translationY = dp(12f)
         }
         val bottom = home.dock.height + home.paddingBottom + dp(20f).toInt()
-        stage.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = bottom })
+        stage.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = bottom; leftMargin = dp(16f).toInt(); rightMargin = dp(16f).toInt() })
         pill.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(ease).start()
         bar = pill
         main.postDelayed({ if (bar === pill) { pill.animate().alpha(0f).setDuration(200).withEndAction { stage.removeView(pill) }.start(); bar = null } }, 8000)
@@ -1263,13 +1358,24 @@ class HomeActivity : Activity() {
     // Opens or closes the sheet from wherever it is now.
     private fun settle(toOpen: Boolean, velocity: Float = 0f) {
         open = toOpen
+        sheetMoving = true
         val target = if (toOpen) 0f else stage.height.toFloat()
         val distance = abs(sheet.translationY - target)
         val time = if (abs(velocity) > 300) (distance / abs(velocity) * 1000 * 1.6f).toLong() else (distance / stage.height * 360).toLong()
         sheet.animate().translationY(target).setDuration(time.coerceIn(140, 360)).setInterpolator(ease).withEndAction {
+            sheetMoving = false
             if (!toOpen) { scroll.scrollTo(0, 0); fillAll() }
+            // The screen's height may have changed on the way.
+            restSheet()
         }.start()
         backCallback(toOpen || pages.showing)
+    }
+
+    // Puts a sheet that nothing is moving back fully open or fully closed.
+    private fun restSheet() {
+        if (stage.dragging) return
+        val y = SheetRest.target(sheet.translationY, stage.height.toFloat(), open, false, sheetMoving) ?: return
+        sheet.translationY = y
     }
 
     fun backCallback(on: Boolean) {
@@ -1306,6 +1412,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        stage.post { restSheet() }
         main.postDelayed({ offerNews() }, 1500)
         main.removeCallbacks(tick)
         main.post(tick)
@@ -1316,6 +1423,7 @@ class HomeActivity : Activity() {
         main.postDelayed({ showNotice() }, 600)
         main.postDelayed({ maker.resumed() }, 400)
         catchup.resumed()
+        firstRun.back()
     }
 
     // A change that came over the link with Claude: home reloads by itself
@@ -1344,7 +1452,8 @@ class HomeActivity : Activity() {
         private var originY = 0f
         private var start = 0f
         private var atTop = true
-        private var dragging = false
+        var dragging = false
+            private set
         // A sideways drag between home and its pages.
         private var paging = false
         private var startAt = 0f
@@ -1359,7 +1468,18 @@ class HomeActivity : Activity() {
             return super.dispatchTouchEvent(e)
         }
 
+        // A drag that won't get its finger lift (home left, menus closed for
+        // it): the sheet goes to whichever end it was nearer.
+        fun endDrag() {
+            if (!dragging) return
+            dragging = false
+            settle(SheetRest.dropped(sheet.translationY, height.toFloat()))
+        }
+
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            // A sheet left part way, with nothing moving it, goes back to rest
+            // first, whatever the touch lands on: it must never sit over the dock.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && !dragging) restSheet()
             if (e.actionMasked == MotionEvent.ACTION_DOWN) layer = LayersView.owned(this, BASE, e.x, e.y) || arrange.sheetOpen || menu.showing
             if (layer) return false
             when (e.actionMasked) {
@@ -1370,8 +1490,8 @@ class HomeActivity : Activity() {
                     if (sheet.translationY != 0f && sheet.translationY != height.toFloat()) {
                         // Nearly open: it finishes at once and the touch scrolls the list,
                         // rather than catching a sheet that can't go any higher.
-                        if (open && sheet.translationY < height * 0.2f) { sheet.animate().cancel(); sheet.translationY = 0f; return false }
-                        sheet.animate().cancel(); begin(e); return true
+                        if (open && sheet.translationY < height * 0.2f) { sheet.animate().cancel(); sheetMoving = false; sheet.translationY = 0f; return false }
+                        sheet.animate().cancel(); sheetMoving = false; begin(e); return true
                     }
                 }
                 MotionEvent.ACTION_MOVE -> return decide(e)
@@ -1423,12 +1543,15 @@ class HomeActivity : Activity() {
             originY = e.y
             start = sheet.translationY
             sheet.animate().cancel()
+            sheetMoving = false
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (layer) return true
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Caught here already (the sheet or the pages mid-move): keep that.
+                    if (dragging || paging) return true
                     // Nothing under the finger wanted it: empty space.
                     down(e)
                     if (!open) postDelayed(holdEmpty, ViewConfiguration.getLongPressTimeout().toLong())
@@ -1456,7 +1579,8 @@ class HomeActivity : Activity() {
                         if (toOpen && !open) main.postDelayed({ opened() }, 400)
                         settle(toOpen, v)
                     }
-                    dragging = false
+                    // A touch that never became a drag leaves nothing part way.
+                    if (!dragging) restSheet() else dragging = false
                 }
             }
             return true

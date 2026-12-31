@@ -22,16 +22,18 @@ class Picture(
     val place: JSONObject? = null,
     val raw: String = "",
     val says: String = "",
+    val time: String = "",            // the field holding each item's time, for a chart over time
+    val rings: JSONObject = JSONObject(), // how Rings places the items (see Rings): ring, near, far, steps, centre…
 ) {
     class Mark(val label: String, val value: Double?, val state: String?, val item: JSONObject)
 
-    fun asKind(k: String) = if (k in views) Picture(k, views, field, unit, good, marks, series, number, fields, place, raw, says) else this
+    fun asKind(k: String) = if (k in views) Picture(k, views, field, unit, good, marks, series, number, fields, place, raw, says, time, rings) else this
 
     // How a field is known: by its name, as the entities type them.
     private class Kind(val kind: String, val unit: String, val good: String = "")
 
     // Per verb: which field holds the list, and what kind its items' field is.
-    class Hint(val items: String = "", val field: String = "", val kind: String = "", val unit: String = "", val noun: String = "")
+    class Hint(val items: String = "", val field: String = "", val kind: String = "", val unit: String = "", val noun: String = "", val time: String = "", val rings: JSONObject? = null)
 
     companion object {
         val HINTS = mapOf(
@@ -52,10 +54,14 @@ class Picture(
         private val PERCENT = setOf("percent", "level", "battery", "volume")
         private val STATE = setOf("status", "state", "health")
         private val NAME = listOf("name", "title", "label", "ssid", "id", "address")
+        private val STEPS = setOf("hops", "steps", "jumps")
+        private val TIME = listOf("time", "at", "when", "timestamp", "ts", "date", "t")
 
-        fun of(verb: String, v: Any?): Picture {
+        // hint: what a file's part says about its data (items, field, kind,
+        // unit, time, rings), over the verb's own.
+        fun of(verb: String, v: Any?, given: Hint? = null): Picture {
             if (v == null || v == JSONObject.NULL || v == Unit) return Picture("", emptyList(), says = "Done")
-            val hint = HINTS[verb]
+            val hint = given ?: HINTS[verb]
             var x: Any? = v
             var field = ""
             var noun = hint?.noun.orEmpty()
@@ -110,24 +116,48 @@ class Picture(
                     ?: keys.firstOrNull { it in STATE }?.let { it to Kind("state", "", "ok") }
                     ?: ("" to null)
             }
-            val marks = items.map { o -> Mark(label(o), (o.opt(f) as? Number)?.toDouble(), (o.opt(f) as? String), o) }
+            // Any other field that is a number in most items can be drawn as bars.
+            val number = f.ifEmpty { hint?.field.orEmpty() }.ifEmpty { keys.filter { key -> key !in TIME && key != "id" && items.count { it.opt(key) is Number } * 2 > items.size }.firstOrNull { it !in NAME }.orEmpty() }
+            val marks = items.map { o -> Mark(label(o), (o.opt(number) as? Number)?.toDouble(), (o.opt(f) as? String), o) }
             val what = noun.ifEmpty { "items" }.let { if (items.size == 1) it.removeSuffix("s") else it }
             if (items.isEmpty()) return Picture("table", listOf("table", "raw"), raw = raw, says = "No ${noun.ifEmpty { "items" }}")
+            // Items that each carry a time and a number are a line over time, shown first.
+            val time = hint?.time?.takeIf { it.isNotEmpty() } ?: TIME.firstOrNull { t -> items.count { it.has(t) && whenOf(it.opt(t)) != null } * 2 > items.size }.orEmpty()
+            val chart = if (time.isNotEmpty() && number.isNotEmpty() && marks.count { it.value != null } >= 2) listOf("chart") else emptyList()
+            val given = hint?.rings
+            // Steps away (hops) or a "here": rings first, each step a ring.
+            val stepKey = keys.firstOrNull { it in STEPS }
+            if (k == null && (stepKey != null || items.any { it.opt("here") is Boolean })) {
+                val near = items.count { it.optBoolean("here") }
+                return Picture("rings", listOf("rings", "table", "raw"), stepKey.orEmpty(), marks = marks, raw = raw, rings = given ?: JSONObject().put("steps", true).apply { if (stepKey != null) put("ring", stepKey) },
+                    says = "${items.size} $what" + if (near > 0) ", $near close by" else "")
+            }
+            val ringsOf = { f2: String -> given ?: JSONObject().put("ring", f2) }
             return when (k?.kind) {
                 "signal" -> {
                     val top = marks.filter { it.value != null }.maxByOrNull { it.value!! }
-                    Picture("plot", listOf("plot", "bars", "table", "raw"), f, k.unit, marks = marks.sortedByDescending { it.value ?: -999.0 }, raw = raw,
+                    Picture((chart + "plot").first(), chart + listOf("plot", "nearby", "table", "raw"), f, k.unit, marks = if (chart.isEmpty()) marks.sortedByDescending { it.value ?: -999.0 } else marks, raw = raw, time = time,
+                        rings = given ?: JSONObject().put("ring", f).put("near", if (k.unit == "dB") 50 else -35).put("far", if (k.unit == "dB") 0 else -100).put("caption", "Nearer the middle: stronger signal. Not direction."),
                         says = "${items.size} $what" + (top?.let { ", strongest ${it.label} at ${say(it.value!!)} ${k.unit}" } ?: ""))
                 }
-                "percent" -> Picture("meters", listOf("meters", "table", "raw"), f, k.unit, marks = marks, raw = raw, says = "${items.size} $what")
+                "percent" -> Picture((chart + "meters").first(), chart + listOf("meters", "table", "raw"), f, k.unit, marks = marks, raw = raw, time = time, says = "${items.size} $what")
                 "state" -> {
                     val bad = marks.count { it.state != null && it.state != k.good }
                     Picture("board", listOf("board", "table", "raw"), f, good = k.good, marks = marks, raw = raw,
                         says = if (items.size == 1) "${marks[0].label} is ${marks[0].state}" else if (bad == 0) "All ${items.size} $what ${k.good}" else "$bad of ${items.size} $what not ${k.good}")
                 }
-                else -> Picture("table", listOf("table", "raw"), marks = marks, raw = raw,
+                else -> Picture((chart + "table").first(), chart + listOf("table") + (if (number.isNotEmpty() && chart.isEmpty()) listOf("bars", "rings") else emptyList()) + "raw", number, unitOf(number), marks = marks, raw = raw, time = time, rings = ringsOf(number),
                     says = "${items.size} $what" + marks.take(3).joinToString(", ", ": ") { it.label }.takeIf { marks.any { m -> m.label.isNotEmpty() } }.orEmpty())
             }
+        }
+
+        // A time as milliseconds: epoch seconds or milliseconds, or an ISO date ("2026-12-31T10:00:00Z").
+        fun whenOf(v: Any?): Long? = when (v) {
+            is Number -> v.toDouble().let { if (it > 1e11) it.toLong() else if (it > 1e8) (it * 1000).toLong() else null }
+            is String -> runCatching { java.time.OffsetDateTime.parse(v).toInstant().toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.Instant.parse(v).toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.LocalDateTime.parse(v).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
+            else -> null
         }
 
         private fun isPlace(o: JSONObject) = (o.has("lat") || o.has("latitude")) && (o.has("lon") || o.has("lng") || o.has("longitude"))
@@ -145,7 +175,7 @@ class Picture(
 
         private fun rank(k: String) = when (k) { "name", "title", "label" -> 0; "id" -> 2; else -> 1 }
 
-        private fun unitOf(f: String) = when (f) { "percent", "level" -> "%"; "rssi" -> "dBm"; "metres", "accuracy" -> "m"; else -> "" }
+        private fun unitOf(f: String) = when (f.lowercase()) { "percent", "level" -> "%"; "rssi" -> "dBm"; "metres", "meters", "accuracy" -> "m"; "celsius" -> "°C"; "fahrenheit" -> "°F"; "watts" -> "W"; "volts" -> "V"; else -> "" }
 
         fun words(k: String) = k.replace('_', ' ').replace(Regex("([a-z])([A-Z])"), "$1 $2").lowercase().replaceFirstChar { it.uppercase() }
 

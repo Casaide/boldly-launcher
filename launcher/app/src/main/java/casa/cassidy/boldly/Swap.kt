@@ -21,8 +21,8 @@ object Swap {
     private val OURS = setOf("GUIDE.md", "apps.json", "status.json")
     private val MARK = Regex("^<!-- boldly:file ([\\w./-]+) -->$")
     private val NAMED = Regex("\\b((?:home|dock|theme|menu|agents)\\.(?:json|cue)|widgets/[\\w-]+\\.(?:json|cue)|pages/[\\w-]+\\.(?:json|cue)|apps/[a-z0-9][a-z0-9-]*/[\\w./-]+\\.json|routines/[\\w-]+\\.cue|GUIDE\\.md|apps\\.json|status\\.json)\\b")
-    // Whole apps (apps/<name>/<file>.json, comments allowed) and yours (routines/<name>.cue).
-    private val MADE = Regex("^(apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.json|routines/[a-z0-9][\\w-]{0,40}\\.cue)$")
+    // Whole apps (apps/<name>/<file>.json, comments allowed), yours (routines/<name>.cue) and plugins (plugins/<name>/plugin.cue and its script).
+    private val MADE = Regex("^(apps/[a-z0-9][a-z0-9-]{0,40}/(?:[\\w-]+/)?[\\w-]+\\.json|routines/[a-z0-9][\\w-]{0,40}\\.cue|plugins/[a-z][a-z0-9-]{0,30}/(?:plugin\\.cue|[\\w-]{1,40}\\.js))$")
     private val FENCE = Regex("^(`{3,})")
     private val FILE = Regex("^(home|dock|theme|menu|agents)(?:\\s*\\(\\d+\\)|-\\d+)?\\.(?:json|cue)$", RegexOption.IGNORE_CASE)
     private val WIDGET = Regex("^widgets/([\\w-]+)\\.(?:json|cue)$")
@@ -80,7 +80,7 @@ object Swap {
                 if (!e.isDirectory) {
                     n++
                     val path = e.name.replace('\\', '/')
-                    val inner = Regex("(apps/.+|routines/.+|widgets/.+|pages/.+|[^/]+)$").find(path.substringAfter("boldly/"))?.value ?: path
+                    val inner = Regex("(apps/.+|routines/.+|plugins/.+|widgets/.+|pages/.+|[^/]+)$").find(path.substringAfter("boldly/"))?.value ?: path
                     val body = tidy(z.readBytes().take(1_000_000).toByteArray().decodeToString())
                     val (key, why) = place(inner, body)
                     if (key != null) files[key] = body else why?.let { skipped += it }

@@ -40,6 +40,8 @@ class Offers(private val context: Context) {
     private val prefs = context.getSharedPreferences("boldly-offers", Context.MODE_PRIVATE)
     @Volatile var found: List<Offer> = emptyList()
         private set
+    // Plugins in the Boldly folder (Plugins.kt) are offers too, under one made-up package.
+    val plugins = Plugins(context).apply { runCatching { watch { onChange?.invoke() } } }
 
     fun find(): List<Offer> {
         val pm = context.packageManager
@@ -55,7 +57,7 @@ class Offers(private val context: Context) {
                 val text = pm.getResourcesForApplication(s.applicationInfo).openRawResource(res).use { it.readBytes().decodeToString() }
                 Offer(s.packageName, label, cert(s.packageName), JSONObject(text))
             }.getOrNull())
-        }
+        } + runCatching { plugins.find() }.getOrDefault(emptyList())
         return found
     }
 
@@ -128,7 +130,8 @@ class Offers(private val context: Context) {
     fun turnOff(o: Offer) = prefs.edit().remove(o.key).apply()
     // Ones the person hasn't been told about: each is said once, ever, and a
     // no (or no answer) isn't asked again. It stays under From your apps.
-    fun fresh() = found.filter { it.problem.isEmpty() && !prefs.contains(it.key) && !prefs.getBoolean("told:${it.key}", false) }
+    // Plugins never: they come from the folder, put there on purpose.
+    fun fresh() = found.filter { it.pkg != Plugins.PKG && it.problem.isEmpty() && !prefs.contains(it.key) && !prefs.getBoolean("told:${it.key}", false) }
     fun told(o: Offer) = prefs.edit().putBoolean("told:${o.key}", true).apply()
     // Was on once, but the app changed what it offers, its key or (a script) its hash.
     fun changed(o: Offer) = prefs.contains(o.key) && !on(o)
@@ -142,8 +145,8 @@ class Offers(private val context: Context) {
             val params = v.optJSONObject("params")?.let { p -> p.keys().asSequence().associateWith { p.optString(it) } }.orEmpty()
             val role = v.optString("role")
             Verb("${o.name}.$k", v.optString("title", k), if (role == "private") "act" else v.optString("tier", "read"),
-                glyphs.optString(k, "app"), "${o.label}: ${v.optString("title", k)}" + if (role == "private") " (your own messages)" else "",
-                params, risky = role == "send" || v.optBoolean("confirm")) { p -> call(o, k, p) }
+                glyphs.optString(k, "app"), (v.optString("summary").ifEmpty { "From ${o.label}" }) + if (role == "private") " (your own messages)" else "",
+                params, risky = role == "send" || v.optBoolean("confirm")) { p -> if (o.pkg == Plugins.PKG) plugins.run(o, k, p) else call(o, k, p) }
         }.toList()
     }
 

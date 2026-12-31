@@ -113,7 +113,7 @@ class Pages(
     private fun pad(c: LinearLayout) = c.setPadding(act.dp(16f).toInt(), top + act.dp(28f).toInt(), act.dp(16f).toInt(), bottom + act.dp(32f).toInt())
 
     // Live values changed: Boldly's widgets on pages redraw.
-    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh() }; p.header?.invoke() }
+    fun refresh() = built.values.forEach { p -> p.made.forEach { (it as? MadeWidget)?.refresh(); (it as? ReadingWidget)?.refresh() }; p.header?.invoke() }
 
     // ---- Moving between pages ---------------------------------------------
 
@@ -440,23 +440,14 @@ class Pages(
 
     // Add a widget from the page itself: an app that has widgets, then which one.
     private fun addWidget(page: String) {
-        val pm = act.packageManager
-        val all = runCatching { widgets.manager.installedProviders }.getOrNull().orEmpty()
-            .filter { it.provider.packageName != act.packageName }
-        val byApp = all.groupBy { it.provider.packageName }.map { (pkg, list) ->
-            Triple(pkg, runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg), list)
-        }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.second })
-        val mine = widgets.names()
-        val choices = mine.map { n -> (widgets.spec(n)?.optString("title")?.takeIf { it.isNotBlank() } ?: n) + " (Boldly)" } + byApp.map { it.second }
-        if (choices.isEmpty()) { act.notice("No app on this phone offers a widget", null); return }
-        act.ask.pick("Add a widget to this page", choices) { k ->
-            if (k < mine.size) { edit(page) { it += JSONObject().put("widget", mine[k]) }; return@pick }
-            val (_, label, list) = byApp[k - mine.size]
-            fun add(p: AppWidgetProviderInfo) = widgets.bind(p) { id ->
-                if (id != null) edit(page) { it += JSONObject().put("android", p.provider.flattenToShortString()).put("id", id) }
-            }
-            if (list.size == 1) add(list[0])
-            else act.ask.pick(label, list.map { it.loadLabel(pm) }) { add(list[it]) }
+        // The same picker as home's, with every widget shown at its size;
+        // on a page it fits its content, so no size is kept.
+        val on = (folder.page(page)?.optJSONArray("items") ?: JSONArray()).list().filterIsInstance<JSONObject>()
+            .mapNotNull { o -> o.optString("widget").takeIf { it.isNotEmpty() }?.let { "g:$it" } }.toSet()
+        act.openWidgetPicker("Add a widget to this page", on) { item, info ->
+            item.remove("size")
+            if (info == null) edit(page) { it += item }
+            else widgets.bind(info) { id -> if (id != null) edit(page) { it += item.put("id", id) } }
         }
     }
 

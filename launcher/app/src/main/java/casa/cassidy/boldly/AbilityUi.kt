@@ -40,6 +40,8 @@ class AbilityUi(private val act: HomeActivity) {
     // Reads and anything run from the sheet open the result card at once;
     // one of yours tapped on home (torch on, quiet) just says what it did.
     private fun go(name: String, params: JSONObject, cause: String) {
+        // One of yours that is a reading on its own shows its answer.
+        engine.lone(name)?.let { (verb, with) -> card.run(verb, with, cause, title = engine.title(name)) { r -> other(verb, r) }; return }
         val v = engine.verb(name)
         if (cause == "home" && (v == null || !v.reads)) return quick(name, params, cause)
         card.run(name, params, cause) { r -> other(name, r) }
@@ -87,6 +89,7 @@ class AbilityUi(private val act: HomeActivity) {
     // those; the search box narrows whatever is showing.
     fun open() {
         timedCache = null
+        card.close(now = true)
         val c = act
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(28f).toInt()) }
         val sheet = panel("What Boldly can do", "Put together") { act.arrange.closeFolder(); compose(JSONArray(), "") }
@@ -116,10 +119,15 @@ class AbilityUi(private val act: HomeActivity) {
                 val recent = engine.recent().mapNotNull { n -> hits.firstOrNull { it.optString("name") == n && it.optString("kind") == "verb" } }
                 if (recent.isNotEmpty()) { list.addView(heading("RECENTLY USED")); recent.forEach { list.addView(row(it)) } }
                 // Apps that offer capabilities, off until the person has seen them.
-                val waiting = engine.offers.found.filter { !engine.offers.on(it) }
-                if (waiting.isNotEmpty()) {
+                val waiting = engine.offers.found.filter { !engine.offers.on(it) }.partition { it.pkg == Plugins.PKG }
+                if (waiting.second.isNotEmpty()) {
                     list.addView(heading("FROM YOUR APPS"))
-                    waiting.forEach { o -> list.addView(offerRow(o)) }
+                    waiting.second.forEach { o -> list.addView(offerRow(o)) }
+                }
+                // Plugins (websites and feeds), off until turned on.
+                if (waiting.first.isNotEmpty()) {
+                    list.addView(heading("PLUGINS"))
+                    waiting.first.forEach { o -> list.addView(offerRow(o)) }
                 }
             }
             engine.allGroups().filter { picked.isEmpty() || it.id in picked }.forEach { g ->
@@ -277,8 +285,13 @@ class AbilityUi(private val act: HomeActivity) {
             val how = when { v?.optString("role") == "send" -> "reaches other people · asks every time"; v?.optString("role") == "private" -> "your own messages · asks"; v?.optString("tier") == "act" -> "does something · asks"; else -> "reads" }
             "• ${v?.optString("title", k) ?: k}  ($how)"
         }.joinToString("\n")
-        act.ask.confirm("Use ${o.label} in Boldly?", "${o.label} offers:\n$lines\n\nSigned by ${o.cert.take(23)}…\nNothing runs until you use it, and you can turn it off here.", "Turn on") {
+        // A plugin has no signature: say where its files are and every site it reaches instead.
+        val plugin = o.pkg == Plugins.PKG
+        val who = if (plugin) "A plugin from ${o.file.optString("from")}. It reaches ${o.file.optJSONArray("reaches")?.let { r -> (0 until r.length()).joinToString(", ") { r.optString(it) } }} and nothing else." +
+            (if (o.file.has("site")) "\nYou'll sign in on the site next, once." else "") else "Signed by ${o.cert.take(23)}…"
+        act.ask.confirm("Use ${o.label} in Boldly?", "${o.label} offers:\n$lines\n\n$who\nNothing runs until you use it, and you can turn it off here.", "Turn on") {
             engine.offers.turnOn(o); engine.refreshOffers(); act.arrange.closeFolder(); act.notice("What ${o.label} offers is in What Boldly can do", null)
+            if (plugin && o.file.has("site")) SiteActivity.open(act, o.plugin)
         }
     }
 
@@ -298,7 +311,7 @@ class AbilityUi(private val act: HomeActivity) {
                 orientation = LinearLayout.VERTICAL
                 setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
+                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2; if (text.isNullOrEmpty()) visibility = View.GONE })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             // Yours: change it, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
@@ -336,9 +349,11 @@ class AbilityUi(private val act: HomeActivity) {
             add(MenuItem("Put on home", act.menu.mark(R.drawable.g_home)) { putOnHome(name) })
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
+            if (routine) add(MenuItem("Delete", act.menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { act.deleteRoutine(name, engine.title(name)) })
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })
+            engine.offers.offerOf(name.substringBefore('.'))?.takeIf { it.file.has("site") }?.let { o -> add(MenuItem("Open ${o.label}", act.menu.mark(R.drawable.g_net), "Sign in, or use the site") { act.arrange.closeFolder(); SiteActivity.open(act, o.plugin) }) }
             engine.offers.offerOf(name.substringBefore('.'))?.let { o -> add(MenuItem("Turn off ${o.label}", act.menu.mark(R.drawable.g_remove), "Everything it added") { engine.offers.turnOff(o); engine.refreshOffers(); act.arrange.closeFolder() }) }
             if (engine.allowance(name) != null) add(MenuItem("Ask me again", act.menu.mark(R.drawable.g_undo)) { engine.forget(name) })
         }
@@ -348,6 +363,9 @@ class AbilityUi(private val act: HomeActivity) {
     // Placing one of the phone's own on home makes it one of yours first.
     fun putOnHome(name: String) {
         val verb = engine.verb(name)
+        // A reading (or one of yours that is just a reading) goes on as a widget showing its answer.
+        engine.lone(name)?.let { (call, with) -> act.addReading(call, with, "", engine.title(name)); act.arrange.closeFolder(); return }
+        if (verb != null && verb.reads && !name.endsWith(".watch")) { ask(verb.title, verb.params, JSONObject()) { p -> act.arrange.closeFolder(); act.addReading(name, p, "", verb.would(p)) }; return }
         if (verb == null) { place(name); return }
         ask(verb.title, verb.params, JSONObject()) { p ->
             work.execute {

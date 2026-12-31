@@ -115,6 +115,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     fun open(from: JSONArray = JSONArray(), named: String = "", file: String? = null, starts: JSONObject? = null) {
+        act.abilities.card.close(now = true)
         exampleShown = false
         steps = JSONArray(from.toString())
         editing = file
@@ -801,14 +802,22 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             }
             return
         }
-        work.execute {
-            val made = engine.save(t, saved, was, null)
-            act.main.post {
-                close()
-                if (was != null) { act.reload(); act.notice("“$t” saved", null) }
-                else { act.addToMenu(made, t); kept(made, t, "") {} }
+        // What it does without asking is settled here, where it's listed, not
+        // at its first run from home. Risky ones still ask every time.
+        val acts = engine.needs(JSONObject().put("title", t).put("steps", saved)).filter { !it.risky }
+        val save = { always: Boolean ->
+            work.execute {
+                if (always) engine.allowAlways(JSONObject().put("title", t).put("steps", saved))
+                val made = engine.save(t, saved, was, null)
+                act.main.post {
+                    close()
+                    if (was != null) { act.reload(); act.notice("“$t” saved", null) }
+                    else { act.addToMenu(made, t); kept(made, t, "") {} }
+                }
             }
         }
+        if (acts.isEmpty()) { save(false); return }
+        act.ask.confirm("Let “$t” do this without asking?", acts.joinToString("\n") { "• ${it.title}" }, "Yes, always", other = "Ask each time" to { save(false) }, no = "Cancel") { save(true) }
     }
 
     // Says where a kept one is, with Put on home right there (not a note that fades).
