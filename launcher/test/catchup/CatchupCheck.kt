@@ -74,6 +74,16 @@ fun main() {
     check("a notice gets no quick replies", notice.isNull("reply") && notice.getJSONArray("suggest").length() == 0)
     check("a person saying they couldn't come is still a person", Catchup.digest(listOf(Note("s2", "com.whatsapp", "WhatsApp", "msg", "Ana", "Sorry, couldn't make it", canReply = true, postedAt = now - min)), now = now).getJSONArray("people").getJSONObject(0).optString("kind") == "person")
 
+    val twice = Catchup.digest(listOf(
+        Note("t1", "com.example.chat", "Chat", "msg", "Robin", "First", conversation = "", canReply = true, postedAt = now - min),
+        Note("t2", "org.example.other", "Other", "msg", "Robin", "Second", canReply = true, postedAt = now - 2 * min)), now = now)
+    check("one name twice reads once: ${twice.optString("says")}", twice.optString("says") == "Robin wrote twice.")
+    val mix = Catchup.digest(listOf(
+        Note("m1", "com.example.chat", "Chat", "msg", "Robin", "a", canReply = true, postedAt = now - min),
+        Note("m2", "org.example.other", "Other", "msg", "robin", "b", canReply = true, postedAt = now - 2 * min),
+        Note("m3", "com.example.chat", "Chat", "msg", "Kai", "c", canReply = true, postedAt = now - 3 * min)), now = now)
+    check("repeated names drop out of a list: ${mix.optString("says")}", mix.optString("says") == "Robin and Kai wrote.")
+
     if (failed > 0) { println("$failed failed"); kotlin.system.exitProcess(1) }
     println("all passed")
 }
