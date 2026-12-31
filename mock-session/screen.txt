@@ -1,5 +1,5 @@
-step 48
-done: 48 type 22.00
+step 49
+done: 49 press Use this time
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -11,11 +11,12 @@ text 'NEW' at 351,60
 text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
 button 'Back' at 28,54
-text 'PLAYGROUND' at 346,39
-button 'Name it' at 346,61
+text 'PLAYGROUND' at 312,39
+button 'Name it' at 312,61
+button 'Undo' at 604,54
 button 'Code' at 675,54
-text 'When you tap it' at 385,112
-text 'Tap to make it start by itself' at 385,131
+text 'At 22:00' at 385,112
+text 'Starts by itself · tap to change' at 385,131
 text 'If battery is below 20%' at 386,192
 text ' Battery 100%, the battery is charging · so Otherwise' at 392,213
 text 'PRETEND' at 70,249
@@ -76,7 +77,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:37' at 113,105
+text '11:38' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -87,10 +88,3 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-text 'At what time?' at 360,1006
-button '22.00' at 360,1051
-button 'Every day' at 134,1106
-button 'Weekdays' at 359,1106
-button 'Weekends' at 585,1106
-button 'Use this time' at 360,1166
-button 'Cancel' at 360,1211
