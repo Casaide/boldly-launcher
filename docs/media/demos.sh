@@ -331,4 +331,90 @@ stop
 shot 6-videos-end
 fi
 
+# 7. Ask an agent for a plugin: its answer is one folder; turn it on, read
+# it, put it on home as a widget.
+if want 7; then
+curl -s -m 20 https://www.nasa.gov/feeds/iotd-feed/ | head -c 1200; echo
+put home-start.cue home.cue
+home 6
+rec 7-plugin
+sleep 2
+adb push "$here/answer-plugin.md" /data/local/tmp/answer.md > /dev/null
+adb shell 'am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)" -n '$app'/.OpenActivity' > /dev/null
+sleep 6
+shot 7-1-answer
+press 'Try it' 5
+shot 7-2-tried
+if [ -z "$(at 'Turn on')" ]; then
+  adb shell am start -W -n $app/.HomeActivity --es allow boldly.plugin/space > /dev/null
+  sleep 5
+fi
+shot 7-3-turn-on
+press 'Turn on' 4
+home 3
+adb shell input swipe 360 600 360 600 1000
+sleep 3
+press 'What Boldly can do' 5
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -n "$(at 'Space picture of the day')" ] && break
+  adb shell input swipe 360 1250 360 650 400
+  sleep 1
+done
+press 'Space picture of the day' 3
+press 'Allow' 3
+sleep 12
+shot 7-4-stories
+adb shell input swipe 360 1200 360 700 600
+sleep 3
+adb shell input swipe 360 700 360 1200 600
+sleep 2
+press 'Add to home as' 8
+shot 7-5-home
+stop
+for f in $(adb shell ls $folder/widgets | tr -d '\r'); do echo "== $f"; adb shell cat $folder/widgets/$f; done | head -40
+fi
+
+# 8. A page beside home: swipe right for search and widgets.
+if want 8; then
+put space.cue widgets/space.cue
+put trains.cue widgets/trains.cue
+put page-left.cue pages/left.cue
+put home-pages.cue home.cue
+home 10
+rec 8-page
+sleep 3
+adb shell input swipe 80 800 650 800 450
+sleep 6
+shot 8-1-page
+adb shell input swipe 360 1300 360 600 700
+sleep 4
+shot 8-2-page-down
+adb shell input swipe 360 600 360 1300 700
+sleep 3
+adb shell input swipe 650 800 80 800 450
+sleep 4
+stop
+fi
+
+# 9. The Playground: start from an example, see it live, see the same as text.
+if want 9; then
+put home-start.cue home.cue
+home 6
+rec 9-playground
+adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
+sleep 6
+shot 9-1-welcome
+press 'Tell me when the battery is low' 6
+shot 9-2-example
+press 'Try it' 4
+press 'Allow' 3
+press 'Just this once' 3
+sleep 4
+shot 9-3-tried
+press 'Code' 5
+shot 9-4-code
+press 'Code' 4
+stop
+fi
+
 echo done
