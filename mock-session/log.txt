@@ -4,3 +4,4 @@
 3 done: 3 tap 360 1446
 4 done: 4 tap 266 575
 5 done: 5 press Allow
+6 done: 6 press Is the torch on?
