@@ -18,3 +18,4 @@
 17 done: 17 tap 300 524
 18 done: 18 tap 110 515
 19 done: 19 hold 300 524 800
+20 done: 20 press Change its settings

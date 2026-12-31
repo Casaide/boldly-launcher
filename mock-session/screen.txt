@@ -1,5 +1,5 @@
-step 19
-done: 19 hold 300 524 800
+step 20
+done: 20 press Change its settings
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -81,7 +81,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:28' at 113,105
+text '11:29' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
@@ -92,6 +92,8 @@ button 'All apps' at 360,1446
 text 'Camera' at 275,1508
 text 'Phone' at 445,1508
 text 'Messages' at 615,1508
-button 'Take it away' at 360,1417
-button 'Change its settings' at 360,1466
+text 'Tell me' at 360,1304
+button 'title' at 360,1349
+button 'open?' at 360,1410
+button 'Done' at 360,1486
 button 'Cancel' at 360,1531
