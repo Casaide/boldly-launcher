@@ -179,7 +179,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     }
 
     private fun refresh() {
-        strands.clear()
+        strands.clear(); stateViews.clear(); ifViews.clear()
         canvas.removeAllViews()
         codeButton.background = GradientDrawable().apply { cornerRadius = dp(19f); if (codeOn) setColor(look.ink) else { setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) } }
         codeButton.setTextColor(if (codeOn) look.paper else look.ink)
@@ -252,18 +252,12 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         head.addView(ui.icon(if (routine) engine.routine(s.optString("run"))?.let(engine::glyphOf) ?: "routine" else v?.glyph ?: "spark", routine, 40f, colour))
         val words = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(px(12f), 0, 0, 0) }
         words.addView(text(s.optString("title").ifEmpty { v?.title ?: engine.title(s.optString("run")) }, 15f, look.ink, bold = true))
-        val state = when (found?.first) {
-            "did" -> v?.says(found.second) ?: ui.say(call, found.second)
-            "pretend" -> found.second.toString()
-            "held" -> "would " + found.second.toString().replaceFirstChar { it.lowercase() }
-            "failed" -> found.second.toString()
-            else -> if (runs > 0) "waits" else "…"
-        }
+        val state = stateText(s)
         words.addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
             addView(TierMark(act, tier))
             addView(text(" " + (if (routine) "runs" else if (tier == "read") "reads" else "acts"), 12f, if (tier == "read") readInk else actInk, bold = true))
-            addView(text(" · $state", 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text(" · $state", 12f, look.soft).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; stateViews[s] = this }, LinearLayout.LayoutParams(0, -2, 1f))
         })
         head.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         head.setOnClickListener { into = list; at = i + 1; refresh() }
@@ -272,6 +266,36 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         // A read's number can be pretended, to see what the rest would do.
         pretendable(s)?.let { (field, real) -> outer.addView(pretendBar(s, field, real, colour)) }
         return outer
+    }
+
+    // What a step did on the last live run, in a few words.
+    private fun stateText(s: JSONObject): String {
+        val found = live[s]
+        val call = s.optString("call")
+        return when (found?.first) {
+            "did" -> engine.verb(call)?.says(found.second) ?: ui.say(call, found.second)
+            "pretend" -> found.second.toString()
+            "held" -> "would " + found.second.toString().replaceFirstChar { it.lowercase() }
+            else -> if (runs > 0) "waits" else "…"
+        }
+    }
+
+    // The views a live run changes, so a drag can update them in place.
+    private val stateViews = IdentityHashMap<JSONObject, TextView>()
+    private class IfViews(val strands: View, val now: TextView, val then: TextView, val otherwise: TextView) { var lit = -1 }
+    private val ifViews = IdentityHashMap<JSONObject, IfViews>()
+    private var dragging = false
+
+    private fun paintLive() {
+        stateViews.forEach { (s, tv) -> tv.text = " · ${stateText(s)}" }
+        ifViews.forEach { (s, v) ->
+            val way = live[s]?.first
+            v.now.text = " " + when (way) { "yes" -> "now yes"; "no" -> "now no"; else -> "checks" }
+            v.then.setTextColor(if (way == "yes") look.accent else look.soft)
+            v.otherwise.setTextColor(if (way == "no") look.accent else look.soft)
+            (v.strands as? Branches)?.lit = when (way) { "yes" -> 0; "no" -> 1; else -> -1 }
+            v.strands.invalidate()
+        }
     }
 
     // The number field of a read an if looks at (or its first number), with
@@ -290,16 +314,22 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         setPadding(px(14f), px(4f), px(6f), 0)
         val on = pretend[s]
         val max = if (field.contains("percent") || field == "level") 100 else maxOf(100, (real * 2).toInt())
-        addView(text(if (on != null) "PRETEND ${on.first} ${fmt(on.second)}" else "PRETEND", 11f, Wash.blend(colour, look.ink, 0.35f), bold = true).apply { letterSpacing = 0.06f; minWidth = px(84f) })
+        val label = text(if (on != null) "PRETEND ${on.first} ${fmt(on.second)}" else "PRETEND", 11f, Wash.blend(colour, look.ink, 0.35f), bold = true).apply { letterSpacing = 0.06f; minWidth = px(84f) }
+        addView(label)
         addView(SeekBar(act).apply {
             this.max = max
             progress = (on?.second ?: real).toInt().coerceIn(0, max)
             progressTintList = android.content.res.ColorStateList.valueOf(colour)
             thumbTintList = android.content.res.ColorStateList.valueOf(colour)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(b: SeekBar, p: Int, user: Boolean) { if (user) { pretend[s] = field to p.toDouble(); later() } }
-                override fun onStartTrackingTouch(b: SeekBar) { scroller.requestDisallowInterceptTouchEvent(true) }
-                override fun onStopTrackingTouch(b: SeekBar) { changed(keepTray = true) }
+                override fun onProgressChanged(b: SeekBar, p: Int, user: Boolean) {
+                    if (!user) return
+                    pretend[s] = field to p.toDouble()
+                    label.text = "PRETEND $field ${p}"
+                    later()
+                }
+                override fun onStartTrackingTouch(b: SeekBar) { dragging = true; b.parent?.requestDisallowInterceptTouchEvent(true) }
+                override fun onStopTrackingTouch(b: SeekBar) { dragging = false; refresh(); later() }
             })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         if (on != null) addView(text("Real", 12f, look.accent, bold = true).apply {
@@ -311,6 +341,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private fun ifBlock(s: JSONObject, list: JSONArray, i: Int): View {
         val outer = Branches(act).apply { orientation = LinearLayout.VERTICAL }
         strands += outer
+        var nowView: TextView? = null
+        val labels = ArrayList<TextView>()
         val way = live[s]?.first
         val head = shell(false)
         head.addView(ui.icon("if", false, 40f, flowInk))
@@ -320,7 +352,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             addView(LinearLayout(act).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(2f), 0, 0)
                 addView(TierMark(act, "flow"))
-                addView(text(" " + when (way) { "yes" -> "now yes"; "no" -> "now no"; else -> "checks" }, 12f, look.soft))
+                addView(text(" " + when (way) { "yes" -> "now yes"; "no" -> "now no"; else -> "checks" }, 12f, look.soft).also { nowView = it })
             })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         head.setOnClickListener { editCond(s) }
@@ -333,7 +365,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             val lit = (way == "yes" && key == "then") || (way == "no" && key == "else")
             row.addView(LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(text(label, 11f, if (lit) look.accent else look.soft, bold = true).apply {
+                addView(text(label, 11f, if (lit) look.accent else look.soft, bold = true).also { labels += it }.apply {
                     letterSpacing = 0.1f; setPadding(px(6f), px(26f), 0, 0)
                     setOnClickListener { into = branch; at = branch.length(); refresh() }
                 })
@@ -342,6 +374,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         }
         outer.lit = when (way) { "yes" -> 0; "no" -> 1; else -> -1 }
         outer.addView(row)
+        ifViews[s] = IfViews(outer, nowView!!, labels[0], labels[1])
         return outer
     }
 
@@ -489,7 +522,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
                 live.clear(); live.putAll(found)
                 found.forEach { (s, p) -> if (p.first == "did") lastReal[s] = p.second }
                 if (!r.ok) lastFailed(r.error)
-                refresh()
+                if (dragging) paintLive() else refresh()
             }
         }
     }
@@ -731,6 +764,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val last = into.objects().getOrNull(at - 1)?.let { engine.verb(it.optString("call")) }
         if (last != null) engine.verbs.filter { it.entity == last.entity && it.name != last.name && it.reads != last.reads && it.name != "torch.set" }.take(1).forEach { add(keyOf(it, "same as before")) }
         engine.recent().mapNotNull(engine::verb).take(3).forEach { add(keyOf(it, "used lately")) }
+        if (before.isEmpty()) add(Key("If…", "check something first", flowInk, "flow", "logic") { addIf() })
         listOf("torch.toggle", "media.now", "battery.get", "notice.tell", "volume.set", "timer.start").mapNotNull(engine::verb).forEach { add(keyOf(it, "a good start")) }
         return out
     }
