@@ -338,6 +338,7 @@ adb shell "sed -i 's/^look: .*/look: \"$look\"/' $folder/theme.cue"
 home 12
 adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
 sleep 8
+press "Wait" 2
 shot 9-$look-1-welcome
 press "Start from scratch" 5
 shot 9-$look-2-started
