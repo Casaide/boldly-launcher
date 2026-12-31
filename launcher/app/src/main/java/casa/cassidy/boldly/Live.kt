@@ -92,6 +92,7 @@ class Live(private val context: Context, private val store: AppStore) {
         val pc = if (level < 0) 0 else level * 100 / scale
         return JSONObject().put("percent", pc).put("level", pc / 100.0).put("charging", charging)
             .put("text", "$pc%" + if (charging) ", charging" else "")
+            .put("says", if (charging) "Battery, charging" else "Battery")
     }
 
     private fun calendar(): JSONObject {

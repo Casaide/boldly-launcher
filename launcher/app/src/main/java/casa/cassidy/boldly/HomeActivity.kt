@@ -122,7 +122,7 @@ class HomeActivity : Activity() {
         }
         pages.home = home
         pages.onSettled = { on -> backCallback(on || open) }
-        pages.onMove = { at, l, r -> background.pan(at, l, r) }
+        pages.onMove = { at, l, r -> background.pan(at, l, r); home.hint.pages = l to r }
         // Still while anything covers home: All apps, a menu, a drag, a sheet.
         background = StrandsView(this) { !resumed || sheet.translationY < stage.height || arrange.busy || menu.showing || moment.playing }.apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0f }
         usage = Usage(this)
@@ -803,6 +803,7 @@ class HomeActivity : Activity() {
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         waiting = false
+        if (code == HOME_ROLE) { if (isHome()) notice("Boldly is your home screen", null); return }
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
         if (code == BackgroundSheet.PHOTO) { data?.data?.takeIf { result == RESULT_OK }?.let(backgrounds::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
@@ -823,6 +824,7 @@ class HomeActivity : Activity() {
         // Android for something (a photo, a widget, a file) and waits for it.
         // The page you were on stays (the screen going off stops home too).
         if (!waiting) { ask.close(now = true); firstRun.left(); closeAll(keepPage = true) }
+        homeOffered = false
     }
 
     // Boldly opened another screen for an answer and is waiting for it.
@@ -919,6 +921,32 @@ class HomeActivity : Activity() {
         }
     }
     private val PICK = 31
+    private val HOME_ROLE = 32
+
+    // Whether Android uses Boldly as the home screen.
+    fun isHome() = getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+
+    // Android's own question: make Boldly the home screen.
+    fun askHome() {
+        val roles = getSystemService(android.app.role.RoleManager::class.java)
+        runCatching { startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), HOME_ROLE) }
+            .onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) } }
+    }
+
+    // Someone who opened Boldly from the app list is asked whether it should
+    // be the home screen: right after the first choice, or on coming back if
+    // they left that choice. At most once a visit and three times in all;
+    // after that, the hold menu keeps the way to do it.
+    private var homeOffered = false
+    // The very first resume: onCreate already asks the first choice.
+    private var firstResume = true
+    fun offerHome() {
+        val times = prefs.getInt("home-offers", 0)
+        if (homeOffered || times >= 3 || firstRun.showing || ask.showing || isHome()) return
+        homeOffered = true
+        prefs.edit().putInt("home-offers", times + 1).apply()
+        ask.confirm("Make Boldly your home screen?", "Then the Home button brings you here. Your apps stay as they are, and you can switch back in your phone's settings.", "Make it home") { askHome() }
+    }
 
     // A menu list's rows: the read's answer at path, one row per item, each
     // filled in from the item's fields ("{name}") and running each.run with
@@ -972,6 +1000,7 @@ class HomeActivity : Activity() {
     // Testing tools only with "dev": true.
     private fun holdHome(x: Float, y: Float) {
         val spec = folder.menu()
+        pageUnderWidget(spec)
         val items = menuItems(spec)
         val r = Rect(x.toInt(), y.toInt(), x.toInt(), y.toInt())
         val tiles = ArrayList<MenuItem>()
@@ -992,6 +1021,8 @@ class HomeActivity : Activity() {
         if (maker.recent && "use-copied" !in placed) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
         // Extras (Link with…) go near the top, unless menu.cue places them ({do: "link"}).
         if ("link" !in placed) rows.addAll(0, homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) })
+        // Opened from the app list but not the home screen yet: the way to make it one comes first.
+        if (!isHome()) rows.add(0, Part.Row(MenuItem("Make Boldly your home screen", menu.mark(R.drawable.g_home), "So Home brings you here") { askHome() }))
         // A menu someone changed keeps theirs; the new default is one tap away.
         if (Menus.older(spec)) rows += Part.Row(MenuItem("Try the new menu", menu.mark(R.drawable.g_spark), "Calmer, with groups. Yours is kept for Undo") { useNewMenu() })
         while (rows.lastOrNull() == Part.Line) rows.removeAt(rows.size - 1)
@@ -1018,6 +1049,23 @@ class HomeActivity : Activity() {
     }
 
     private fun menuItems(o: org.json.JSONObject) = (o.optJSONArray("items") ?: org.json.JSONArray()).list().filterIsInstance<org.json.JSONObject>().take(8)
+
+    // Add a page goes right under Add widget, in menus made before it too,
+    // unless the menu places it already.
+    private fun pageUnderWidget(spec: org.json.JSONObject) {
+        fun lists(o: org.json.JSONObject): List<org.json.JSONArray> = o.optJSONArray("items")?.let { a -> listOf(a) + a.list().filterIsInstance<org.json.JSONObject>().flatMap(::lists) }.orEmpty()
+        val all = lists(spec)
+        if (all.any { a -> a.list().any { (it as? org.json.JSONObject)?.optString("do") == "add-page" } }) return
+        for (a in all) {
+            val k = a.list().indexOfFirst { (it as? org.json.JSONObject)?.optString("do") == "add-widget" }
+            if (k < 0) continue
+            val l = a.list().toMutableList().apply { add(k + 1, org.json.JSONObject().put("do", "add-page")) }
+            while (a.length() > 0) a.remove(a.length() - 1)
+            l.forEach { a.put(it) }
+            return
+        }
+        spec.optJSONArray("items")?.put(org.json.JSONObject().put("do", "add-page"))
+    }
 
     // One level of the menu: tiles (top level only) and rows.
     private fun menuRows(items: List<org.json.JSONObject>, r: Rect, tiles: ArrayList<MenuItem>?): ArrayList<Part> {
@@ -1093,6 +1141,7 @@ class HomeActivity : Activity() {
         "playground" -> Part.Row(MenuItem(label ?: "Playground", menu.mark(R.drawable.g_playground), "Join what Boldly can do and watch it work") { abilities.play() })
         "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
         "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
+        "add-page" -> Part.Row(MenuItem(label ?: "Add a page", menu.mark(R.drawable.g_screen), "Beside home, for widgets") { pages.addPage() })
         // Only while the last change is recent (a day); older ones stay in Your files' history.
         "undo" -> if (folder.canUndo && folder.undoAge < 24 * 3600_000L) Part.Row(MenuItem(label ?: "Undo last change", menu.mark(R.drawable.g_undo), folder.undoNote) { undo() }) else null
         "share-setup" -> Part.Row(MenuItem(label ?: "Share my setup", menu.mark(R.drawable.g_share)) { share() })
@@ -1436,7 +1485,8 @@ class HomeActivity : Activity() {
         if (ask.showing) { ask.close(); return }
         if (catchup.back()) return
         if (code.showing) { code.back(); return }
-        if (firstRun.showing) { firstRun.close(); return }
+        // Back on the first choice is "not now": it isn't asked again, and the home-screen offer comes next.
+        if (firstRun.showing) { firstRun.close(); agents.asked = true; offerHome(); return }
         if (abilities.card.showing) { abilities.card.close(); return }
         if (arrange.closeFolder()) { if (!open) backCallback(pages.showing); return }
         if (open) { settle(false); return }
@@ -1495,6 +1545,11 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        // Back from elsewhere, not the home screen yet, nothing being asked: offer it.
+        // The first choice left with Home comes back; after it, the offer.
+        if (agents.asked) main.postDelayed({ if (resumed) offerHome() }, 1200)
+        else if (!firstResume && !firstRun.showing && !safe) main.postDelayed({ if (resumed && !agents.asked) firstRun.maybe() }, 800)
+        firstResume = false
         // Back on home: any answer Boldly asked for has come (it arrives
         // before this), or the screen was left another way, by Home or recent
         // apps, and won't answer. Either way, leaving cleans up again.

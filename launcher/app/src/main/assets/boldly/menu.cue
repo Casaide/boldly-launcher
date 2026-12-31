@@ -9,6 +9,7 @@ items: [
 	{do: "playground"},
 	{menu: "Add", icon: "plus", items: [
 		{do: "add-widget"},
+		{do: "add-page"},
 		{do: "add-folder"},
 		{do: "make"},
 	]},
@@ -27,4 +28,4 @@ items: [
 	{do: "undo"},
 ]
 apps: {}
-dev: true
+dev: false

@@ -187,8 +187,8 @@ class Folder(private val context: Context, early: Boolean = false) {
         for (s in STEMS) {
             if (!File(dir, "$s.cue").exists() && !File(dir, "$s.json").exists()) {
                 var text = assets.open("boldly/$s.cue").use { it.readBytes().decodeToString() }
-                // A Play build starts with the testing tools off.
-                if (s == "menu" && (dev == false || dev == null && context.resources.getBoolean(R.bool.play))) text = text.replace(Regex("(?m)^dev: true$"), "dev: false")
+                // The testing tools start off; a menu that had them on keeps them.
+                if (s == "menu" && dev == true) text = text.replace(Regex("(?m)^dev: false$"), "dev: true")
                 File(dir, "$s.cue").writeText(text)
             }
         }
@@ -270,6 +270,32 @@ class Folder(private val context: Context, early: Boolean = false) {
                 problems[f.name] = "Couldn't read ${f.name} (${e.message}); using the last copy that worked."
                 runCatching { JSONObject(last.readText()) }.getOrElse { Cue.parse(context.assets.open("boldly/${stem(name)}.cue").bufferedReader().readText()) }
             }
+    }
+
+    // A new page, pages/<name>.cue, listed on one side of home. Undo takes it away.
+    @Synchronized
+    fun addPage(name: String, side: String, text: String, note: String) {
+        snapshot(note, listOf("pages/$name.cue"))
+        File(dir, "pages").mkdirs()
+        File(dir, "pages/$name.cue").writeText(text)
+        sides { it[side] = it.getValue(side) + name }
+    }
+
+    // Takes a page off home. Its file stays in pages/, so Undo brings it back as it was.
+    @Synchronized
+    fun removePage(name: String, note: String) {
+        snapshot(note)
+        sides { m -> m.keys.toList().forEach { k -> m[k] = m.getValue(k) - name } }
+    }
+
+    // home.cue "pages", changed and written back with its comments.
+    private fun sides(change: (MutableMap<String, List<String>>) -> Unit) {
+        val setup = read()
+        val m = mutableMapOf("left" to setup.pages("left"), "right" to setup.pages("right"))
+        change(m)
+        val home = load("home")
+        home.put("pages", (home.optJSONObject("pages") ?: JSONObject()).put("left", JSONArray(m["left"])).put("right", JSONArray(m["right"])))
+        write("home", home)
     }
 
     // Writes one file the way Claude would, keeping its other keys and the

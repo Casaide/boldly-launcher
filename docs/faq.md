@@ -23,7 +23,7 @@ A file that can't be read is ignored and the last good copy stays, with the reas
 Routines with `time.every` run on Android's own schedule, and `when` routines on the events they name. Boldly keeps no background service of its own; if you allow notification access (for catch-up and what's playing), Android keeps that listener connected. An app made of files stops everything when you leave it.
 
 **Which Android versions?**
-Android 10 or newer. The moving lines need Android 13.
+Android 11 or newer. The moving lines need Android 13.
 
 **Is it on F-Droid or Play?**
 Not yet. Install with Obtainium from this repo's releases; see the [README](../README.md#get-it).

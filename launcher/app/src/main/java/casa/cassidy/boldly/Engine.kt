@@ -272,6 +272,9 @@ class Engine private constructor(private val context: Context) {
     // Boldly's own memory for its routines, for those that start by themselves.
     val memory: Memory get() = ownMemory
 
+    // Everything a routine uses, each once.
+    fun uses(r: JSONObject): List<Verb> = calls(r, HashSet()).distinct().mapNotNull(::verb)
+
     // What a routine acts with that isn't allowed to run without asking yet.
     fun needs(r: JSONObject): List<Verb> = calls(r, HashSet()).distinct().mapNotNull(::verb).filter { !allowed(it) }
 

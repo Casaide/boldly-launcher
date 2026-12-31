@@ -282,7 +282,7 @@ class Picker(
                 addView(ImageView(c).apply { setImageBitmap(icons[app]) }, LinearLayout.LayoutParams(s, s))
                 addView(TextView(c).apply { text = app.label; textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(c.dp(10f).toInt(), 0, 0, 0) })
             })
-            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(10f).toInt(), 0, c.dp(10f).toInt(), 0); gravity = Gravity.BOTTOM }
+            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(c.dp(10f).toInt(), 0, c.dp(10f).toInt(), 0); gravity = Gravity.TOP }
             // An app that calls several widgets by one name: their sizes tell them apart.
             val names = infos.map { it.loadLabel(act.packageManager) }
             infos.forEachIndexed { k, info ->
@@ -346,7 +346,8 @@ class Picker(
         }.getOrNull() else null
         if (layout != null) { box.addView(layout, FrameLayout.LayoutParams(-1, -1).apply { setMargins(m, m, m, m) }); return }
         val image = runCatching { info.loadPreviewImage(c, 0) }.getOrNull() ?: runCatching { info.loadIcon(c, 0) }.getOrNull()
-        box.addView(ImageView(c).apply { setImageDrawable(image); scaleType = ImageView.ScaleType.FIT_CENTER }, FrameLayout.LayoutParams(-1, -1).apply { setMargins(m, m, m, m) })
+        // At the top of its space, right under the app's name, not floating in the middle.
+        box.addView(ImageView(c).apply { setImageDrawable(image); scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = true; box.layoutParams?.height?.takeIf { it > 0 }?.let { maxHeight = it - 2 * m } }, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(m, m, m, m) })
     }
 
     // Fills previews within a screen of the visible part.
