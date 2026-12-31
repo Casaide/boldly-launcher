@@ -120,10 +120,15 @@ class AbilityUi(private val act: HomeActivity) {
                 val recent = engine.recent().mapNotNull { n -> hits.firstOrNull { it.optString("name") == n && it.optString("kind") == "verb" } }
                 if (recent.isNotEmpty()) { list.addView(heading("RECENTLY USED")); recent.forEach { list.addView(row(it)) } }
                 // Apps that offer capabilities, off until the person has seen them.
-                val waiting = engine.offers.found.filter { !engine.offers.on(it) }
-                if (waiting.isNotEmpty()) {
+                val waiting = engine.offers.found.filter { !engine.offers.on(it) }.partition { it.pkg == Plugins.PKG }
+                if (waiting.second.isNotEmpty()) {
                     list.addView(heading("FROM YOUR APPS"))
-                    waiting.forEach { o -> list.addView(offerRow(o)) }
+                    waiting.second.forEach { o -> list.addView(offerRow(o)) }
+                }
+                // Plugins (websites and feeds), off until turned on.
+                if (waiting.first.isNotEmpty()) {
+                    list.addView(heading("PLUGINS"))
+                    waiting.first.forEach { o -> list.addView(offerRow(o)) }
                 }
             }
             engine.allGroups().filter { picked.isEmpty() || it.id in picked }.forEach { g ->

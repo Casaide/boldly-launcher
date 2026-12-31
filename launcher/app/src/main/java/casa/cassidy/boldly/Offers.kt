@@ -115,7 +115,8 @@ class Offers(private val context: Context) {
     fun turnOff(o: Offer) = prefs.edit().remove(o.key).apply()
     // Ones the person hasn't been told about: each is said once, ever, and a
     // no (or no answer) isn't asked again. It stays under From your apps.
-    fun fresh() = found.filter { it.problem.isEmpty() && !prefs.contains(it.key) && !prefs.getBoolean("told:${it.key}", false) }
+    // Plugins never: they come from the folder, put there on purpose.
+    fun fresh() = found.filter { it.pkg != Plugins.PKG && it.problem.isEmpty() && !prefs.contains(it.key) && !prefs.getBoolean("told:${it.key}", false) }
     fun told(o: Offer) = prefs.edit().putBoolean("told:${o.key}", true).apply()
     // Was on once, but the app changed what it offers, its key or (a script) its hash.
     fun changed(o: Offer) = prefs.contains(o.key) && !on(o)
