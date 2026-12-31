@@ -82,6 +82,8 @@ class PlayerActivity : Activity() {
     private var length = 0L
     private var dragging = false
     private var startAt = 0L
+    // Where it really is: the place it started from until a frame shows there.
+    private val place = Place()
     private var autoplay = true
 
     override fun onCreate(b: Bundle?) {
@@ -90,6 +92,12 @@ class PlayerActivity : Activity() {
         strands = Wash.colours(Folder(this).read(night))
         val id = intent.getStringExtra("id") ?: run { finish(); return }
         parts = runCatching { AppView.part(AppView.dir(this, intent.getStringExtra("app") ?: "videos"), "player")?.let(AppView::read) }.getOrNull() ?: JSONObject()
+        // player.cue's offline line: a copy kept as you watch; no line, streaming only.
+        parts.optJSONObject("offline").let { o ->
+            Keep.of(this).on = o != null && o.optBoolean("keep", true)
+            Keep.of(this).mobile = o?.optBoolean("mobile") == true
+            Keep.of(this).space = ((o?.optDouble("space", 5.0) ?: 5.0) * 1024 * 1024 * 1024).toLong()
+        }
         volumeControlStream = AudioManager.STREAM_MUSIC
         window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
@@ -108,7 +116,8 @@ class PlayerActivity : Activity() {
         waiting(true, "Starting…")
         show(stay = true)
         Thread {
-            val r = runCatching { jf.raw(id) }
+            // With no connection, a video kept on the phone still plays.
+            val r = runCatching { jf.raw(id) }.recoverCatching { e -> Keep.of(this).raw(id) ?: throw e }
             main.post { r.onSuccess { load(it, fromStart) }.onFailure { fail(it.message ?: "This can't play right now") } }
         }.start()
     }
@@ -154,7 +163,8 @@ class PlayerActivity : Activity() {
         view.setOnPreparedListener { mp ->
             ready = true
             if (mp.duration > 0) length = mp.duration.toLong()
-            if (startAt > 0) view.seekTo(startAt.toInt())
+            place.begin(startAt)
+            if (startAt > 0) { mp.setOnSeekCompleteListener { place.jumped() }; view.seekTo(startAt.toInt()) }
             if (first) {
                 report("start")
                 if (startAt > 0) {
@@ -169,13 +179,26 @@ class PlayerActivity : Activity() {
         view.setOnCompletionListener { finished() }
         view.setOnInfoListener { _, what, _ ->
             when (what) {
-                android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> { begun = true; waiting(false) }
+                android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> { begun = true; place.drawn(); waiting(false) }
                 android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START -> if (begun) waiting(true, "Loading…")
                 android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END -> if (begun) waiting(false)
             }
             false
         }
-        view.setOnErrorListener { _, _, _ -> fail(if (direct) "This film can't play on this phone" else "Jellyfin couldn't convert this one"); true }
+        // Through the phone's copy first; if that can't play before anything shows, straight from Jellyfin.
+        var viaKeep = true
+        view.setOnErrorListener { _, _, _ ->
+            if (viaKeep && direct && !begun && Keep.of(this).on) {
+                viaKeep = false
+                runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session, keep = false)), jf.headers()) }.onFailure { fail("This can't play right now") }
+                return@setOnErrorListener true
+            }
+            val online = getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+            fail(when {
+                !online -> "No connection, and this one isn't kept on the phone yet"
+                direct -> "This film can't play on this phone"
+                else -> "Jellyfin couldn't convert this one"
+            }); true }
         runCatching { view.setVideoURI(android.net.Uri.parse(jf.stream(o, session)), jf.headers()) }.onFailure { fail(it.message ?: "This can't play right now") }
         lists(o)
     }
@@ -300,7 +323,7 @@ class PlayerActivity : Activity() {
 
     private fun jump(ms: Int) {
         if (!ready) return
-        val to = (view.currentPosition + ms).coerceIn(0, length.toInt())
+        val to = (place.at(view.currentPosition.toLong()).toInt() + ms).coerceIn(0, length.toInt())
         view.seekTo(to)
         flash(if (ms > 0) "+${ms / 1000}" else "−${-ms / 1000}", if (ms > 0) Gravity.END else Gravity.START)
         sync()
@@ -308,6 +331,8 @@ class PlayerActivity : Activity() {
 
     private fun finished() {
         val o = item ?: return
+        // Watched: its copy on the phone goes.
+        Keep.of(this).done(o.getString("Id"))
         report("stop", length)
         ready = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -344,7 +369,8 @@ class PlayerActivity : Activity() {
 
     // ---- Telling Jellyfin where you are ------------------------------------------------
 
-    private fun report(event: String, at: Long = if (ready) view.currentPosition.toLong() else startAt) {
+    // Never a place it hasn't reached (see Place).
+    private fun report(event: String, at: Long = if (ready) place.at(view.currentPosition.toLong()) else startAt) {
         val o = item ?: return
         val s = session; val paused = !view.isPlaying; val d = direct
         reports.execute { runCatching { jf.report(event, o, s, at, paused, d) } }
@@ -373,7 +399,7 @@ class PlayerActivity : Activity() {
     private val ticker = Runnable { tick() }
     private fun tick() {
         main.removeCallbacks(ticker)
-        if (ready && !dragging) { line.at = if (length > 0) view.currentPosition.toFloat() / length else 0f; times(view.currentPosition.toLong()) }
+        if (ready && !dragging) { val now = place.at(view.currentPosition.toLong()); line.at = if (length > 0) now.toFloat() / length else 0f; times(now) }
         if (view.isPlaying) main.postDelayed(ticker, 250)
     }
 
@@ -493,7 +519,7 @@ class PlayerActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             val h = dp(16f).toInt(); setPadding(h, dp(10f).toInt(), h, dp(10f).toInt())
             background = GradientDrawable().apply { cornerRadius = dp(22f); setColor(0x33FFFFFF); setStroke(dp(1f).toInt(), 0x33FFFFFF) }
-            setOnClickListener { startAt = 0; view.seekTo(0); keep(); hideNote.run(); tick() }
+            setOnClickListener { startAt = 0; place.begin(0); place.drawn(); view.seekTo(0); keep(); hideNote.run(); tick() }
         }
         root.addView(note, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { bottomMargin = dp(110f).toInt() })
 
@@ -624,7 +650,7 @@ class PlayerActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        if (ready) startAt = view.currentPosition.toLong()
+        if (ready) startAt = place.at(view.currentPosition.toLong())
         autoplay = false
         cancelCount()
         pause(); show(stay = true)
