@@ -331,4 +331,30 @@ stop
 shot 6-videos-end
 fi
 
+if want offer; then
+# The card for apps that work with Boldly (Ekho), light, dark and small.
+again() {
+  adb shell am force-stop $app
+  adb shell "sed -i '/told:/d' /data/data/$app/shared_prefs/boldly-offers.xml"
+  home 25
+}
+again
+shot offer-light
+press Look 6
+shot offer-look
+adb shell input keyevent 4
+sleep 3
+adb shell "sed -i 's/^look: .*/look: \"dark\"/' $folder/theme.cue"
+again
+shot offer-dark
+adb shell wm size 600x1066
+adb shell wm density 300
+again
+shot offer-small
+press "Not now" 3
+shot offer-gone
+adb shell wm size reset
+adb shell wm density 280
+fi
+
 echo done
