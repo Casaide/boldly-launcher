@@ -1,5 +1,5 @@
-step 40
-done: 40 press Change it
+step 41
+done: 41 tap 683 255
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: closed
@@ -14,46 +14,40 @@ text 'PUT TOGETHER' at 360,91
 button 'Battery' at 360,126
 text 'Starts when you tap it' at 285,185
 text 'Make it start by itself' at 627,185
-text 'Battery' at 347,246
-text "How full the battery is, whether it's charging, how warm it is" at 347,265
-text 'reads' at 644,254
+text 'If battery is below 20%' at 369,246
+text 'Tap to change' at 369,265
 button 'Remove' at 680,255
-text 'gives' at 41,297
-text 'battery' at 95,297
-text 'If battery is below 20%' at 369,360
-text 'Tap to change' at 369,379
-button 'Remove' at 680,369
-text 'THEN' at 362,407
-text 'title Time to charge' at 349,466
-text 'acts' at 637,455
-button 'Remove' at 670,456
-button '+ And…' at 362,508
-text 'OTHERWISE' at 362,537
-text 'title The battery is fine' at 349,596
-text 'acts' at 637,585
-button 'Remove' at 670,586
-button '+ And…' at 362,638
-text 'Radios around' at 347,702
-text 'Radios near this phone, with their signal' at 347,721
-text 'reads' at 644,710
+text 'THEN' at 362,293
+text 'title Time to charge' at 349,352
+text 'acts' at 637,341
+button 'Remove' at 670,342
+button '+ And…' at 362,394
+text 'OTHERWISE' at 362,423
+text 'title The battery is fine' at 349,482
+text 'acts' at 637,471
+button 'Remove' at 670,472
+button '+ And…' at 362,524
+text 'Radios around' at 347,588
+text 'Radios near this phone, with their signal' at 347,607
+text 'reads' at 644,596
+button 'Remove' at 680,597
+text 'gives' at 41,639
+text 'radio' at 88,639
+text 'text? radios · title Radios found' at 351,721
+text 'acts' at 647,710
 button 'Remove' at 680,711
-text 'gives' at 41,753
-text 'radio' at 88,753
-text 'text? radios · title Radios found' at 351,835
-text 'acts' at 647,824
-button 'Remove' at 680,825
-text 'Add a step' at 373,898
-text 'NEXT' at 360,941
-text 'If…' at 55,985
-text 'Torch on/off' at 164,985
-text "What's playing" at 309,985
-text 'Is the torch on?' at 463,985
+text 'Add a step' at 373,784
+text 'NEXT' at 360,827
+text 'If…' at 55,871
+text 'Torch on/off' at 164,871
+text "What's playing" at 309,871
+text 'Battery' at 439,871
 text 'Show in' at 43,1501
 button 'Hold menu' at 231,1501
 button 'Home' at 543,1501
 text 'Try it' at 154,1556
 text 'Keep it' at 516,1556
-text '11:34' at 113,105
+text '11:35' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215
