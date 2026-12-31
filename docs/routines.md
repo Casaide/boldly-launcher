@@ -46,6 +46,10 @@ You don't have to type them. **Put together** builds a routine step by step from
 
 <p align="center"><img src="media/put-together.png" width="250" alt="Put together: Turn the torch on, then What's playing, with Add a step, Try it and Keep it"></p>
 
+## Playground
+
+The **Playground** (at the top of **What Boldly can do**) puts the same routines together from live blocks joined by moving strands. Reads run for real as you build and show their answers, acts say what they would do, and an if lights up the way it would go now. Drag **Pretend** on a read's number to see what the rest would do without waiting for it. The keys under the blocks offer what fits first, then each group with how many read (eye) and act (bolt), then A–Z; hold a group to open its ring. **Code** shows the routine as text, and **Keep it** saves it to `routines/<name>.cue` like Put together does.
+
 ## Recipes
 
 Copy any of these into `routines/<name>.cue`. More ready-made ones are in [`examples/`](../launcher/app/src/main/assets/boldly/examples), and Put together lists every one this phone can run.
