@@ -159,9 +159,15 @@ ready
 shot 0-start
 
 if want 0; then
-# 0. Waking the phone: the burst, home, then a swipe up to All apps.
+# 0. Waking the phone: the burst, a full home, the page to its left.
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"burst\"}/' $folder/theme.cue"
-home 6
+# A full home: a widget, apps made of files, a routine, a page to the left.
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-edited.cue home.cue
+home 10
 # screenrecord needs the screen on, so it starts at the lock screen; the
 # burst plays when the phone unlocks.
 adb shell input keyevent 26
@@ -171,10 +177,10 @@ sleep 2
 rec 0-wake
 adb shell wm dismiss-keyguard
 sleep 7
-adb shell input swipe 360 1333 360 400 350
+adb shell input swipe 80 800 650 800 450
+sleep 5
+adb shell input swipe 650 800 80 800 450
 sleep 4
-adb shell input keyevent 4
-sleep 3
 stop
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"none\"}/' $folder/theme.cue"
 adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
@@ -182,22 +188,32 @@ home 4
 fi
 
 if want 1; then
-# 1. Home is a folder of files: save one and home changes.
+# 1. Home is a folder of files: save one and home changes, a lot.
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-start.cue home.cue
+home 6
 rec 1-files
 sleep 3
 put home-edited.cue home.cue
-sleep 6
+sleep 8
 put theme-night.cue theme.cue
-sleep 30
+sleep 22
+put theme-ember.cue theme.cue
+sleep 22
 stop
 shot 1-files-end
+adb shell "cp /data/local/tmp/theme-day.cue $folder/theme.cue"
+sleep 12
 fi
 
 if want 2; then
 # 2. An agent answers with files: Boldly checks them, Try it, Undo.
 adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 put home-start.cue home.cue
-adb shell rm -f $folder/widgets/glance.cue $folder/widgets/morning.cue $folder/routines/coin.cue
+adb shell rm -f $folder/widgets/glance.cue $folder/widgets/work.cue $folder/routines/coin.cue $folder/routines/focus.cue $folder/pages/work.cue
 home 6
 adb push "$here/answer.md" /data/local/tmp/answer.md > /dev/null
 rec 2-agent
@@ -206,30 +222,51 @@ adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.
 sleep 5
 shot 2-agent-review
 press 'Try it' 6
-tile 1 3
+sleep 14
+shot 2-agent-home
+# The page it added, then Focus.
+adb shell input swipe 80 800 650 800 450
+sleep 5
+adb shell input swipe 650 800 80 800 450
+sleep 3
+tile 3 3
 press 'Allow' 2
-sleep 8
+press 'Just this once' 2
+sleep 6
 stop
 shot 2-agent-end
+adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
+sleep 10
 fi
 
 if want 3; then
-# 3. A routine on home: tap it, then see its code.
-put home-edited.cue home.cue
-home 6
-rec 3-routine
-sleep 2
-tile 3 3
-press 'Just this once' 5
-shot 3-routine-ran
-hold_tile 3
-shot 3-routine-hold
-press 'See the code' 6
-sleep 5
-stop
-shot 3-routine-end
+# 3. A routine that starts by itself: plugging in turns the sound down
+# and says so. Run once by hand first, to say Always.
+put evening.cue routines/evening.cue
+put home-when.cue home.cue
+home 8
+adb shell dumpsys battery unplug
+shot 3-when-home
+tile 3 4
+press 'Always' 3
+press 'Allow' 3
 adb shell input keyevent 4
+home 6
+rec 3-when
+sleep 3
+adb shell dumpsys battery set ac 1
+sleep 3
+adb shell dumpsys battery set status 2
+sleep 12
+shot 3-when-note
+adb shell cmd statusbar expand-notifications
+sleep 6
+shot 3-when-shade
+adb shell cmd statusbar collapse
 sleep 2
+stop
+adb shell dumpsys battery unplug
+adb shell dumpsys battery set level 100
 fi
 
 if want 4; then

@@ -1,9 +1,11 @@
 clock: {show: true, hours: 24}
 date: true
 catchup: false
-cards: [{title: "From a file", text: "home.cue put this card here. Save the file again and it changes."}]
+pages: {left: ["left"]}
 items: [
-	{widget: "battery", size: [2, 1]},
-	{routine: "battery-check"},
+	{widget: "morning", size: [4, 2]},
+	{view: "videos"},
+	{view: "codes"},
+	{routine: "focus"},
 	{files: "Documents"},
 ]
