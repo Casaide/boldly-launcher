@@ -357,4 +357,20 @@ adb shell wm size reset
 adb shell wm density 280
 fi
 
+if want delete; then
+# Delete one of yours, and rows that say what they do.
+adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+home 10
+adb shell input swipe 360 900 360 900 900
+sleep 4
+press "What Boldly can do" 8
+shot delete-rows
+hold_on "Battery check"
+shot delete-menu
+press Delete 4
+shot delete-confirm
+press Delete 6
+shot delete-done
+fi
+
 echo done
