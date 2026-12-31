@@ -19,3 +19,4 @@
 18 done: 18 tap 250 1070
 19 done: 19 press Yours
 20 done: 20 fresh
+21 done: 21 tap 360 1446
