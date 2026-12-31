@@ -302,7 +302,7 @@ class AbilityUi(private val act: HomeActivity) {
                 orientation = LinearLayout.VERTICAL
                 setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
                 addView(TextView(act).apply { text = o.optString("title"); textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2 })
+                addView(TextView(act).apply { text = every?.optString("says")?.ifEmpty { null } ?: o.optString("summary"); textSize = 13f; setTextColor(look.soft); maxLines = 2; if (text.isNullOrEmpty()) visibility = View.GONE })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             // Yours: the code, one tap away.
             if (routine) addView(android.widget.ImageView(act).apply {
@@ -338,6 +338,7 @@ class AbilityUi(private val act: HomeActivity) {
             add(MenuItem("Try it", act.menu.mark(R.drawable.g_play), "Reads for real, does nothing") { tryIt(name) })
             if (routine) add(MenuItem("Change it", act.menu.mark(R.drawable.g_edit)) { act.arrange.closeFolder(); edit(name) })
             if (routine) add(MenuItem("See the code", act.menu.mark(R.drawable.g_code)) { act.arrange.closeFolder(); act.code.open(engine.title(name), "routine", name) })
+            if (routine) add(MenuItem("Delete", act.menu.mark(R.drawable.g_remove), "Gone from everywhere, with Undo") { act.deleteRoutine(name, engine.title(name)) })
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })

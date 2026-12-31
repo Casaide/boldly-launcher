@@ -99,7 +99,7 @@ class Engine private constructor(private val context: Context) {
         routines().forEach { (name, r) ->
             out.put(JSONObject().put("name", name).put("title", r.optString("title", name)).put("kind", "routine")
                 .put("tier", if (acts(r, HashSet())) "act" else "read").put("glyph", glyphOf(r)).put("source", "routines")
-                .put("summary", says(r)).put("params", r.optJSONObject("params") ?: JSONObject())
+                .put("summary", line(name, r)).put("params", r.optJSONObject("params") ?: JSONObject())
                 .put("group", "yours").put("groupTitle", "Yours").put("colour", groups[0].colour))
         }
         return out
@@ -489,6 +489,18 @@ class Engine private constructor(private val context: Context) {
     }
 
     fun remove(name: String) = File(routinesDir, "$name.cue").delete()
+
+    // Other routines of yours that run this one.
+    fun usedBy(name: String) = routines().filter { (n, r) -> n != name && Regex("\"run\":\"${Regex.escape(name)}\"").containsMatchIn(r.toString()) }.map { (n, r) -> r.optString("title", n) }
+
+    // A routine's line under its title: what it does, never just its title again.
+    fun line(name: String, r: JSONObject): String {
+        val title = r.optString("title", name)
+        val says = says(r)
+        if (says.isNotEmpty() && !says.equals(title, true)) return says
+        val first = (r.optJSONArray("steps") ?: JSONArray()).list().filterIsInstance<JSONObject>().firstNotNullOfOrNull { verb(it.optString("call")) }
+        return first?.summary?.takeIf { !it.equals(title, true) } ?: ""
+    }
 
     fun answer(id: Int, a: String) {
         synchronized(waiting) { waiting[id] }?.let { (latch, box) -> if (box[0] == null) { box[0] = a; latch.countDown() } }
