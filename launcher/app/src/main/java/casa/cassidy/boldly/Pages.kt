@@ -90,8 +90,11 @@ class Pages(
                 val parts = (spec.optJSONArray("items") ?: JSONArray()).list().filterIsInstance<JSONObject>()
                     .filter { it.has("widget") }.joinToString("|") { widgets.spec(it.optString("widget")).toString() }
                 val key = "${spec}|$parts|${look.paper}|${look.ink}|${look.accent}|${look.card}|${look.dark}"
-                val page = built[name]?.takeIf { it.key == key } ?: runCatching { build(name, spec, key, look, cell, icons, store) }
+                val old = built[name]
+                val page = old?.takeIf { it.key == key } ?: runCatching { build(name, spec, key, look, cell, icons, store) }
                     .onFailure { notes += "pages/$name.cue couldn't be shown: ${it.message}" }.getOrNull() ?: continue
+                // Built again (a move, a size): it stays where it was scrolled to.
+                if (old != null && old !== page) old.scroll.scrollY.takeIf { it > 0 }?.let { y -> page.scroll.post { page.scroll.scrollTo(0, y) } }
                 built[name] = page
                 wanted += name
                 into += page
