@@ -17,13 +17,13 @@
 Performing Streamed Install
 Success
 + [ -n extra ]
-+ find extra -name *.apk
 + read -r f
++ find extra -name *.apk
 + adb install -r extra/firefox.apk
 Performing Streamed Install
 Success
 + read -r f
-+ adb install -r extra/ekho/ekho-v0.102.3.apk
++ adb install -r extra/ekho/ekho-v0.103.0.apk
 Performing Streamed Install
 Success
 + read -r f
@@ -37,16 +37,16 @@ Night mode: no
 + adb shell settings put global transition_animation_scale 1
 + adb shell settings put global animator_duration_scale 1
 + adb shell pm list packages
++ tr \n  
++ grep -i ekho
 + tr -d \r
 + sed -n s/^package://p
-+ grep -i ekho
-+ tr \n  
 + keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
 + adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 + tr -d \r
-+ grep /
++ + sort -ugrep
+ /
 + cut -d/ -f1
-+ sort -u
 + adb shell pm disable-user --user 0 com.android.chrome
 + adb shell pm disable-user --user 0 com.android.stk
 + adb shell pm disable-user --user 0 com.google.android.apps.docs
@@ -85,17 +85,17 @@ Night mode: no
 + adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
 + put home-start.cue home.cue
 + adb push docs/media/scenes/home-start.cue /data/local/tmp/put
-docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.4 MB/s (91 bytes in 0.000s)
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.6 MB/s (91 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
 + put battery-check.cue routines/battery-check.cue
 + adb push docs/media/scenes/battery-check.cue /data/local/tmp/put
 docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.1 MB/s (189 bytes in 0.000s)
 + adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue
-+ tr -d \r
++ sed -n s/^package://p
 + adb shell pm list packages
 + grep -i ekho
-+ sed -n s/^package://p
 + head -1
++ tr -d \r
 + ekho=casa.cassidy.ekho
 + adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/dock.cue
 + adb shell rm -rf /sdcard/Android/data/casa.cassidy.boldly/files/boldly/apps/scanner
@@ -106,6 +106,7 @@ docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.1 MB/s (189 byt
 + seq 30
 + at Wednesday
 + adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
@@ -116,7 +117,6 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Wednesday
-+ adb shell cat /sdcard/ui.xml
 + [ -n 212 283 ]
 + break
 + sleep 20
@@ -167,10 +167,11 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  If…
-+ where=201 1080
-+ [ -n 201 1080 ]
-+ adb shell input tap 201 1080
-+ sleep 4
++ where=
++ [ -n  ]
++ echo nothing says If…
+nothing says If…
++ return 0
 + shot 9-02-ifwhat
 + adb exec-out screencap -p
 + press Battery 5
@@ -187,9 +188,9 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Battery
-+ where=530 1178
-+ [ -n 530 1178 ]
-+ adb shell input tap 530 1178
++ where=360 1349
++ [ -n 360 1349 ]
++ adb shell input tap 360 1349
 + sleep 5
 + press Allow 5
 + at Allow
@@ -225,11 +226,10 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  If battery
-+ where=
-+ [ -n  ]
-+ echo nothing says If battery
-nothing says If battery
-+ return 0
++ where=405 336
++ [ -n 405 336 ]
++ adb shell input tap 405 336
++ sleep 6
 + shot 9-04-if
 + adb exec-out screencap -p
 + press Light 3
@@ -246,15 +246,16 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Light
-+ where=228 1276
-+ [ -n 228 1276 ]
-+ adb shell input tap 228 1276
++ where=228 1278
++ [ -n 228 1278 ]
++ adb shell input tap 228 1278
 + sleep 3
 + shot 9-05-light
 + adb exec-out screencap -p
 + press Torch on 6
 + at Torch on
 + adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
@@ -265,17 +266,16 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Torch on
-+ adb shell cat /sdcard/ui.xml
-+ where=583 1151
-+ [ -n 583 1151 ]
-+ adb shell input tap 583 1151
-+ sleep 6
++ where=
++ [ -n  ]
++ echo nothing says Torch on
+nothing says Torch on
++ return 0
 + shot 9-06-then
 + adb exec-out screencap -p
 + press OTHERWISE 3
 + at OTHERWISE
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
@@ -286,9 +286,10 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  OTHERWISE
-+ where=531 587
-+ [ -n 531 587 ]
-+ adb shell input tap 531 587
++ adb shell cat /sdcard/ui.xml
++ where=531 483
++ [ -n 531 483 ]
++ adb shell input tap 531 483
 + sleep 3
 + press Torch off 6
 + at Torch off
@@ -304,10 +305,11 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Torch off
-+ where=147 1245
-+ [ -n 147 1245 ]
-+ adb shell input tap 147 1245
-+ sleep 6
++ where=
++ [ -n  ]
++ echo nothing says Torch off
+nothing says Torch off
++ return 0
 + shot 9-07-else
 + adb exec-out screencap -p
 + at PRETEND
@@ -323,8 +325,11 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         break
  PRETEND
 + adb shell cat /sdcard/ui.xml
-+ xy=
-+ [ -n  ]
++ xy=121 430
++ [ -n 121 430 ]
++ y=430
++ adb shell input swipe 600 430 200 430 900
++ sleep 6
 + shot 9-08-pretend
 + adb exec-out screencap -p
 + press ‹ Light 3
@@ -341,10 +346,11 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  ‹ Light
-+ where=88 1080
-+ [ -n 88 1080 ]
-+ adb shell input tap 88 1080
-+ sleep 3
++ where=
++ [ -n  ]
++ echo nothing says ‹ Light
+nothing says ‹ Light
++ return 0
 + hold_on Sound
 + at Sound
 + adb shell uiautomator dump /sdcard/ui.xml
@@ -359,9 +365,9 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Sound
-+ where=359 1276
-+ [ -n 359 1276 ]
-+ adb shell input swipe 359 1276 359 1276 900
++ where=359 1278
++ [ -n 359 1278 ]
++ adb shell input swipe 359 1278 359 1278 900
 + sleep 3
 + shot 9-09-ring
 + adb exec-out screencap -p
@@ -381,9 +387,9 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Apps
-+ where=98 1374
-+ [ -n 98 1374 ]
-+ adb shell input tap 98 1374
++ where=98 1376
++ [ -n 98 1376 ]
++ adb shell input tap 98 1376
 + sleep 3
 + shot 9-10-apps
 + adb exec-out screencap -p
@@ -428,8 +434,8 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
 + press ‹ All 3
 + at ‹ All
 + adb shell uiautomator dump /sdcard/ui.xml
-+ + adb shell cat /sdcard/ui.xml
-python3 -c 
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
 import re, sys
 found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
 # The exact words first, then anything that starts with them.
@@ -446,7 +452,6 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
 + press Code 4
 + at Code
 + adb shell uiautomator dump /sdcard/ui.xml
-+ adb shell cat /sdcard/ui.xml
 + python3 -c 
 import re, sys
 found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
@@ -457,6 +462,7 @@ for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
         print((a + c) // 2, (b + d) // 2)
         break
  Code
++ adb shell cat /sdcard/ui.xml
 + where=642 94
 + [ -n 642 94 ]
 + adb shell input tap 642 94
