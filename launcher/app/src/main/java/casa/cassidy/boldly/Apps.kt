@@ -22,7 +22,9 @@ import java.util.concurrent.Executors
 class App(val pkg: String, val cls: String, val label: String, val user: UserHandle, val version: Long, val glyph: String = "") {
     val component get() = ComponentName(pkg, cls)
     // An app made from files (apps/<cls>/), not an installed package.
-    val made get() = pkg == MADE || pkg == YOURS
+    val made get() = pkg == MADE || pkg == YOURS || pkg == TOOL
+    // One of Boldly's own places shown as an app (the Playground).
+    val tool get() = pkg == TOOL
     // One of yours the person showed in All apps (home.json "allApps").
     val routine get() = pkg == YOURS
     val key = if (user == Process.myUserHandle()) "$pkg/$cls" else "$pkg/$cls#${user.hashCode()}"
@@ -33,6 +35,7 @@ class App(val pkg: String, val cls: String, val label: String, val user: UserHan
 // moment later and replaces it only if something changed.
 const val MADE = "boldly.view"
 const val YOURS = "boldly.routine"
+const val TOOL = "boldly.tool"
 
 class AppStore(private val context: Context) {
     private val launcher = context.getSystemService(LauncherApps::class.java)
@@ -53,26 +56,28 @@ class AppStore(private val context: Context) {
     var yours: () -> List<App> = { emptyList() }
 
     fun refreshMade() {
-        made = runCatching { yours() }.getOrDefault(emptyList()) + runCatching { casa.cassidy.boldly.kit.AppView.list(context) }.getOrDefault(emptyList()).map { o ->
+        made = listOf(App(TOOL, "playground", "Playground", Process.myUserHandle(), 1L, "playground")) + runCatching { yours() }.getOrDefault(emptyList()) + runCatching { casa.cassidy.boldly.kit.AppView.list(context) }.getOrDefault(emptyList()).map { o ->
             val n = o.optString("name")
             val v = casa.cassidy.boldly.kit.AppView.part(File(context.getExternalFilesDir(null) ?: context.filesDir, "boldly/apps/$n"), "app")?.lastModified() ?: 0L
             App(MADE, n, o.optString("title", n), Process.myUserHandle(), v, o.optString("glyph", "routine"))
         }
     }
 
-    fun made(name: String) = made.firstOrNull { it.cls == name && !it.routine }
+    fun made(name: String) = made.firstOrNull { it.cls == name && !it.routine && !it.tool }
 
     // A home.json or dock.json item as an app: a package name, a role, or {"view": name}.
     fun of(item: Any?): App? = when (item) {
         is String -> resolve(item)
         is org.json.JSONObject -> item.optString("view").takeIf { it.isNotEmpty() && item.length() <= 2 }?.let(::made)
             ?: item.optString("routine").takeIf { it.isNotEmpty() }?.let { n -> made.firstOrNull { it.routine && it.cls == n } }
+            ?: item.optString("tool").takeIf { it.isNotEmpty() }?.let { n -> made.firstOrNull { it.tool && it.cls == n } }
         else -> null
     }
 
     // What goes in home.json or dock.json for an app.
     fun raw(app: App): Any = when {
         app.routine -> org.json.JSONObject().put("routine", app.cls)
+        app.tool -> org.json.JSONObject().put("tool", app.cls)
         app.made -> org.json.JSONObject().put("view", app.cls)
         else -> app.pkg
     }

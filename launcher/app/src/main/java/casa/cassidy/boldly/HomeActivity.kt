@@ -92,14 +92,17 @@ class HomeActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         if (Build.VERSION.SDK_INT >= 35) window.setFrameRateBoostOnTouchEnabled(true)
 
-        folder = Folder(this).apply { seed() }
+        folder = Folder(this).apply {
+            Packs(this@HomeActivity).settle(hadBoldly = java.io.File(dir, "home.cue").exists() || java.io.File(dir, "home.json").exists())
+            seed()
+        }
         setup = folder.read(night())
         store = AppStore(this)
         icons = IconStore(this, dp(58f).toInt()).apply { begin(setup.dark) }
         menu = HoldMenu(this, setup.look)
         store.start()
         store.yours = ::yoursInAll
-        store.listen { io.execute { engine.refreshOffers() } }
+        store.listen { io.execute { engine.refreshOffers(); main.post { offerNews() } } }
         store.refreshMade()
         icons.warm(store.apps + store.made)
 
@@ -348,6 +351,7 @@ class HomeActivity : Activity() {
     fun launch(app: App, r: Rect) {
         usage.opened(app)
         if (app.routine) { runAbility(app.cls, org.json.JSONObject(), "home"); return }
+        if (app.tool) { abilities.play(); return }
         if (app.made) { casa.cassidy.boldly.kit.AppView.open(this, app.cls); return }
         val launcher = getSystemService(LauncherApps::class.java)
         val opts = android.app.ActivityOptions.makeClipRevealAnimation(stage, r.left, r.top, r.width(), r.height()).toBundle()
@@ -447,6 +451,17 @@ class HomeActivity : Activity() {
     fun inAllApps(name: String) = name in allAppsList()
 
     private fun holdMade(app: App, r: Rect, from: Source) {
+        if (app.tool) {
+            menu.show(stage, r, listOf(Part.Heading(app.label.uppercase()),
+                Part.Row(MenuItem("Open", menu.mark(R.drawable.g_playground), "Join what Boldly can do, live") { abilities.play() }),
+                Part.Line,
+                Part.Buttons(buildList {
+                    if (from is Source.All && !arrange.has(app, false)) add(MenuItem("To home", context().getDrawable(R.drawable.g_home)) { arrange.toggle(app, false) })
+                    if (from !is Source.Dock && !arrange.has(app, true)) add(MenuItem("To dock", context().getDrawable(R.drawable.g_dock)) { arrange.toggle(app, true) })
+                    if (from !is Source.All) add(MenuItem("Remove", context().getDrawable(R.drawable.g_remove)) { arrange.remove(from) })
+                })), under = false)
+            return
+        }
         if (app.routine) {
             menu.show(stage, r, app.label, listOf(
                 MenuItem("Run", menu.mark(R.drawable.g_play), engine.routine(app.cls)?.let(engine::says)) { runAbility(app.cls, org.json.JSONObject(), "home") },
@@ -835,6 +850,8 @@ class HomeActivity : Activity() {
         val after = { label: String -> rows.indexOfFirst { it is Part.Row && it.item.label == label }.let { if (it < 0) rows.size else it + 1 } }
         if (placed.none { it == "capabilities" || it == "abilities" } && spec.optBoolean("capabilities", spec.optBoolean("abilities", true)))
             rows.add(after("Add widget"), menuDo("capabilities", null, r)!!)
+        // The Playground sits right under What Boldly can do.
+        if ("playground" !in placed) rows.add(after("What Boldly can do"), menuDo("playground", null, r)!!)
         if ("add-folder" !in placed) rows.add(after("Add widget"), menuDo("add-folder", null, r)!!)
         if ("your-files" !in placed) rows.add(after("Add a folder"), menuDo("your-files", null, r)!!)
         // The background picker is always here, also in menus made before it.
@@ -941,6 +958,7 @@ class HomeActivity : Activity() {
         "make" -> Part.Row(MenuItem(label ?: "Make something with ${agentName()}", menu.mark(R.drawable.g_spark)) { maker.ask() })
         "use-copied" -> Part.Row(MenuItem(label ?: "Use what you copied", menu.mark(R.drawable.g_edit)) { maker.useCopied() })
         "capabilities", "abilities" -> Part.Row(MenuItem(label ?: "What Boldly can do", menu.mark(R.drawable.g_spark), "Torch, timers, your apps and more") { abilities.open() })
+        "playground" -> Part.Row(MenuItem(label ?: "Playground", menu.mark(R.drawable.g_playground), "Join what Boldly can do and watch it work") { abilities.play() })
         "add-folder" -> Part.Row(MenuItem(label ?: "Add a folder", menu.mark(R.drawable.g_folder)) { files.add() })
         "add-widget" -> Part.Row(MenuItem(label ?: "Add widget", menu.mark(R.drawable.g_widget)) { openPicker() })
         // Only while the last change is recent (a day); older ones stay in Your files' history.
@@ -1034,7 +1052,7 @@ class HomeActivity : Activity() {
             .filter { folder.file(it.first).exists() }.map { (s, t, g) -> row(t, "$s.cue", g, "file", "$s.cue") }
         val widgets = widgets.names().map { n -> row(widgets.spec(n)?.optString("title")?.ifEmpty { null } ?: n, "widgets/$n.cue", R.drawable.g_widget, "widget", n) }
         val routines = engine.routines().map { (n, r) -> row(r.optString("title", n), "routines/$n.cue", R.drawable.g_routine, "routine", n) }
-        val apps = store.made.filter { it.made }.map { a -> row(a.label, "apps/${a.cls}/", R.drawable.g_app, "app", a.cls) }
+        val apps = store.made.filter { it.made && !it.tool }.map { a -> row(a.label, "apps/${a.cls}/", R.drawable.g_app, "app", a.cls) }
         ask.groups("Your files", "What this home is made of. Tap one to see it, change it, or give it to ${agentName()}.",
             listOf("Home and look" to own, "Widgets" to widgets, "Routines" to routines, "Apps" to apps))
     }
@@ -1141,6 +1159,29 @@ class HomeActivity : Activity() {
     private var bar: View? = null
 
     // A small note just above the dock, with one action. Goes by itself.
+    // An app that newly offers capabilities: said once on home, with Look,
+    // which shows everything it offers before anything is turned on.
+    private fun offerNews() {
+        if (!resumed) return
+        val o = engine.offers.fresh().firstOrNull() ?: return
+        engine.offers.told(o)
+        notice("${o.label} can add ${o.verbs.length()} things Boldly can do", "Look" to { abilities.approve(o) })
+    }
+
+    // Turns one of Boldly's built-in packs on or off (What Boldly can do),
+    // with its example apps, and says so with Undo.
+    fun setPack(id: String, on: Boolean, cause: String, done: () -> Unit) {
+        io.execute {
+            engine.setPack(id, on, cause)
+            store.refreshMade()
+            runCatching { folder.writeCapabilities(engine.list()) }
+            main.post {
+                reload(); done()
+                notice("${engine.packs.of(id).title} ${if (on) "is on" else "is off"}", "Undo" to { setPack(id, !on, "undo", done) })
+            }
+        }
+    }
+
     fun notice(text: String, action: Pair<String, () -> Unit>?) {
         bar?.let { stage.removeView(it) }
         val look = setup.look
@@ -1265,6 +1306,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        main.postDelayed({ offerNews() }, 1500)
         main.removeCallbacks(tick)
         main.post(tick)
         background.resume()

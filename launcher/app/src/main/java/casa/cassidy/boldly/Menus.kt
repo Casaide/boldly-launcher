@@ -11,6 +11,8 @@ object Menus {
         """[{"app":"@agent"},{"do":"open-file"},{"app":"@terminal"},{"do":"recent-files","max":2},{"do":"look"},{"do":"add-widget"},{"do":"undo"}]""",
         // 0.9: the first groups, Codes first and Capabilities inside Your home.
         """[{"app":"@agent"},{"do":"open-file"},{"app":"@terminal"},{"label":"Codes","read":"code.list","path":"codes","each":{"label":"{name}","line":"{line}","mark":"{mark}","hue":"{colour}","run":"code.show","with":{"code":"{id}"}},"empty":{"label":"Scan a code","run":"code.scan"}},{"menu":"Add","icon":"plus","items":[{"do":"add-widget"},{"do":"add-folder"},{"do":"make"}]},{"menu":"Background and look","icon":"look","items":[{"do":"look"}]},{"menu":"Your home","icon":"home","items":[{"do":"your-files"},{"do":"capabilities"},{"do":"link"},{"do":"share-setup"},{"do":"edit-menu"}]},{"do":"undo"}]""",
+        // 0.10: What Boldly can do at the top, before the Playground was.
+        """[{"app":"@agent"},{"do":"open-file"},{"app":"@terminal"},{"do":"capabilities"},{"menu":"Add","icon":"plus","items":[{"do":"add-widget"},{"do":"add-folder"},{"do":"make"}]},{"menu":"Background and look","icon":"look","items":[{"do":"look"}]},{"label":"Codes","read":"code.list","path":"codes","each":{"label":"{name}","line":"{line}","mark":"{mark}","hue":"{colour}","run":"code.show","with":{"code":"{id}"}},"empty":{"label":"Scan a code","run":"code.scan"}},{"menu":"Your home","icon":"home","items":[{"do":"your-files"},{"do":"link"},{"do":"share-setup"},{"do":"edit-menu"}]},{"do":"undo"}]""",
     ).map { same(org.json.JSONArray(it)) }
 
     // The same text for the same items, whatever order the keys were read in.

@@ -145,6 +145,14 @@ sends them anywhere. It keeps the last three days in Boldly's own private
 storage, not in this folder, so the person can look back after clearing;
 older than three days goes by itself.
 
+An app that offers `message.since` and `message.read` (Ekho does, for saved
+contacts, machines and ntfy topics) can hand its messages to catch-up
+directly. They show as their own cards, with a title, a picture from the
+topic's own server, how urgent they are, a link, and Mark read, which marks
+them read in the app and clears its notification. Catch-up asks once per app,
+and runs `message.since` only after the person picks Always. While the app
+answers, its own notifications are left out of catch-up.
+
 ```cue
 hide: ["com.strava", "com.android.vending"]
 ```
@@ -262,6 +270,7 @@ items: [
 	{do: "open-file"},
 	{app: "@terminal"},
 	{do: "capabilities"},
+	{do: "playground"},
 	{menu: "Add", icon: "plus", items: [{do: "add-widget"}, {do: "add-folder"}, {do: "make"}]},
 	{menu: "Background and look", icon: "look", items: [{do: "look"}]},
 	{menu: "Your home", icon: "home", items: [
@@ -316,6 +325,10 @@ dev: false
   - `{"do": "capabilities"}`: the capabilities sheet, called "What Boldly
     can do" on screen. Keep it near the top. It is added anyway unless
     menu.cue says `"capabilities": false`.
+  - `{"do": "playground"}`: the Playground, where capabilities join as live
+    blocks into a routine. It sits right under What Boldly can do; it is
+    added there anyway unless menu.cue places it. The Playground is also in
+    All apps, and home.cue or dock.cue can name it as `{tool: "playground"}`.
   Any item can have a `label`. Whatever Boldly offers that the menu doesn't
   place anywhere (Make something, Add a folder, Your files, What Boldly can do,
   Link) is added at the top level, so nothing is lost. A menu with no
@@ -336,6 +349,17 @@ which Boldly writes on every start: each entry's `name`, `title`, `tier`,
 `params` (CUE constraints), `summary` and, for reads, `fields` (what each
 result field means: `kind` bool/percent/number/text, `yes`/`no` words). The
 hold menu, Put together and Terminal all show that same list.
+
+Some built-in sets can be turned off in What Boldly can do: Videos
+(`media.*` from Jellyfin, off until the person turns it on or links a
+server), Maps and directions (`maps.*`) and Saved codes (`code.*`). One
+that is off is left out of `capabilities.json` and can't run, and its
+example apps (Videos; Codes and Scanner) are hidden. Ask the person to
+turn it on there rather than working around it.
+
+When an installed app starts offering capabilities, Boldly tells the
+person once and shows what it offers. Nothing from it runs until they
+turn it on.
 
 Routines (the person's own, shown as "Yours") are files in `routines/`,
 `<name>.cue`. People and agents write them in Subroutine's one syntax, one
