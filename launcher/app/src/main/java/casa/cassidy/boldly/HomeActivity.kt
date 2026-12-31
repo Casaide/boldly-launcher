@@ -1177,6 +1177,8 @@ class HomeActivity : Activity() {
         intent.getStringExtra("allapps")?.let { n -> val on = intent.getBooleanExtra("on", true); intent.removeExtra("allapps"); stage.post { showInAllApps(n, on) } }
         intent.getStringExtra("place")?.let { n -> intent.removeExtra("place"); stage.post { abilities.place(n) } }
         // Open Put together, optionally with one of yours (casa.cassidy.boldly.PUT_TOGETHER, extra "name").
+        // Open the Playground, optionally with one of yours (casa.cassidy.boldly.PLAYGROUND, extra "name").
+        if (intent.action == "casa.cassidy.boldly.PLAYGROUND") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.playEdit(n) else abilities.play() } }
         if (intent.action == "casa.cassidy.boldly.PUT_TOGETHER") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.edit(n) else abilities.compose(org.json.JSONArray(), "") } }
         if (!intent.hasExtra("applied")) return
         val n = intent.getIntExtra("applied", 0)
