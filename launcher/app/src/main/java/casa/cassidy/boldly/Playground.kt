@@ -100,6 +100,10 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     private lateinit var trayLine: TextView
     private lateinit var name: EditText
     private lateinit var codeButton: TextView
+    private lateinit var bottomBar: View
+    // The first, calm screen shows until they start something.
+    private var started = false
+    private val welcome get() = steps.length() == 0 && !started && editing == null && !codeOn
     private var flow: ValueAnimator? = null
     private val strands = ArrayList<View>()
 
@@ -134,7 +138,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             named = d.getString("name", named) ?: named
             starts = d.getString("start", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         }
-        dirty = back; waitOk = false
+        dirty = back; waitOk = false; started = back
         steps = JSONArray(from.toString())
         editing = file
         start = starts?.takeIf { it.length() > 0 }
@@ -155,7 +159,10 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         val page = FrameLayout(act).apply { isClickable = true; setBackgroundColor(look.paper) }
         act.wall?.let { w -> page.addView(ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(w) }, FrameLayout.LayoutParams(-1, -1)) }
         page.addView(View(act).apply { setBackgroundColor(Wash.alpha(look.paper, 0.72f)) }, FrameLayout.LayoutParams(-1, -1))
-        val column = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(0, px(30f), 0, px(10f)) }
+        val column = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, px(36f), 0, px(10f))
+            setOnApplyWindowInsetsListener { v, ins -> v.setPadding(0, ins.getInsets(android.view.WindowInsets.Type.statusBars()).top + px(10f), 0, px(10f)); ins }
+        }
         column.addView(header(named))
         canvas = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14f), px(8f), px(14f), px(24f)) }
         scroller = Glide(act).apply { isVerticalScrollBarEnabled = false; addView(canvas) }
@@ -178,7 +185,8 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         trayBody = FrameLayout(act)
         tray.addView(trayBody, LinearLayout.LayoutParams(-1, px(216f)))
         column.addView(tray, LinearLayout.LayoutParams(-1, -2).apply { setMargins(px(10f), px(4f), px(10f), 0) })
-        column.addView(bottom())
+        bottomBar = bottom()
+        column.addView(bottomBar)
         page.addView(column, FrameLayout.LayoutParams(-1, -1))
         root.addView(page, FrameLayout.LayoutParams(-1, -1))
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -244,6 +252,10 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         codeButton.background = GradientDrawable().apply { cornerRadius = dp(19f); if (codeOn) setColor(look.ink) else { setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) } }
         codeButton.setTextColor(if (codeOn) look.paper else look.ink)
         undoButton.visibility = if (history.isEmpty() || codeOn) View.GONE else View.VISIBLE
+        val calm = welcome
+        this@Playground.tray.visibility = if (calm) View.GONE else View.VISIBLE
+        bottomBar.visibility = if (calm) View.GONE else View.VISIBLE
+        codeButton.visibility = if (calm) View.GONE else View.VISIBLE
         undoButton.background = GradientDrawable().apply { cornerRadius = dp(19f); setColor(card); setStroke(px(1f), Wash.alpha(look.ink, 0.16f)) }
         if (codeOn) {
             val r = JSONObject().put("title", name.text.toString().ifEmpty { "Mine" }).apply { start?.let { put("start", it) } }.put("steps", steps)
@@ -252,9 +264,11 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             canvas.addView(text("The blocks and the text are the same routine.", 12f, look.soft).apply { setPadding(px(4f), px(10f), 0, 0) })
         } else {
             if (dirty && history.isEmpty()) canvas.addView(draftBar())
-            canvas.addView(startBlock())
-            canvas.addView(column(steps, root = true))
-            if (steps.length() == 0) {
+            if (calm) canvas.addView(text("Make your phone do something", 26f, look.ink, bold = true).apply { setPadding(px(6f), px(18f), px(6f), px(6f)) })
+            if (calm) canvas.addView(text("Join small blocks: check something, then do something. Try it as often as you like. Nothing changes until you keep it.", 15f, look.soft).apply { setPadding(px(6f), 0, px(6f), px(14f)); setLineSpacing(0f, 1.15f) })
+            if (!calm) canvas.addView(startBlock())
+            if (!calm) canvas.addView(column(steps, root = true))
+            if (calm) {
                 // Unsaved changes to one of yours are waiting: say so here too.
                 drafts.getString("file", "")?.takeIf { it.isNotEmpty() && it != editing && drafts.contains("steps") }?.let { f ->
                     canvas.addView(text("Unsaved changes to “${engine.routine(f)?.optString("title", f) ?: f}” are waiting. Tap to open them.", 14f, look.accent, bold = true).apply {
@@ -264,6 +278,11 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) })
                 }
                 examples().forEach { (t, make) -> canvas.addView(exampleCard(t, make), LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) }) }
+                canvas.addView(text("Start from scratch", 16f, if (look.dark) look.paper else Color.WHITE, bold = true).apply {
+                    gravity = Gravity.CENTER
+                    background = GradientDrawable().apply { cornerRadius = dp(26f); setColor(look.accent) }
+                    setOnClickListener { started = true; refresh() }
+                }, LinearLayout.LayoutParams(-1, px(52f)).apply { topMargin = px(16f) })
                 val mine = engine.routines().toList().take(4)
                 if (mine.isNotEmpty() && editing == null) {
                     canvas.addView(text("OR CHANGE ONE OF YOURS", 10.5f, look.accent, bold = true).apply { letterSpacing = 0.1f; setPadding(px(6f), px(18f), 0, px(2f)) })
@@ -306,7 +325,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
         background = GradientDrawable().apply { cornerRadius = dp(20f); setColor(Wash.alpha(look.accent, if (look.dark) 0.16f else 0.08f)); setStroke(px(1f), Wash.alpha(look.accent, 0.3f)) }
         addView(text("START FROM AN EXAMPLE", 10.5f, look.accent, bold = true).apply { letterSpacing = 0.1f })
         addView(text(title, 15f, look.ink, bold = true).apply { setPadding(0, px(3f), 0, 0) })
-        setOnClickListener { remember(); steps = make(); into = steps; at = steps.length(); exampleShown = true; name.setText(title); if (title.contains("battery")) start = JSONObject().put("every", "30m"); follow = true; changed() }
+        setOnClickListener { started = true; remember(); steps = make(); into = steps; at = steps.length(); exampleShown = true; name.setText(title); if (title.contains("battery")) start = JSONObject().put("every", "30m"); follow = true; changed() }
     }
 
     private fun startBlock(): View = shell(selected = false).apply {
@@ -729,7 +748,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
     // Puts a step where the next one goes; an if takes the next ones into its Then.
     private fun insert(st: JSONObject, into: Boolean = false, keep: Boolean = false) {
         if (!keep) remember()
-        lastAdded = st; follow = true; mode = ""; family = ""
+        lastAdded = st; follow = true; mode = ""; family = ""; started = true
         val items = this.into.objects().toMutableList()
         items.add(at.coerceIn(0, items.size), st)
         while (this.into.length() > 0) this.into.remove(0)
@@ -999,7 +1018,7 @@ class Playground(private val act: HomeActivity, private val ui: AbilityUi) {
             contentDescription = g.title
             addView(text(groupShort(g), 13f, look.ink, bold = true).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
             addView(LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
                 if (reads > 0) addView(TierMark(act, look.dark, "read", 10f))
                 if (reads > 0 && acts > 0) addView(View(act), LinearLayout.LayoutParams(px(4f), 1))
                 if (acts > 0) addView(TierMark(act, look.dark, "act", 10f))
