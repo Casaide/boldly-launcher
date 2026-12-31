@@ -110,6 +110,14 @@ const clip = (to, name, alt) =>
 
 // ---- Home ----
 
+const show = (to, media, alt, title, words, flip) => `<section class="row${flip ? ' flip' : ''}">
+  ${clip(to, media, alt)}
+  <div class="say">
+    <h2>${title}</h2>
+    ${words}
+  </div>
+</section>`
+
 page('', {
   wide: true,
   body: (to) => `
@@ -120,54 +128,32 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede">A home screen for Android that you change by asking for what you want.</p>
+    <p class="lede">Ask for a widget, a new look or a whole app. Like it? It stays. Don’t? Undo.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
-    <p class="small">Free and open source. Android 10 and up. No account.</p>
+    <p class="small">A free, open source Android launcher. Works with Claude, ChatGPT or QVAC.</p>
   </div>
 </section>
 
-<section class="row">
-  ${clip(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home, the lines still moving gently')}
-  <div class="say">
-    <h2>A normal launcher</h2>
-    <p>Your wallpaper, your apps, your dock. Every app works as it did.</p>
-  </div>
-</section>
+${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home', 'Ask, and it’s on your home screen', '<p class="ask">“The time and my battery across the top, and a coin to toss.”</p><p>Share your agent’s answer to Boldly, tap <strong>Try it</strong>, and there it is.</p>')}
 
-<section class="row flip">
-  ${clip(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home')}
-  <div class="say">
-    <h2>Ask for a change</h2>
-    <p>Tell your agent what you want and share its answer to Boldly. Tap <strong>Try it</strong>, or <strong>Undo</strong>.</p>
-    <p>Claude, ChatGPT, QVAC or any other agent app.</p>
-    <p><a href="${to('docs/changes/')}">Try and Undo</a></p>
-  </div>
-</section>
+${show(to, 'codes.webp', 'A recording: holding home and tapping Codes lists the saved cards; tapping one shows its code full screen', 'Loyalty cards, one hold away', '<p>Hold home, tap a card, show it at the till. No app to open.</p>', true)}
 
-<section class="row">
-  ${clip(to, 'files.webp', 'A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark')}
-  <div class="say">
-    <h2>Or edit the files</h2>
-    <p>Home is a folder of small text files. Save one and home changes.</p>
-    ${code('cue', '// home.cue\ncards: [{title: "From a file", text: "home.cue put this card here."}]\nitems: [\n\t{widget: "battery", size: [2, 1]},\n\t{routine: "battery-check"},\n]')}
-    <p><a href="${to('docs/folder/')}">The folder</a></p>
-  </div>
-</section>
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Your own films app', '<p>Your Jellyfin films and series, with carry on watching first. Want different shelves? Ask.</p>')}
 
-<section class="row flip">
-  ${clip(to, 'routine.webp', 'A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code')}
-  <div class="say">
-    <h2>Routines</h2>
-    <p>One step a line, using the phone’s sensors, radios, settings and other apps.</p>
-    ${code('subroutine', 'title "Battery low"\ntime.every 15m\nb = battery.get\nflow.if $b.level < 20 once {\n  phone.notify title: "Battery low" text: "${b.level}% left"\n}')}
-    <p>Reads ask once. Acts ask every time, unless you choose Always. <a href="${to('docs/routines/')}">Routines</a></p>
-  </div>
-</section>
+${show(to, 'app.webp', 'A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again', 'A torch that turns on in the dark', '<p>Drag where dark starts. Then ask for something of your own: anything the phone can sense or do.</p>', true)}
+
+${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Still a normal launcher', '<p>Your wallpaper, your apps, your dock. Every app works as it did, and the lines move when you touch them.</p>')}
 
 <section class="band">
   <h2>Share what you make</h2>
-  <p>Your whole home fits in one file. So does a routine or an app.</p>
+  <p>Your whole home is one file. Send it to a friend and they can try it.</p>
   <p class="actions"><a class="button main" href="${to('gallery/')}">Things to try</a><a class="button" href="${SHARE}" rel="noopener">Share yours</a></p>
+</section>
+
+<section class="band tinker">
+  <h2>Like to tinker?</h2>
+  <p>It’s all plain text files. Edit them on the phone, from Boldly Terminal or from your computer.</p>
+  <p><a href="${to('docs/')}">Read the docs</a></p>
 </section>
 
 <section class="get" id="get-it">
@@ -179,9 +165,8 @@ page('', {
 
 <section class="row os-teaser">
   <div class="say">
-    <h2>BoldlyOS</h2>
-    <p>The same idea, for the whole phone. Coming later.</p>
-    <p><a href="${to('os/')}">BoldlyOS</a></p>
+    <h2>Next: BoldlyOS</h2>
+    <p>The whole phone, changed by asking. <a href="${to('os/')}">Coming later</a>.</p>
   </div>
 </section>
 `,
@@ -298,7 +283,7 @@ for (const name of docOrder) docPage(name, `${name}.md`)
 // ---- BoldlyOS ----
 
 page('os/', {
-  title: 'BoldlyOS, coming',
+  title: 'BoldlyOS',
   description: 'BoldlyOS: Boldly for the whole phone. Coming later.',
   body: (to) => `
 <section class="hero os">
@@ -308,11 +293,11 @@ page('os/', {
   </div>
   <div class="hero-text">
     <h1>BoldlyOS</h1>
-    <p class="lede">Boldly for the whole phone.</p>
+    <p class="lede">The whole phone, changed by asking.</p>
   </div>
 </section>
 <section class="prose">
-  <p>Calls, messages, notifications and settings, changed the same way as home. Your agent runs on the phone.</p>
+  <p>Calls, messages, notifications and settings, all changed the same way as home, with your agent running on the phone itself.</p>
   <p>Built on /e/OS, no Google services, Fairphone 6 first. What you make in Boldly carries over.</p>
   <h2>Coming later</h2>
   <p>Watch the releases on GitHub to hear when.</p>

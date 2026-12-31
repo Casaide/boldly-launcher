@@ -271,3 +271,4 @@ main.wide > .prose { max-width: 42rem; }
 @media (prefers-reduced-motion: reduce) {
   .strands canvas { transition: none; }
 }
+.band.tinker { padding-top: 1rem !important; }
