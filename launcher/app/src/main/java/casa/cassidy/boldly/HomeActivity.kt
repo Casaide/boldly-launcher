@@ -115,7 +115,7 @@ class HomeActivity : Activity() {
         home.date.setOnClickListener { catchup.tap() }
         Inbox.listen { refreshWidgets() }
         widgets = Widgets(this, icons, store, folder, Live(this, store))
-        render = WidgetRender(this, icons, store, setup.look, ::widgetAction)
+        render = WidgetRender(this, icons, store, setup.look, ::widgetAction).also { it.strands = Wash.colours(setup) }
         arrange.widgets = ::widgetView
         arrange.onWidgetRemoved = { item -> widgets.delete(item.optInt("id", -1)) }
         arrange.bindAndInsert = { info, item, pos -> widgets.bind(info) { id -> if (id != null) arrange.insert(item.put("id", id), pos) } }
@@ -293,7 +293,7 @@ class HomeActivity : Activity() {
     private fun apply() {
         if (renderLook?.let { it.paper != setup.look.paper || it.ink != setup.look.ink || it.accent != setup.look.accent || it.card != setup.look.card || it.dark != setup.look.dark } != false) {
             renderLook = setup.look
-            render = WidgetRender(this, icons, store, setup.look, ::widgetAction)
+            render = WidgetRender(this, icons, store, setup.look, ::widgetAction).also { it.strands = Wash.colours(setup) }
             arrange.home.forget { it is WidgetFrame }
         }
         paintWindow()
@@ -596,7 +596,7 @@ class HomeActivity : Activity() {
 
     // A widget file drawn: a reading (Readings.kt) or a made view.
     private fun madeWidget(name: String, spec: org.json.JSONObject): View =
-        if (spec.has("reading")) ReadingWidget(this, name, spec) else MadeWidget(this, name, spec, render, widgets.live, ::askFor)
+        if (spec.has("reading")) ReadingWidget(this, name, spec, render) else MadeWidget(this, name, spec, render, widgets.live, ::askFor)
 
     // A reading opened whole in the result card, in the view it was picked
     // in; on home (widget set) picking another view changes the widget too.
@@ -702,7 +702,7 @@ class HomeActivity : Activity() {
             // A reading: the other views its answer fits, and reading it now.
             (widgetContent(t) as? ReadingWidget)?.let { r ->
                 val kept = Readings.kept(this@HomeActivity, r.name)
-                kept?.value?.let { v -> casa.cassidy.boldly.kit.Picture.of(r.call, v).views.filter { it != "raw" && it != r.view }.forEach { k ->
+                if (!r.custom) kept?.value?.let { v -> casa.cassidy.boldly.kit.Picture.of(r.call, v).views.filter { it != "raw" && it != r.view }.forEach { k ->
                     add(MenuItem("Show as ${casa.cassidy.boldly.kit.ResultView.viewName(k).lowercase()}") { setReadingView(r.name, k) })
                 } }
                 add(MenuItem("Read it now") { Readings.read(this@HomeActivity, r.name, r.call, r.with, "widget") { refreshWidgets() } })

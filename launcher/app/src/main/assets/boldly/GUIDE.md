@@ -611,12 +611,15 @@ reading: {
   - `table`: a list.
   - `chart`: a line over time, for items that each have a time and a number.
   - `plot`: signal strength as bars.
-  - `nearby`: things heard around the phone as dots on rings, nearer the
-    middle for a stronger signal. It never shows direction.
+  - `rings`: dots on rings round a centre (the Rings part below). Lists
+    with steps away (`hops`) or a `here` get it first. `nearby` is rings
+    by signal strength.
   - `bars`, `meters`, `board`: numbers, percents, states.
   - `readout`: one number. On home it also draws how the number has moved
     since it was put there.
   - `place`, `fields`: where something is, or one thing's details.
+  `view` can also be a view of its own, written like a widget's `view`,
+  with the answer at `/reading`, so any part below can draw it.
 - `every`: how old the answer may get, as `"30s"`, `"15m"` or `"2h"`.
   Scans default to `"30m"`, anything else to `"15m"`, and it's never under
   a minute. Boldly reads again only while home is on screen, one reading
@@ -639,6 +642,38 @@ Holding it offers the other views that fit and **Read it now**. Sizes:
   `label` replaces its name, or `false` hides it.
 - `Button`: `label` and `action`.
 - `List`: holds a template of children.
+- `Rings`: a list drawn as dots on rings round a centre. `items` is the
+  list (a path). Every other prop is optional, and what's left out comes
+  from the data's shape:
+  - `ring`: the field that places each dot: a number (signal, minutes,
+    metres) or whole steps away.
+  - `near` and `far`: the values at the middle and at the edge. They
+    default to the lowest and the highest.
+  - `steps: true`: each whole value gets its own ring (0 hops, 1 hop…).
+  - `centre`: a yes/no field. Items where it's yes sit on the middle ring.
+  - `colour`: a field holding a word, or a list of words, with a few kinds
+    (how each was reached, a line, a type). The first word colours the dot,
+    a second puts a ring round it, and a key is shown under the picture.
+  - `label`: the field that names each dot.
+  - `caption`: the line under it. `""` shows none.
+  - `empty`: what it says when the list is empty.
+  A dot with no ring value sits on the outer ring, hollow, under "not
+  known". Angles only spread the dots out, so never use Rings to suggest
+  where something is.
+
+  ```cue
+  {id: "trains", component: "Rings", items: {path: "/trains"}, ring: "minutes", near: 0, far: 30, colour: "line", caption: "Nearer the middle: leaving sooner"}
+  ```
+- `Picture`: any value drawn the way answers are. `value` is a path, and
+  `as` picks the view (`chart`, `bars`, `table`, `meters`, `board`,
+  `readout`, `rings`, `place`, `fields`), else the value's shape decides.
+  Also optional: `items` (the field holding the list), `field` (the number
+  to draw), `time` (each item's time, for `chart`), `unit`, `rows` (most
+  rows shown, 6 by default) and `rings` (Rings' props).
+
+  ```cue
+  {id: "power", component: "Picture", value: {path: "/reading"}, as: "chart", field: "watts", unit: "W"}
+  ```
 
 ### Actions
 
