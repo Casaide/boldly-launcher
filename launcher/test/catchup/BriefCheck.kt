@@ -31,6 +31,12 @@ fun main() {
     val e = Brief.say("evening", at(21), listOf(Event("Dentist", at(8, 45, 1))), past, listOf("Maria Petrova"))
     expect("evening says: ${e.says}", e.says == "Still waiting: Maria. Tomorrow starts with Dentist at 08:45.")
     expect("evening counts today", e.rows.any { it.what == "Today" && it.sub.startsWith("2 came in") })
+    // Without notification or calendar access it says nothing about them, not "nothing".
+    val blind = Brief.say("evening", at(21), emptyList(), emptyList(), emptyList(), sees = false, calendar = false)
+    expect("no access: no \"Nothing's waiting\"", "waiting" !in blind.says && "tomorrow" !in blind.says)
+    val blindMorning = Brief.say("morning", at(7), emptyList(), emptyList(), emptyList(), sees = false, calendar = false)
+    expect("no access: no \"overnight\" or calendar", "overnight" !in blindMorning.says && "calendar" !in blindMorning.says)
+
     if (miss > 0) { println("$miss failed"); kotlin.system.exitProcess(1) }
     println("all passed")
 }

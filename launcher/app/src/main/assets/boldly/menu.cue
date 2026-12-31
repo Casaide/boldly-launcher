@@ -27,4 +27,4 @@ items: [
 	{do: "undo"},
 ]
 apps: {}
-dev: true
+dev: false

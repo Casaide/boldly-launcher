@@ -27,7 +27,10 @@ class FirstRun(private val act: HomeActivity) {
     fun show() {
         shown?.let { act.stage.removeView(it) }
         val list = agents.all()
-        var picked = (agents.default() ?: list.firstOrNull())?.id ?: return
+        if (list.isEmpty()) return
+        // The default if it's on the phone, else the first that is; none on the phone: none picked.
+        var picked = (agents.default()?.takeIf(agents::installed) ?: list.firstOrNull(agents::installed))?.id
+        val none = list.none(agents::installed)
         val colours = Wash.colours(act.setup)
         val root = FrameLayout(act).apply {
             isClickable = true
@@ -36,7 +39,7 @@ class FirstRun(private val act: HomeActivity) {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(px(24f), 0, px(24f), px(28f)) }
         col.addView(text("ONE QUICK CHOICE", 12f, colours[0], true).apply { letterSpacing = 0.16f })
         col.addView(text("Who should help you?", 30f, look.ink, true).apply { setPadding(0, px(6f), 0, px(4f)) })
-        col.addView(text("Holding home, giving a file, building one of yours: it all goes to the one you pick. You can change it any time.", 15f, look.soft).apply { setPadding(0, 0, 0, px(18f)) })
+        col.addView(text(if (none) "An AI app can help you change your home. You don't have one yet: get one, or carry on without. You can add one any time." else "An AI app can help you change your home. Pick the one you use, or carry on without. You can change it any time.", 15f, look.soft).apply { setPadding(0, 0, 0, px(18f)) })
         val cards = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         val go = text("", 17f, 0xFFFFFFFF.toInt(), true).apply {
             gravity = Gravity.CENTER; setPadding(0, px(16f), 0, px(16f))
@@ -69,16 +72,19 @@ class FirstRun(private val act: HomeActivity) {
                 }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(10f) })
             }
             val p = list.firstOrNull { it.id == picked }
-            go.text = "Continue with ${p?.name ?: "this"}"
-            go.alpha = if (p != null && agents.installed(p)) 1f else 0.5f
+            go.text = if (p != null) "Continue with ${p.name}" else "Continue without one"
         }
         refresh()
         col.addView(cards)
-        go.setOnClickListener { list.firstOrNull { it.id == picked }?.takeIf(agents::installed)?.let { agents.choose(it.id); close(); act.reload(); act.notice("${it.name} will help you", null) } }
+        go.setOnClickListener {
+            val p = list.firstOrNull { it.id == picked }?.takeIf(agents::installed)
+            if (p == null) { agents.asked = true; close(); act.offerHome() }
+            else { agents.choose(p.id); close(); act.reload(); act.notice("${p.name} will help you", null); act.offerHome() }
+        }
         col.addView(go, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) })
         col.addView(LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(14f), 0, 0)
-            addView(text("Skip for now", 15f, look.soft, true).apply { setPadding(0, px(8f), 0, px(8f)); setOnClickListener { agents.asked = true; close() } }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(text(if (none) "" else "Skip for now", 15f, look.soft, true).apply { setPadding(0, px(8f), 0, px(8f)); setOnClickListener { agents.asked = true; close(); act.offerHome() } }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(text("agents.cue · Edit this", 13f, look.soft).apply {
                 setPadding(0, px(8f), 0, px(8f))
                 setOnClickListener { close(); act.askAgent("Please help me change agents.cue in my Boldly folder (the list of AI apps Boldly offers, and which is the default). Format: {\"default\": id, \"agents\": [{\"id\", \"name\", \"app\": package}]}.", "Edit agents.json") }

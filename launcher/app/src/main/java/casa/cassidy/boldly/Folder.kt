@@ -187,8 +187,8 @@ class Folder(private val context: Context, early: Boolean = false) {
         for (s in STEMS) {
             if (!File(dir, "$s.cue").exists() && !File(dir, "$s.json").exists()) {
                 var text = assets.open("boldly/$s.cue").use { it.readBytes().decodeToString() }
-                // A Play build starts with the testing tools off.
-                if (s == "menu" && (dev == false || dev == null && context.resources.getBoolean(R.bool.play))) text = text.replace(Regex("(?m)^dev: true$"), "dev: false")
+                // The testing tools start off; a menu that had them on keeps them.
+                if (s == "menu" && dev == true) text = text.replace(Regex("(?m)^dev: false$"), "dev: true")
                 File(dir, "$s.cue").writeText(text)
             }
         }

@@ -45,8 +45,10 @@ object Brief {
 
     // events: today's (morning) or tomorrow's (evening), in order. past: the
     // three-day history. waiting: who catch-up shows now. held: kept back
-    // by quiet times.
-    fun say(kind: String, now: Long, events: List<Event>, past: List<Seen>, waiting: List<String>, held: Int = 0, me: String = ""): Said {
+    // by quiet times. sees / calendar: whether Boldly may read notifications
+    // and the calendar; without them it says nothing about either, rather
+    // than "nothing" it can't know.
+    fun say(kind: String, now: Long, events: List<Event>, past: List<Seen>, waiting: List<String>, held: Int = 0, me: String = "", sees: Boolean = true, calendar: Boolean = true): Said {
         val firstEvent = events.firstOrNull { !it.allDay && (kind == "evening" || it.begin >= now - 30 * 60_000L) }
         val rows = ArrayList<Row>()
         val parts = ArrayList<String>()
@@ -55,7 +57,7 @@ object Brief {
             if (firstEvent != null) {
                 parts.add("First up: ${firstEvent.title} at ${hm(firstEvent.begin)}.")
                 rows.add(Row(hm(firstEvent.begin), firstEvent.title, firstEvent.where.ifEmpty { "first thing today" }))
-            } else parts.add("Nothing on your calendar this morning.")
+            } else if (calendar) parts.add("Nothing on your calendar this morning.")
             val night = past.filter { it.at >= overnightFrom(now) && it.at <= now }
             val wrote = night.filter { !it.call }.map { first(it.who) }.distinct()
             val called = night.filter { it.call }.map { first(it.who) }.distinct()
@@ -63,14 +65,14 @@ object Brief {
             if (bits.isNotEmpty()) {
                 parts.add("Overnight ${bits.joinToString(", ")}.")
                 rows.add(Row("·", "Overnight", bits.joinToString(", ").replaceFirstChar { it.uppercase() }))
-            } else parts.add("Nothing came in overnight.")
+            } else if (sees) parts.add("Nothing came in overnight.")
             if (held > 0) { parts.add("I held $held until now."); rows.add(Row("◌", "Held overnight", "$held, in catch-up now")) }
             return Said(kind, hello, parts.joinToString(" "), rows)
         }
         val hello = if (me.isBlank()) "Evening." else "Evening, ${first(me)}."
         val still = waiting.map { first(it) }.distinct()
         if (still.isNotEmpty()) { parts.add("Still waiting: ${names(still)}."); rows.add(Row("·", "Still waiting", names(still))) }
-        else parts.add("Nothing's waiting.")
+        else if (sees) parts.add("Nothing's waiting.")
         val today = past.filter { it.at >= startOfDay(now) && it.at <= now }
         if (today.isNotEmpty()) {
             val from = today.map { it.who }.distinct().size
@@ -79,7 +81,7 @@ object Brief {
         if (firstEvent != null) {
             parts.add("Tomorrow starts with ${firstEvent.title} at ${hm(firstEvent.begin)}.")
             rows.add(Row(hm(firstEvent.begin), firstEvent.title, firstEvent.where.ifEmpty { "tomorrow" }))
-        } else parts.add("Nothing on tomorrow morning.")
+        } else if (calendar) parts.add("Nothing on tomorrow morning.")
         if (held > 0) { parts.add("I'm holding $held."); rows.add(Row("◌", "Holding", "$held until your quiet time ends")) }
         return Said(kind, hello, parts.joinToString(" "), rows)
     }
