@@ -153,6 +153,7 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
     private val colour = verb?.let { Color.parseColor(act.engine.groupOf(it.entity).colour) } ?: look.accent
     private val ageText = TextView(act).apply { textSize = 11f; setTextColor(look.soft); maxLines = 1 }
     private val body = FrameLayout(act)
+    private val head: LinearLayout
     private var drawnAt = -1L
     private var rows = 3
 
@@ -165,7 +166,7 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
             if (look.dark) setStroke(act.dp(1f).toInt(), Wash.alpha(look.ink, 0.10f))
         }
         elevation = act.dp(1f)
-        addView(LinearLayout(act).apply {
+        head = LinearLayout(act).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(act.capabilityIcon(verb?.glyph ?: "routine", colour), LayoutParams(act.dp(20f).toInt(), act.dp(20f).toInt()).apply { marginEnd = act.dp(8f).toInt() })
             addView(TextView(act).apply {
@@ -173,7 +174,8 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }, LayoutParams(0, -2, 1f))
             addView(ageText)
-        }, LayoutParams(-1, -2).apply { bottomMargin = act.dp(8f).toInt() })
+        }
+        addView(head, LayoutParams(-1, -2).apply { bottomMargin = act.dp(8f).toInt() })
         addView(body, LayoutParams(-1, 0, 1f))
         show()
     }
@@ -188,6 +190,12 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
     // Rows that fit the height it got, drawn again when that changes.
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
+        // Narrow (two columns): the title gets the whole line, the age goes under the answer.
+        val narrow = w < act.dp(220f)
+        if (narrow != (ageText.parent !== head)) post {
+            (ageText.parent as? android.view.ViewGroup)?.removeView(ageText)
+            if (narrow) addView(ageText) else head.addView(ageText)
+        }
         val fit = ((h - act.dp(48f)) / act.dp(27f)).toInt().coerceIn(1, 12)
         if (fit != rows) { rows = fit; drawnAt = -1L; post { show() } }
     }

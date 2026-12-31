@@ -161,7 +161,7 @@ class Picture(
 
         private fun rank(k: String) = when (k) { "name", "title", "label" -> 0; "id" -> 2; else -> 1 }
 
-        private fun unitOf(f: String) = when (f) { "percent", "level" -> "%"; "rssi" -> "dBm"; "metres", "accuracy" -> "m"; else -> "" }
+        private fun unitOf(f: String) = when (f.lowercase()) { "percent", "level" -> "%"; "rssi" -> "dBm"; "metres", "meters", "accuracy" -> "m"; "celsius" -> "°C"; "fahrenheit" -> "°F"; "watts" -> "W"; "volts" -> "V"; else -> "" }
 
         fun words(k: String) = k.replace('_', ' ').replace(Regex("([a-z])([A-Z])"), "$1 $2").lowercase().replaceFirstChar { it.uppercase() }
 
