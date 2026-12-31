@@ -698,6 +698,15 @@ class HomeActivity : Activity() {
         arrange.openSheet(picker.build(onHome) { arrange.closeFolder() })
     }
 
+    // The same picker, for a page beside home: a tap adds the widget there.
+    fun openWidgetPicker(title: String, on: Set<String>, add: (org.json.JSONObject, android.appwidget.AppWidgetProviderInfo?) -> Unit) {
+        val picker = Picker(this, widgets, icons, store, setup.look, Wash.colours(setup), wall, arrange.home.cellWidth(), arrange.home.cellHeight,
+            made = { name -> widgets.spec(name)?.let { MadeWidget(this, name, it, render, widgets.live, ::askFor) } ?: View(this) },
+            add = { item, info -> arrange.closeFolder(); add(item, info) },
+            lift = { _, _, _, _, _ -> false }, move = { _, _ -> }, drop = { _, _ -> }, cancel = {})
+        arrange.openSheet(picker.build(on, title) { arrange.closeFolder() })
+    }
+
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         waiting = false
