@@ -128,32 +128,33 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede">Boldly is the Android launcher your agent can rebuild. Ask for a widget, a new look or a whole app, and it’s on your home screen in seconds.</p>
+    <p class="lede"><strong>A desktop actually made for your phone.</strong> Ask your agent for a widget, a new look, a routine or a whole app, and it’s on your home screen in seconds.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
     <p class="small">Free and open source. Works with Claude, ChatGPT and QVAC. No account, no Google.</p>
   </div>
 </section>
 
-${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home', 'Ask for something new', '<p class="ask">“Put the time and my battery at the top, and a coin to toss.”</p><p>Send the answer to Boldly and tap <strong>Try it</strong>.</p>')}
+${show(to, 'agent.webp', 'A recording: an agent’s answer is shared to Boldly, which lists what would change, and Try it puts it on home', 'Ask for anything', '<p>Widgets, looks, routines, whole apps. Your agent builds them, Boldly runs them, and you can change your mind with one tap.</p>')}
 
-${show(to, 'codes.webp', 'A recording: holding home and tapping Codes lists the saved cards; tapping one shows its code full screen', 'Your loyalty cards', '<p>Hold your home screen, tap a card, and show it at the till.</p>', true)}
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on when the room goes dark. Each one is a few files your agent can rewrite.</p>', true)}
 
-${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Your films and series', '<p>Watch from your own Jellyfin server, and carry on where you stopped.</p>')}
+${show(to, 'routine.webp', 'A recording: a routine on home is tapped and runs, then shows its steps', 'Your phone, automated', '<p>Routines run when you tap them, on a timer, or by themselves when something happens: you get home, the battery drops, the car comes in range. Sensors, Bluetooth, alarms, media and other apps, about a hundred things to build with.</p>')}
 
-${show(to, 'app.webp', 'A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again', 'A torch that turns on in the dark', '<p>It uses the light sensor. You choose how dark.</p>', true)}
-
-${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Works like a normal home screen', '<p>Your wallpaper, your apps and your dock, as they were.</p>')}
+${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>', true)}
 
 <section class="band">
-  <h2>Share your home</h2>
-  <p>Your whole home is one file. Send it to a friend.</p>
-  <p class="actions"><a class="button main" href="${to('gallery/')}">Things to try</a><a class="button" href="${SHARE}" rel="noopener">Share yours</a></p>
+  <h2>A terminal that drives your phone</h2>
+  <p>Boldly Terminal gives you git, vim and SSH, and the same hundred things from the command line.</p>
+  ${code('sh', 'boldly                        # everything this phone can do\nboldly watch sensors          # live readings\nboldly torch.set on=true')}
+  <p><a href="${to('docs/terminal/')}">Boldly Terminal</a></p>
 </section>
 
-<section class="band tinker">
-  <h2>Edit it yourself</h2>
-  <p>Everything is plain text files.</p>
-  <p><a href="${to('docs/')}">Read the docs</a></p>
+${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>')}
+
+<section class="band">
+  <h2>Share your setup</h2>
+  <p>Your whole home is one file. Send it to a friend, post it, or start from someone else’s.</p>
+  <p class="actions"><a class="button main" href="${to('gallery/')}">Things to try</a><a class="button" href="${SHARE}" rel="noopener">Share yours</a></p>
 </section>
 
 <section class="get" id="get-it">
@@ -165,8 +166,8 @@ ${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured
 
 <section class="row os-teaser">
   <div class="say">
-    <h2>BoldlyOS</h2>
-    <p>A whole phone that works the same way. <a href="${to('os/')}">Coming later</a>.</p>
+    <h2>Next: BoldlyOS</h2>
+    <p>Calls, messages, notifications and settings, all yours to reshape. <a href="${to('os/')}">The whole phone, coming later</a>.</p>
   </div>
 </section>
 `,

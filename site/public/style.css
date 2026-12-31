@@ -272,3 +272,4 @@ main.wide > .prose { max-width: 42rem; }
   .strands canvas { transition: none; }
 }
 .band.tinker { padding-top: 1rem !important; }
+.band pre { text-align: left; max-width: 34rem; margin: 0 auto 1em; }
