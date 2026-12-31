@@ -254,7 +254,8 @@ class ReadingWidget(private val act: HomeActivity, val name: String, spec: JSONO
             }
         }
         return ResultView(act, look, Wash.colours(act.setup)).apply {
-            compact = true; rows = this@ReadingWidget.rows; prefer = view
+            // A list's rows take two lines each.
+            compact = true; rows = if (p.kind == "table") (this@ReadingWidget.rows * 27 / 44).coerceAtLeast(1) else this@ReadingWidget.rows; prefer = view
             show(call, k.value)
         }
     }
