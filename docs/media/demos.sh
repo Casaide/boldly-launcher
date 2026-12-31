@@ -331,4 +331,39 @@ stop
 shot 6-videos-end
 fi
 
+if want 11; then
+# 11. Rings for any list: Who's around by steps (0, 1, 6, 30 people), Bluetooth
+# by signal, trains by minutes, and a reading drawn by its own view.
+demo() { adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name "$1" -n $app/.HomeActivity > /dev/null; sleep 5; press 'Always' 2; press 'Allow' 2; press 'Just this once' 2; sleep 3; }
+put home-start.cue home.cue
+home 6
+demo people.none
+shot 11-01-nobody
+demo people.one
+shot 11-02-one
+demo people.few
+shot 11-03-few
+demo people.many
+shot 11-04-many
+press 'Add to home as rings' 6
+shot 11-05-home-people
+demo bluetooth.near
+press 'Nearby' 4
+shot 11-06-bt-nearby
+put trains.cue widgets/trains.cue
+put power-own.cue widgets/power-own.cue
+put rings-home.cue home.cue
+home 10
+adb shell input keyevent 4
+sleep 6
+shot 11-07-trains-power
+adb shell "sed -i 's/^look: .*/look: \"dark\"/' $folder/theme.cue"
+sleep 8
+shot 11-08-dark
+adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+adb logcat -d -b crash | tail -60
+cat $folder/status.json 2>/dev/null | head -20
+adb shell cat $folder/status.json | head -30
+fi
+
 echo done

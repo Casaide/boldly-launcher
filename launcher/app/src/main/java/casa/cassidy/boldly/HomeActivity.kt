@@ -1299,6 +1299,7 @@ class HomeActivity : Activity() {
         intent.getStringExtra("place")?.let { n -> intent.removeExtra("place"); stage.post { abilities.place(n) } }
         // Open Put together, optionally with one of yours (casa.cassidy.boldly.PUT_TOGETHER, extra "name").
         // Open the Playground, optionally with one of yours (casa.cassidy.boldly.PLAYGROUND, extra "name").
+        if (intent.action == "casa.cassidy.boldly.RUN_DEMO") { val n = intent.getStringExtra("name") ?: ""; intent.action = null; stage.post { runAbility(n, org.json.JSONObject(), "menu") } }
         if (intent.action == "casa.cassidy.boldly.PLAYGROUND") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.playEdit(n) else abilities.play() } }
         if (intent.action == "casa.cassidy.boldly.PUT_TOGETHER") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.edit(n) else abilities.compose(org.json.JSONArray(), "") } }
         if (!intent.hasExtra("applied")) return

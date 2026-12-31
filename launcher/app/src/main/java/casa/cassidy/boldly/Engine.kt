@@ -35,7 +35,36 @@ class Engine private constructor(private val context: Context) {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
         (phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } }).map { null to it } +
             Maps(context).verbs(locate = { Maps.here(kit) }).map { "maps" to it } + Jellyfin.of(context).verbs.map { "videos" to it } +
-            casa.cassidy.boldly.codes.Codes.of(context).verbs.map { "codes" to it } + Remember.verbs(context).map { null to it }
+            casa.cassidy.boldly.codes.Codes.of(context).verbs.map { "codes" to it } + Remember.verbs(context).map { null to it } + demoVerbs().map { null to it }
+    }
+    // DEMO BRANCH ONLY: made-up readings for the emulator pictures.
+    private fun demoVerbs(): List<Verb> {
+        val now = System.currentTimeMillis()
+        val names = listOf("Maria", "Teo", "Ana", "Ben", "Kiril", "Mira", "Lena", "Ivo", "Sofi", "Dani", "Petar", "Nia", "Raya", "Boris", "Elka", "Toma", "Vera", "Gosho", "Zara", "Emil", "Yana", "Kalin", "Desi", "Momo", "Rumi", "Stefi", "Vlad", "Iva", "Ognyan", "Lora")
+        fun people(n: Int) = JSONObject().put("people", JSONArray().apply {
+            for (i in 0 until n) {
+                val here = i % 7 == 0
+                val hops: Any = when { here -> 0; i % 5 == 4 -> JSONObject.NULL; else -> 1 + i % 4 }
+                val ways = when { here -> JSONArray().put("bluetooth"); hops == JSONObject.NULL -> JSONArray().put(if (i % 2 == 0) "irc" else "bitchat"); i % 6 == 1 -> JSONArray().put("lora").put("irc"); else -> JSONArray().put("lora") }
+                put(JSONObject().put("id", "p$i").put("name", names[i % names.size]).put("saved", i % 3 == 0).put("ways", ways).put("here", here).put("heard", now - i * 60_000L).put("hops", if (here) JSONObject.NULL else hops))
+            }
+        })
+        return listOf(
+            Verb("people.many", "Who's around", "read", "radio", "People and radios around (made up for the emulator)") { people(30) },
+            Verb("people.few", "Who's around (few)", "read", "radio", "made up") { people(6) },
+            Verb("people.one", "Who's around (one)", "read", "radio", "made up") { JSONObject().put("people", JSONArray().put(JSONObject().put("id", "p1").put("name", "Maria").put("saved", true).put("ways", JSONArray().put("bluetooth")).put("here", true).put("heard", now).put("hops", JSONObject.NULL))) },
+            Verb("people.none", "Who's around (nobody)", "read", "radio", "made up") { JSONObject().put("people", JSONArray()) },
+            Verb("bluetooth.near", "Bluetooth nearby", "read", "bluetooth", "made up") {
+                JSONObject().put("devices", JSONArray().apply {
+                    listOf("Headphones" to -48, "Car" to -71, "Watch" to -55, "Speaker" to -63, "TV" to -80, "Laptop" to -59).forEachIndexed { i, (n, r) -> put(JSONObject().put("name", n).put("address", "AA:BB:CC:00:00:0$i").put("rssi", r)) }
+                })
+            },
+            Verb("power.history", "Power today", "read", "battery", "made up") {
+                JSONObject().put("readings", JSONArray().apply {
+                    listOf(320, 280, 300, 900, 1500, 700, 450, 400, 1200, 2100, 800, 500).forEachIndexed { i, w -> put(JSONObject().put("time", java.time.Instant.ofEpochMilli(now - (11 - i) * 1800_000L).toString()).put("watts", w)) }
+                })
+            },
+        )
     }
     val packs = Packs(context)
     private val own: List<Verb> get() = builtIn.filter { (p, _) -> p == null || packs.on(p) }.map { it.second }
