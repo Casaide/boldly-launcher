@@ -1,1 +1,1 @@
-14 type radios
+15 press Done
