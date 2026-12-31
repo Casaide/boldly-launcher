@@ -1,15 +1,9 @@
-step 8
-done: 8 tap 135 1456
-in front: casa.cassidy.boldly
+step 9
+done: 9 press Allow
+in front: com.google.android.permissioncontroller
 screen: 720x1600
 all apps: open
 tile (dock) Settings at 105,1508
 tile (dock) Camera at 275,1508
 tile (dock) Phone at 445,1508
 tile (dock) Messages at 615,1508
-text 'TRYING IT OUT' at 360,1390
-text 'Let Boldly read this?' at 360,1420
-text 'Radios around' at 360,1456
-text "You won't be asked again for this." at 360,1484
-button 'Not now' at 571,1535
-button 'Allow' at 651,1535
