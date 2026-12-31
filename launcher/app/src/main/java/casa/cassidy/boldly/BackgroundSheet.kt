@@ -60,6 +60,10 @@ class BackgroundSheet(private val act: HomeActivity) {
         val phoneLive = StrandsWallpaper.isSet(act)
         val phone = switch("Phone wallpaper too", if (phoneLive) "Already follows home" else "Behind your apps, and while the phone starts", phoneLive, !phoneLive)
         val lock = switch("Lock screen too", "The same picture when the phone is locked", act.lockMatching, true)
+        // Android keeps the lock screen's own picture when only the phone's
+        // wallpaper changes, so asking for the wallpaper asks for the lock too
+        // (it can still be switched off).
+        phone.second.setOnCheckedChangeListener { _, on -> if (on) lock.second.isChecked = true }
         box.addView(phone.first, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(12f) })
         box.addView(lock.first, LinearLayout.LayoutParams(-1, -2))
 
@@ -218,7 +222,8 @@ class BackgroundSheet(private val act: HomeActivity) {
 
         // The phone's own wallpaper: the part of the picture that shows on
         // home. Set for the home screen only; Android keeps the lock screen's
-        // own picture (copying the old one there first if they were shared).
+        // own picture (copying the old one there first if they were shared),
+        // which is why the sheet turns Lock screen too on with it.
         fun setPhone(act: HomeActivity, name: String, dark: Boolean, focus: Float) {
             val art = Backgrounds.load(act, name, act.folder.dir, dark) ?: return
             val size = act.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds

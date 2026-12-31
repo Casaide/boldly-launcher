@@ -24,10 +24,13 @@ class LockScreen(private val context: Context) {
     // Someone else set the lock picture since we did: stop following Look.
     private fun ours() = prefs.getInt("id", -1).let { it < 0 || it == wm.getWallpaperId(WallpaperManager.FLAG_LOCK) }
 
+    // Asked for now: it takes over whatever is there, even if the lock
+    // picture changed since an earlier match (a stale id stopped it before).
     fun match(name: String, dir: File, dark: Boolean) {
-        if (!prefs.getBoolean("on", false)) keep()
-        prefs.edit().putBoolean("on", true).putString("key", "").apply()
+        if (!matching) keep()
+        prefs.edit().putBoolean("on", true).putString("key", "").remove("id").apply()
         follow(name, dir, dark)
+        check(matching) { "Android didn't take the lock screen picture" }
     }
 
     // On every apply: sets it again only when the picture or the screen size changed.
@@ -39,6 +42,7 @@ class LockScreen(private val context: Context) {
         if (prefs.getString("key", "") == key) return
         val art = Backgrounds.load(context, name, dir, dark) ?: return
         val id = wm.setBitmap(crop(art, size.width(), size.height()), null, true, WallpaperManager.FLAG_LOCK)
+        check(id > 0) { "Android didn't take the lock screen picture" }
         prefs.edit().putString("key", key).putInt("id", id).apply()
     }
 
