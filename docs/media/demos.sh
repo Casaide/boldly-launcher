@@ -331,4 +331,75 @@ stop
 shot 6-videos-end
 fi
 
+if want 10; then
+# 10. Readings as widgets: pick how an answer looks, put it on home.
+wxy() { adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep "WIDGET widget:g:$1" | head -1 | awk '{print $3, $4}'; }
+demo() { adb shell am start -W -a casa.cassidy.boldly.RUN_DEMO --es name "$1" -n $app/.HomeActivity > /dev/null; sleep 5; press 'Always' 2; press 'Allow' 2; press 'Just this once' 2; sleep 3; }
+put readings-home.cue home.cue
+put radio-status.cue routines/radio-status.cue
+adb shell rm -f $folder/widgets/radio-status*.cue $folder/widgets/bluetooth*.cue $folder/widgets/power*.cue $folder/widgets/room*.cue
+home 8
+shot 10-01-home-button
+# The old Radio status button: a tap now shows the answer, not "Done".
+# The button is the first tile on home, under the clock.
+adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep CHILD
+xy=$(adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep CHILD | head -1 | awk '{print $3, $4}')
+adb shell input tap ${xy:-112 640}
+sleep 4
+press 'Always' 2; press 'Allow' 2; press 'Just this once' 2
+sleep 4
+shot 10-02-radio-card
+press 'Add to home as details' 5
+shot 10-03-radio-widget
+# Bluetooth nearby, found the way a person would: hold, What Boldly can do, search.
+adb shell input swipe 360 1100 360 1100 900
+sleep 3
+press 'What Boldly can do' 4
+press 'Search all' 2
+adb shell input text 'nearby'
+sleep 3
+shot 10-04-search
+press 'Bluetooth nearby' 6
+press 'Always' 2; press 'Allow' 2; press 'Just this once' 2
+sleep 4
+shot 10-05-bt-signal
+press 'Nearby' 4
+shot 10-06-bt-nearby
+press 'Add to home as nearby' 6
+shot 10-07-home-nearby
+demo power.history
+shot 10-08-power-chart
+press 'Add to home as over time' 6
+demo room.temp
+shot 10-09-temp
+press 'Add to home as number' 6
+adb shell input swipe 360 1300 360 500 400
+sleep 2
+adb shell input keyevent 4
+sleep 2
+shot 10-10-home-all
+adb shell dumpsys activity $app/.HomeActivity | tr -d '\r' | grep WIDGET
+# Hold the Bluetooth widget: its other views.
+xy=$(wxy bluetooth)
+if [ -n "$xy" ]; then adb shell input swipe $xy $xy 900; sleep 3; shot 10-11-hold; press 'Show as list' 6; shot 10-12-as-list; fi
+# A tap opens the whole answer.
+xy=$(wxy power)
+if [ -n "$xy" ]; then adb shell input tap $xy; sleep 6; shot 10-13-tap-open; adb shell input keyevent 4; sleep 2; fi
+# Dark.
+adb shell "sed -i 's/^look: .*/look: \"dark\"/' $folder/theme.cue"
+sleep 6
+home 6
+shot 10-14-dark
+xy=$(wxy bluetooth)
+if [ -n "$xy" ]; then adb shell input tap $xy; sleep 6; shot 10-15-dark-card; adb shell input keyevent 4; sleep 2; fi
+# A small screen: bigger text and pictures on the same phone.
+adb shell wm density 360
+sleep 4
+home 8
+shot 10-16-small
+adb shell wm density 280
+adb shell "sed -i 's/^look: .*/look: \"light\"/' $folder/theme.cue"
+for f in $(adb shell ls $folder/widgets | tr -d '\r'); do echo "== $f"; adb shell cat $folder/widgets/$f; done | head -60
+fi
+
 echo done

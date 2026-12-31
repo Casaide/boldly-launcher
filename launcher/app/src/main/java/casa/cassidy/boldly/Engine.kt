@@ -35,7 +35,31 @@ class Engine private constructor(private val context: Context) {
         val kit = casa.cassidy.boldly.kit.Kit.verbs(context)
         (phone.verbs + kit.filter { h -> phone.verbs.none { it.name == h.name } }).map { null to it } +
             Maps(context).verbs(locate = { Maps.here(kit) }).map { "maps" to it } + Jellyfin.of(context).verbs.map { "videos" to it } +
-            casa.cassidy.boldly.codes.Codes.of(context).verbs.map { "codes" to it } + Remember.verbs(context).map { null to it }
+            casa.cassidy.boldly.codes.Codes.of(context).verbs.map { "codes" to it } + Remember.verbs(context).map { null to it } + demoVerbs().map { null to it }
+    }
+    // DEMO BRANCH ONLY: made-up readings for the emulator pictures.
+    private fun demoVerbs(): List<Verb> {
+        val now = System.currentTimeMillis()
+        return listOf(
+            Verb("bluetooth.near", "Bluetooth nearby", "read", "bluetooth", "Things heard nearby (made up for the emulator)") {
+                JSONObject().put("devices", JSONArray().apply {
+                    listOf("Headphones" to -48, "Car" to -71, "Watch" to -55, "Speaker" to -63, "TV" to -80, "Bike light" to -88, "Tag" to -92, "Laptop" to -59, "Kettle" to -84).forEachIndexed { i, (n, r) ->
+                        put(JSONObject().put("name", n).put("address", "AA:BB:CC:00:00:0$i").put("rssi", r))
+                    }
+                })
+            },
+            Verb("power.history", "Power today", "read", "battery", "What the house drew (made up for the emulator)") {
+                JSONObject().put("readings", JSONArray().apply {
+                    listOf(320, 280, 300, 900, 1500, 700, 450, 400, 1200, 2100, 800, 500).forEachIndexed { i, w ->
+                        put(JSONObject().put("time", java.time.Instant.ofEpochMilli(now - (11 - i) * 1800_000L).toString()).put("watts", w))
+                    }
+                })
+            },
+            Verb("radio.status", "Radio status", "read", "radio", "The radio's state (made up for the emulator)") {
+                JSONObject().put("connected", true).put("name", "T1000-E").put("battery", 82).put("channel", "LongFast").put("heard", 14)
+            },
+            Verb("room.temp", "Room temperature", "read", "sensors", "How warm it is (made up for the emulator)") { JSONObject().put("celsius", 21.5) },
+        )
     }
     val packs = Packs(context)
     private val own: List<Verb> get() = builtIn.filter { (p, _) -> p == null || packs.on(p) }.map { it.second }

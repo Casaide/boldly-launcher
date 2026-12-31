@@ -711,6 +711,21 @@ class HomeActivity : Activity() {
         menu.show(stage, Rect(r.centerX(), r.top, r.centerX(), r.top), title, items)
     }
 
+    // DEMO BRANCH ONLY: where each widget is, for the scene script.
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) {
+        super.dump(prefix, fd, w, args)
+        val done = java.util.concurrent.CountDownLatch(1)
+        main.post {
+            for (i in 0 until arrange.home.childCount) arrange.home.getChildAt(i).let { v -> val l = IntArray(2).also { v.getLocationOnScreen(it) }; w.println("CHILD ${v.javaClass.simpleName} ${l[0] + v.width / 2} ${l[1] + v.height / 2}") }
+            for (i in 0 until arrange.home.childCount) (arrange.home.getChildAt(i) as? WidgetFrame)?.let { f ->
+                val l = IntArray(2).also { f.getLocationOnScreen(it) }
+                w.println("WIDGET ${f.tile.key} ${l[0] + f.width / 2} ${l[1] + f.height / 2}")
+            }
+            done.countDown()
+        }
+        done.await(2, java.util.concurrent.TimeUnit.SECONDS)
+    }
+
     private fun widgetContent(t: Tile.WidgetTile): View? = (0 until arrange.home.childCount).map { arrange.home.getChildAt(it) }
         .filterIsInstance<WidgetFrame>().firstOrNull { it.tile.key == t.key }?.content
 
@@ -1239,6 +1254,7 @@ class HomeActivity : Activity() {
         intent.getStringExtra("place")?.let { n -> intent.removeExtra("place"); stage.post { abilities.place(n) } }
         // Open Put together, optionally with one of yours (casa.cassidy.boldly.PUT_TOGETHER, extra "name").
         // Open the Playground, optionally with one of yours (casa.cassidy.boldly.PLAYGROUND, extra "name").
+        if (intent.action == "casa.cassidy.boldly.RUN_DEMO") { val n = intent.getStringExtra("name") ?: ""; intent.action = null; stage.post { runAbility(n, org.json.JSONObject(), "menu") } }
         if (intent.action == "casa.cassidy.boldly.PLAYGROUND") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.playEdit(n) else abilities.play() } }
         if (intent.action == "casa.cassidy.boldly.PUT_TOGETHER") { val n = intent.getStringExtra("name"); intent.action = null; stage.post { if (n != null) abilities.edit(n) else abilities.compose(org.json.JSONArray(), "") } }
         if (!intent.hasExtra("applied")) return
