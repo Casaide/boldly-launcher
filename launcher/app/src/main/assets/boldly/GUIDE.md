@@ -313,11 +313,11 @@ dev: false
   - `{"files": "Documents"}`: a folder on the phone.
   - `{"run": "torch.set", "with": {"on": true}, "label": "Torch"}`: an
     capability or routine (see "Capabilities").
-  - `{"do": "capabilities"}`: the Capabilities sheet. Keep it near the top:
-    it is what Boldly can do. It is added anyway unless menu.cue says
-    `"capabilities": false`.
+  - `{"do": "capabilities"}`: the capabilities sheet, called "What Boldly
+    can do" on screen. Keep it near the top. It is added anyway unless
+    menu.cue says `"capabilities": false`.
   Any item can have a `label`. Whatever Boldly offers that the menu doesn't
-  place anywhere (Make something, Add a folder, Your files, Capabilities,
+  place anywhere (Make something, Add a folder, Your files, What Boldly can do,
   Link) is added at the top level, so nothing is lost. A menu with no
   `share-setup` or `edit-menu` keeps "Share my setup" and "Edit this menu" as
   links at the bottom. A menu someone changed is never replaced; while it has

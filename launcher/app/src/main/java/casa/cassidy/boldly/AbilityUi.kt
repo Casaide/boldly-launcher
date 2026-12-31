@@ -88,11 +88,11 @@ class AbilityUi(private val act: HomeActivity) {
         timedCache = null
         val c = act
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(28f).toInt()) }
-        val sheet = panel("Capabilities", "Put together") { act.arrange.closeFolder(); compose(JSONArray(), "") }
+        val sheet = panel("What Boldly can do", "Put together") { act.arrange.closeFolder(); compose(JSONArray(), "") }
         val scroll = ScrollView(c).apply { isVerticalScrollBarEnabled = false; addView(list) }
         val all = engine.list().list().filterIsInstance<JSONObject>()
         val search = EditText(c).apply {
-            hint = "Search ${all.size} capabilities"; textSize = 15f; isSingleLine = true
+            hint = "Search all ${all.size}"; textSize = 15f; isSingleLine = true
             setTextColor(look.ink); setHintTextColor(look.soft)
             background = GradientDrawable().apply { cornerRadius = c.dp(20f); setColor(Wash.alpha(look.ink, 0.06f)) }
             setPadding(c.dp(16f).toInt(), c.dp(10f).toInt(), c.dp(16f).toInt(), c.dp(10f).toInt())
@@ -120,11 +120,12 @@ class AbilityUi(private val act: HomeActivity) {
                 }
             }
             engine.allGroups().filter { picked.isEmpty() || it.id in picked }.forEach { g ->
-                val rows = hits.filter { it.optString("group") == g.id && (it.optString("kind") == "verb" || q.isNotEmpty()) && it.optString("name") != "torch.set" }
+                val rows = hits.filter { it.optString("group") == g.id && (it.optString("kind") == "verb" || q.isNotEmpty() || picked.isNotEmpty()) && it.optString("name") != "torch.set" }
                 if (rows.isEmpty()) return@forEach
                 list.addView(heading(g.title.uppercase(), android.graphics.Color.parseColor(g.colour)))
                 rows.forEach { list.addView(row(it)) }
             }
+            if ("yours" in picked && q.isEmpty() && hits.none { it.optString("kind") == "routine" }) list.addView(note("Put two or three of these together and they become one of yours, ready for home."))
             if (hits.isEmpty()) list.addView(note("Nothing called that. Try Put together, or ask ${act.agentName()} there to build it."))
         }
         engine.allGroups().forEach { g ->
@@ -223,7 +224,7 @@ class AbilityUi(private val act: HomeActivity) {
         addView(LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; setPadding(act.dp(14f).toInt(), 0, act.dp(8f).toInt(), 0)
             addView(TextView(act).apply { text = o.label; textSize = 16f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
-            addView(TextView(act).apply { text = when { o.problem.isNotEmpty() -> "Can't be used: ${o.problem}"; engine.offers.changed(o) -> if (o.plugin.isNotEmpty()) "Changed since you turned it on · see it again" else "Changed what it offers · see it again"; else -> "Offers ${o.verbs.length()} capabilities" } ; textSize = 13f; setTextColor(look.soft) })
+            addView(TextView(act).apply { text = when { o.problem.isNotEmpty() -> "Can't be used: ${o.problem}"; engine.offers.changed(o) -> if (o.plugin.isNotEmpty()) "Changed since you turned it on · see it again" else "Changed what it offers · see it again"; else -> "Adds ${o.verbs.length()} things Boldly can do" } ; textSize = 13f; setTextColor(look.soft) })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         addView(TextView(act).apply { text = "Look"; textSize = 14f; setTextColor(look.accent); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
         setOnClickListener { approve(o) }
@@ -239,7 +240,7 @@ class AbilityUi(private val act: HomeActivity) {
             "• ${v?.optString("title", k) ?: k}  ($how)"
         }.joinToString("\n")
         act.ask.confirm("Use ${o.label} in Boldly?", "${o.label} offers:\n$lines\n\nSigned by ${o.cert.take(23)}…\nNothing runs until you use it, and you can turn it off here.", "Turn on") {
-            engine.offers.turnOn(o); engine.refreshOffers(); act.arrange.closeFolder(); act.notice("${o.label}'s capabilities are in Capabilities", null)
+            engine.offers.turnOn(o); engine.refreshOffers(); act.arrange.closeFolder(); act.notice("What ${o.label} offers is in What Boldly can do", null)
         }
     }
 
@@ -298,7 +299,7 @@ class AbilityUi(private val act: HomeActivity) {
             if (routine) timed()[name]?.let { e -> val on = e.optBoolean("on"); add(MenuItem(if (on) "Stop starting by itself" else "Start by itself again", act.menu.mark(R.drawable.g_timer), e.optString("says")) { Starts.setOn(act, name, !on); timedCache = null }) }
             if (routine) add(if (act.inAllApps(name)) MenuItem("Hide from All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, false) } else MenuItem("Show in All apps", act.menu.mark(R.drawable.g_app)) { act.showInAllApps(name, true) })
             if (!routine) add(MenuItem("Use in Put together", act.menu.mark(R.drawable.g_routine)) { act.arrange.closeFolder(); compose(JSONArray(), "", first = name) })
-            engine.offers.offerOf(name.substringBefore('.'))?.let { o -> add(MenuItem("Turn off ${o.label}", act.menu.mark(R.drawable.g_remove), "All of its capabilities") { engine.offers.turnOff(o); engine.refreshOffers(); act.arrange.closeFolder() }) }
+            engine.offers.offerOf(name.substringBefore('.'))?.let { o -> add(MenuItem("Turn off ${o.label}", act.menu.mark(R.drawable.g_remove), "Everything it added") { engine.offers.turnOff(o); engine.refreshOffers(); act.arrange.closeFolder() }) }
             if (engine.allowance(name) != null) add(MenuItem("Ask me again", act.menu.mark(R.drawable.g_undo)) { engine.forget(name) })
         }
         act.menu.show(act.stage, r, engine.title(name), items)
