@@ -14,6 +14,8 @@ ever run as a command:
     N swipe X1 Y1 X2 Y2 [ms]                           N type <letters, digits, . , ? ! ->
     N back               N home                        N wait <seconds, at most 10>
     N fresh              (Boldly as just set up, home clean)
+    N new                (a phone that has just installed Boldly: the phone's own
+                          home screen, Boldly never opened, nothing allowed)
     N end
 
 N counts up from 1; a step is done once, in order. The session ends at `end`
@@ -26,6 +28,9 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# The emulator's own home screen apps, which setup.sh turns off.
+STOCK = ("com.android.launcher3", "com.google.android.apps.nexuslauncher")
 import screens as s  # noqa: E402
 
 DIR = "mock-session"
@@ -68,6 +73,18 @@ def perform(step):
         s.sh("pm clear " + s.APP)
         subprocess.run(["sh", os.path.join(os.path.dirname(os.path.abspath(__file__)), "setup.sh")], capture_output=True)
         s.reset()
+    elif verb == "new":
+        # As someone who has just installed it: nothing Boldly kept, nothing
+        # allowed, and the phone's own home screen is still the home screen.
+        s.sh("am force-stop " + s.APP)
+        s.sh("pm clear " + s.APP)
+        s.sh("pm revoke %s android.permission.POST_NOTIFICATIONS" % s.APP)
+        for p in STOCK:
+            s.sh("pm enable %s > /dev/null 2>&1" % p)
+            s.sh("cmd role add-role-holder android.app.role.HOME %s > /dev/null 2>&1" % p)
+        s.sh("cmd role remove-role-holder android.app.role.HOME %s > /dev/null 2>&1" % s.APP)
+        s.home_key()
+        time.sleep(3)
     elif verb == "end":
         return n, "end"
     else:

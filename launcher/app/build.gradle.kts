@@ -26,7 +26,7 @@ android {
         minSdk = 30
         targetSdk = 36
         versionCode = providers.gradleProperty("boldly.versionCode").orNull?.toInt() ?: 1
-        // Play builds (play.sh, -Pboldly.play=true): testing tools start off.
+        // Play builds (play.sh, -Pboldly.play=true): no background location, fewer events.
         val play = providers.gradleProperty("boldly.play").orNull == "true"
         resValue("bool", "play", play.toString())
         // Places need location all the time; Play reviews that separately, so

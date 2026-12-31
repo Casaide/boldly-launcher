@@ -803,6 +803,7 @@ class HomeActivity : Activity() {
     @Deprecated("Activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         waiting = false
+        if (code == HOME_ROLE) { if (isHome()) notice("Boldly is your home screen", null); return }
         if (code == PICK) { data?.data?.takeIf { result == RESULT_OK }?.let(::picked); return }
         if (code == BackgroundSheet.PHOTO) { data?.data?.takeIf { result == RESULT_OK }?.let(backgrounds::picked); return }
         if (files.result(code, result == RESULT_OK, data)) return
@@ -919,6 +920,26 @@ class HomeActivity : Activity() {
         }
     }
     private val PICK = 31
+    private val HOME_ROLE = 32
+
+    // Whether Android uses Boldly as the home screen.
+    fun isHome() = getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+
+    // Android's own question: make Boldly the home screen.
+    fun askHome() {
+        val roles = getSystemService(android.app.role.RoleManager::class.java)
+        runCatching { startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), HOME_ROLE) }
+            .onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) } }
+    }
+
+    // Right after the first choice: someone who opened Boldly from the app
+    // list is asked once whether it should be the home screen. After that,
+    // the hold menu keeps the way to do it.
+    fun offerHome() {
+        if (isHome() || prefs.getBoolean("home-offered", false)) return
+        prefs.edit().putBoolean("home-offered", true).apply()
+        ask.confirm("Make Boldly your home screen?", "Then the Home button brings you here. Your apps stay as they are, and you can switch back in your phone's settings.", "Make it home") { askHome() }
+    }
 
     // A menu list's rows: the read's answer at path, one row per item, each
     // filled in from the item's fields ("{name}") and running each.run with
@@ -992,6 +1013,8 @@ class HomeActivity : Activity() {
         if (maker.recent && "use-copied" !in placed) rows.add(1, Part.Row(MenuItem("Use what you copied", menu.mark(R.drawable.g_edit), "${agentName().replaceFirstChar { it.uppercase() }}'s answer") { maker.useCopied() }))
         // Extras (Link with…) go near the top, unless menu.cue places them ({do: "link"}).
         if ("link" !in placed) rows.addAll(0, homeMenuExtras.mapNotNull { it() }.map { Part.Row(it) })
+        // Opened from the app list but not the home screen yet: the way to make it one comes first.
+        if (!isHome()) rows.add(0, Part.Row(MenuItem("Make Boldly your home screen", menu.mark(R.drawable.g_home), "So Home brings you here") { askHome() }))
         // A menu someone changed keeps theirs; the new default is one tap away.
         if (Menus.older(spec)) rows += Part.Row(MenuItem("Try the new menu", menu.mark(R.drawable.g_spark), "Calmer, with groups. Yours is kept for Undo") { useNewMenu() })
         while (rows.lastOrNull() == Part.Line) rows.removeAt(rows.size - 1)
