@@ -40,6 +40,8 @@ class Offers(private val context: Context) {
     private val prefs = context.getSharedPreferences("boldly-offers", Context.MODE_PRIVATE)
     @Volatile var found: List<Offer> = emptyList()
         private set
+    // Plugins in the Boldly folder (Plugins.kt) are offers too, under one made-up package.
+    val plugins = Plugins(context).apply { runCatching { watch { onChange?.invoke() } } }
 
     fun find(): List<Offer> {
         val pm = context.packageManager
@@ -55,7 +57,7 @@ class Offers(private val context: Context) {
                 val text = pm.getResourcesForApplication(s.applicationInfo).openRawResource(res).use { it.readBytes().decodeToString() }
                 Offer(s.packageName, label, cert(s.packageName), JSONObject(text))
             }.getOrNull())
-        }
+        } + runCatching { plugins.find() }.getOrDefault(emptyList())
         return found
     }
 
@@ -124,7 +126,7 @@ class Offers(private val context: Context) {
             val role = v.optString("role")
             Verb("${o.name}.$k", v.optString("title", k), if (role == "private") "act" else v.optString("tier", "read"),
                 glyphs.optString(k, "app"), "${o.label}: ${v.optString("title", k)}" + if (role == "private") " (your own messages)" else "",
-                params, risky = role == "send" || v.optBoolean("confirm")) { p -> call(o, k, p) }
+                params, risky = role == "send" || v.optBoolean("confirm")) { p -> if (o.pkg == Plugins.PKG) plugins.run(o, k, p) else call(o, k, p) }
         }.toList()
     }
 

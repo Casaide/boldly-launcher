@@ -2,9 +2,11 @@ plugins {
     id("com.android.application")
 }
 
-// Boldly: the launcher, as its own app. Android framework only,
-// no libraries, except one built here from pinned source: zxing-cpp, which
-// reads and draws saved codes (src/main/cpp). Every build is signed with the same Boldly key, so each one
+// Boldly: the launcher, as its own app. Android framework only, with two
+// exceptions: zxing-cpp, built here from pinned source, which reads and draws
+// saved codes (src/main/cpp), and androidx.webkit (pinned, checked in
+// gradle/verification-metadata.xml), which gives site plugins a message
+// channel only their own site can use (Sites.kt). Every build is signed with the same Boldly key, so each one
 // installs over the last. The key never goes in the repo: put its path and
 // passwords in ~/.gradle/gradle.properties (boldly.store, boldly.storePassword,
 // boldly.alias, boldly.keyPassword). build.sh does this from the project files.
@@ -63,4 +65,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // Site plugins: addWebMessageListener and addDocumentStartJavaScript, locked to the plugin's site.
+    // Its classes never use androidx.core, so that (and the lifecycle, collection
+    // and parcel libraries it brings) is left out.
+    implementation("androidx.webkit:webkit:1.18.0") { exclude(group = "androidx.core") }
 }
