@@ -1,5 +1,5 @@
-step 30
-done: 30 type Low battery
+step 31
+done: 31 press Keep it
 in front: casa.cassidy.boldly
 screen: 720x1600
 all apps: open
@@ -12,7 +12,7 @@ text 'MOST USED' at 351,202
 text 'ALL APPS · 20' at 360,333
 button 'Back' at 28,54
 text 'PLAYGROUND' at 312,39
-button 'Low battery' at 312,61
+button 'Low battery ' at 312,61
 button 'Undo' at 604,54
 button 'Code' at 675,54
 text 'Battery runs low' at 385,112
@@ -77,7 +77,7 @@ text 'A–Z' at 495,1470
 text '109' at 495,1486
 button 'Try it' at 153,1550
 button 'Keep it' at 508,1550
-text '11:32' at 113,105
+text '11:33' at 113,105
 button 'Thursday, 31 December' at 115,163
 button 'Catch up' at 361,227
 text 'See who wrote, right here' at 118,215

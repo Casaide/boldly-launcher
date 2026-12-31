@@ -29,3 +29,4 @@
 28 done: 28 press Battery runs low
 29 done: 29 press Name it
 30 done: 30 type Low battery
+31 done: 31 press Keep it
