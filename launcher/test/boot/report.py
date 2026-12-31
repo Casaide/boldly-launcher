@@ -1,4 +1,3 @@
-print('```')
 # Summarise boot.sh's output: unlock time vs. first Displayed / BoldlyBoot marks.
 import re,sys,os
 out=sys.argv[1]
@@ -17,3 +16,4 @@ for tag in ['boldly-fast','boldly-settled','stock']:
         u=re.match(r'\s*([\d.]+)',line)
         if not u: continue
         print(f"{float(u.group(1))-t0:+8.2f}s  {line.strip()[:220]}")
+print('```')
