@@ -6,6 +6,7 @@ Each recipe also says what's **underneath**. Boldly ships native capabilities fo
 
 - [Your loyalty cards in the hold menu](#your-loyalty-cards-in-the-hold-menu)
 - [Your films and series](#your-films-and-series)
+- [A page of pictures from a feed](#a-page-of-pictures-from-a-feed)
 - [The torch that knows when it's dark](#the-torch-that-knows-when-its-dark)
 - [A strip with what matters right now](#a-strip-with-what-matters-right-now)
 - [Tell me when the car is near](#tell-me-when-the-car-is-near)
@@ -78,6 +79,46 @@ next: {read: "media.next", with: {id: "{id}"}, show: "end", label: "Next episode
 The whole app is in [`apps/videos/`](../launcher/app/src/main/assets/boldly/apps/videos). The recording uses Jellyfin's public demo server and its freely licensed films.
 
 **Underneath:** the `media.*` capabilities (`media.link` signs in once and keeps a token sealed on the phone, never the password; `media.list`, `media.resume`, `media.latest`, `media.play`, `media.next`) and Boldly's video player, which plays the file directly when the phone can and streams otherwise, and tells Jellyfin how far you got.
+
+## A page of pictures from a feed
+
+<p align="center"><img src="media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings"></p>
+
+> "Make a plugin for NASA's picture of the day and put it on a page to the left of home, under a search box."
+
+Three files come back. The plugin says what it reads and every site it reaches; Boldly shows that and waits for you to turn it on:
+
+```cue
+// plugins/space/plugin.cue
+name:  "space"
+title: "Space pictures"
+hosts: ["www.nasa.gov"]      // where the pictures come from
+reads: today: {
+	title: "Space picture of the day"
+	feed: ["https://www.nasa.gov/feeds/iotd-feed/"]
+	max: 8
+}
+```
+
+A widget that is that read's answer, drawn the way its shape suggests (stories with a big first picture), read again every two hours while home is on screen:
+
+```cue
+// widgets/space.cue
+title: "Space picture of the day"
+reading: {call: "space.today", with: {}, view: "", every: "2h"}
+```
+
+And the page, placed by one line in `home.cue`, `pages: {left: ["left"]}`:
+
+```cue
+// pages/left.cue
+items: [
+	{search: "web"},
+	{widget: "space", rows: 4},
+]
+```
+
+You don't have to write the widget yourself: run the read from What Boldly can do and tap **Add to home as …** on its answer. The trains in the recording are a widget with made-up times, drawn by the general **Rings** part ([Rings](apps.md#rings)). **Underneath:** feeds and pictures are read by Boldly's plugin support, which only goes to hosts the plugin lists. A plugin for a website you sign in to adds a small script ([Plugins](capabilities.md#plugins-websites-and-feeds)).
 
 ## The torch that knows when it's dark
 

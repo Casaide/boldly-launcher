@@ -30,7 +30,7 @@
 
 - **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
 - **Ask, then Try it, or Undo.** Claude, ChatGPT, QVAC or whichever agent you use writes the files; Boldly shows you what would change, and one tap puts it back.
-- **Everything is a capability.** The phone's sensors, radios and settings, other apps, and Boldly itself are about a hundred named capabilities. Routines, widgets and small apps made of files combine them, and Boldly Terminal calls them from a shell.
+- **Everything is a capability.** The phone's sensors, radios and settings, other apps, and Boldly itself are over a hundred named capabilities, and plugins add any website or feed. Routines, widgets and small apps made of files combine them, and Boldly Terminal calls them from a shell.
 
 ## Get it
 
@@ -53,7 +53,7 @@ Then [Start here](docs/start-here.md): pick your agent, and make your first chan
   <img src="docs/media/agent.webp" width="300" alt="A recording: an agent's answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home; the coin is tossed and says which side">
 </p>
 
-Hold empty space, tap **Make something with your agent**, and say what you want. Your agent answers with whole files, each under a marker line, and you share the answer back:
+Hold empty space, open **Add**, tap **Make something with** your agent, and say what you want. Your agent answers with whole files, each under a marker line, and you share the answer back:
 
 ````markdown
 <!-- boldly:file routines/coin.cue -->
@@ -66,6 +66,43 @@ flow.give $side.value
 
 Boldly checks each file and lists what would change. Nothing happens until you tap **Try it**, and **Undo** puts it all back. Nothing an agent sends runs by itself. [Try and Undo](docs/changes.md)
 
+
+### Play with blocks
+
+<p align="center">
+  <img src="docs/media/playground.webp" width="300" alt="A recording: the Playground starts from the example Tell me when the battery is low; its blocks show the real battery level as they're built; Code shows the same routine as text">
+</p>
+
+The **Playground** puts routines together from live blocks joined by moving strands, no agent needed. Checks show their real answer as you build, things it would do only say what they'd do, and the keys underneath offer what fits next. **Code** shows the same routine as text, because it is the same routine, and **Keep it** saves it as a file. It's in the hold menu and All apps. [Playground](docs/routines.md#playground)
+
+### Any website or feed, as capabilities
+
+<p align="center">
+  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent's answer adds a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; the read shows stories with big pictures; Add to home puts it on home as a widget">
+</p>
+
+Ask your agent for a plugin and the answer is one small folder: which feeds or site to read, and what to keep. Boldly shows you everything it reaches before you turn it on. A feed needs no sign-in; a website plugin uses the site signed in as you, with no API key, for the tools whose mobile site nags you to install their app.
+
+```cue
+// plugins/space/plugin.cue
+name:  "space"
+title: "Space pictures"
+hosts: ["www.nasa.gov"]
+reads: today: {
+	title: "Space picture of the day"
+	feed: ["https://www.nasa.gov/feeds/iotd-feed/"]
+}
+```
+
+Its reads work everywhere the phone's own do: in routines, the Playground, and on home. Any answer can go on home as a widget in the view you picked, a list, a chart, rings or one big number. [Plugins](docs/capabilities.md#plugins-websites-and-feeds) · [Any answer as a widget](docs/apps.md#any-answer-as-a-widget)
+
+### A page beside home
+
+<p align="center">
+  <img src="docs/media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings round a centre">
+</p>
+
+Swipe right for a page with search, widgets and apps, like the one many launchers keep to the left of home. Each page is a file, there can be three a side, and holding any block lets you drag it somewhere else. The trains here are **Rings**, one part that draws any list round a centre: people by steps away, Bluetooth by signal, trains by minutes. [Pages beside home](docs/apps.md#pages-beside-home)
 
 ### Your loyalty cards, in the hold menu
 
@@ -166,6 +203,8 @@ Everything you make in Boldly is a file, so it travels. **Share my setup** puts 
 ```
 
 It shows in Boldly as `radio.lora.heard`, off until the person has seen your signing certificate and every verb. Or write one as a script in Boldly Terminal with `boldly plugin new`. [Capabilities](docs/capabilities.md)
+
+**A plugin** is one folder, `plugins/<name>/`, like the one above. Send it, and the other phone shows what it reads and reaches before anyone turns it on.
 
 **A routine**, in `routines/bedtime.cue`:
 
