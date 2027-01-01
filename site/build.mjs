@@ -242,8 +242,9 @@ ${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured
 
 <section class="row os-teaser">
   <div class="say">
-    <h2>Next: BoldlyOS</h2>
-    <p>Calls, messages, notifications and settings, all yours to reshape. <a href="${to('os/')}">The whole phone, coming later</a>.</p>
+    <p class="soon">Coming soon</p>
+    <h2>BoldlyOS: Boldly for the whole phone</h2>
+    <p>Boldly changes your home screen. BoldlyOS goes further: your agent runs on the phone itself, with no computer to link, and the lock screen, notifications and settings change by asking too. <a href="${to('os/')}">Why a whole OS</a></p>
   </div>
 </section>
 `,
@@ -361,7 +362,7 @@ for (const name of docOrder) docPage(name, `${name}.md`)
 
 page('os/', {
   title: 'BoldlyOS',
-  description: 'BoldlyOS: Boldly for the whole phone. Coming later.',
+  description: 'BoldlyOS: Boldly for the whole phone, with the agent on the phone itself. Coming soon.',
   body: (to) => `
 <section class="hero os">
   <div class="strands" data-strands>
@@ -369,16 +370,23 @@ page('os/', {
     <img class="picture night" src="${to('strands/flight-night.jpg')}" alt="" width="780" height="1688">
   </div>
   <div class="hero-text">
+    <p class="soon">Coming soon</p>
     <h1>BoldlyOS</h1>
-    <p class="lede">A whole phone that works the same way as Boldly.</p>
+    <p class="lede">Boldly for the whole phone.</p>
   </div>
 </section>
 <section class="prose">
-  <p>Ask for changes to calls, messages, notifications and settings, the same way you change your home screen.</p>
-  <p>It runs on /e/OS with no Google services, on the Fairphone 6 first. Everything you make in Boldly works there too.</p>
-  <h2>Coming later</h2>
-  <p>Watch the releases on GitHub to hear when.</p>
-  <p class="actions"><a class="button main" href="${REPO}" rel="noopener">GitHub</a><a class="button" href="${to('#get-it')}">Get Boldly</a></p>
+  <h2>Why a whole OS?</h2>
+  <p>An app, even a home screen, only reaches so far. Boldly can change your home screen, but the rest of the phone still belongs to Android, and your agent has to work from a computer. BoldlyOS removes both limits.</p>
+  <ul>
+    <li><strong>Your agent runs on the phone.</strong> Ask, and it changes the phone in seconds. There’s no computer to link.</li>
+    <li><strong>The whole phone is yours to reshape.</strong> The lock screen, notifications, recents and settings change by asking, the same way your home screen does, with Try it and Undo.</li>
+    <li><strong>No Google.</strong> Built on /e/OS, for the Fairphone 6 first.</li>
+    <li><strong>Nothing to redo.</strong> Everything you make in Boldly works there.</li>
+  </ul>
+  <h2>When?</h2>
+  <p>It isn’t ready yet. Watch Boldly on GitHub to hear first, and get Boldly today to start building your phone.</p>
+  <p class="actions"><a class="button main" href="${to('#get-it')}">Get Boldly</a><a class="button" href="${REPO}" rel="noopener">Watch on GitHub</a></p>
 </section>
 `,
 })

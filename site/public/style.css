@@ -158,10 +158,10 @@ main.wide > section:not(.hero) { max-width: 68rem; margin-left: auto; margin-rig
   .row.flip > .clip { order: 0; }
   /* On a phone the title leads, then its picture, then the words, so a title never reads as the next picture's. */
   .row:not(.os-teaser) { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
-  .row > .say { display: contents; }
-  .row > .say > h2 { order: -1; margin: 0; }
+  .row:not(.os-teaser) > .say { display: contents; }
+  .row:not(.os-teaser) > .say > h2 { order: -1; margin: 0; }
   .row > .clip { align-self: center; }
-  .row > .say > :not(h2) { margin: 0; }
+  .row:not(.os-teaser) > .say > :not(h2) { margin: 0; }
   .clip { width: min(72vw, 17rem); }
 }
 
@@ -310,3 +310,5 @@ main.wide > .prose { max-width: 42rem; }
 .term-notice strong { display: block; font-size: 0.85rem; margin-bottom: 0.2rem; }
 .term-notice p { display: flex; justify-content: flex-end; gap: 0.9rem; align-items: center; margin: 0.5rem 0 0; font-weight: 600; color: #1f6cc4; }
 .term-notice .yes { background: #1f6cc4; color: #fff; padding: 0.35rem 0.9rem; border-radius: 999px; }
+.soon { display: inline-block; margin: 0 0 0.8rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.02em; }
+.hero .soon { margin-bottom: 1rem; }
