@@ -3,6 +3,7 @@
 	import Clip from '#lib/components/Clip.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { asAnswer, builtIn, tryThese } from '#lib/gallery.js';
+	import { highlight } from '#lib/highlight.js';
 	import { clip } from '#lib/media.ts';
 	import { SHARE } from '#lib/site.ts';
 
@@ -69,7 +70,8 @@
 				<p class="ask">“{it.ask}”</p>
 				{#each Object.entries(it.files) as [path, [lang, text]] (path)}
 					<p class="path">{path}</p>
-					<pre data-lang={lang}><code>{text}</code></pre>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- highlight() escapes the code -->
+					<pre data-lang={lang}><code>{@html highlight(text, lang)}</code></pre>
 				{/each}
 				<p class="where">{it.where}</p>
 				<p class="actions">
