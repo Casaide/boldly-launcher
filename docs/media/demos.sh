@@ -467,7 +467,8 @@ for l in "strands/flight light #1F6CC4" "strands/flight dark #7FB2FF" "strands/w
   set -- $l
   adb shell "cat > $folder/theme.cue" <<CUE
 background: "$1"
-morning: "strands/calm"
+morning: "$1"
+dark: {background: "$1", morning: "$1"}
 paper: "#F7F5F0"
 ink: "#1A2444"
 accent: "$3"
