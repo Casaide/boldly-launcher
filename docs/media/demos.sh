@@ -331,4 +331,21 @@ stop
 shot 6-videos-end
 fi
 
+if want plugincard; then
+# Try this? for a plugin and for an app, light and dark.
+for l in light dark; do
+adb shell "sed -i 's/^look: .*/look: \"$l\"/' $folder/theme.cue"
+for a in answer-plugin answer-codes; do
+adb shell am force-stop $app
+adb push "$here/$a.md" /data/local/tmp/answer.md > /dev/null
+home 8
+adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
+sleep 6
+shot $a-$l
+adb shell input keyevent 4
+sleep 2
+done
+done
+fi
+
 echo done
