@@ -238,5 +238,25 @@ playground
 shot 8-dark-playground
 back
 back
+# Looks: the same home on three of Boldly's own backgrounds, full size.
+for l in "lines/fan-sky light #1F6CC4" "lines/wave-dusk light #8A5BD6" "lines/horizon-sea dark #5BC0EB"; do
+  set -- $l
+  adb shell am force-stop $app
+  adb shell cmd uimode night $([ "$2" = dark ] && echo yes || echo no)
+  adb shell "cat > $folder/theme.cue" <<CUE
+background: "$1"
+morning: "strands/calm"
+paper: "#F7F5F0"
+ink: "#1A2444"
+accent: "$3"
+drift: "gentle"
+look: "$2"
+icons: "ring"
+motion: {install: "burst", morning: "gentle", unlock: "none"}
+CUE
+  home 4
+  ready
+  shot "look-$(echo $1 | tr / -)-$2"
+done
 adb logcat -d -b crash | tail -40
 echo done
