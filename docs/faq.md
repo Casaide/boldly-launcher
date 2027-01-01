@@ -25,8 +25,8 @@ Routines with `time.every` run on Android's own schedule, and `when` routines on
 **Which Android versions?**
 Android 11 or newer. The moving lines need Android 13.
 
-**Is it on F-Droid or Play?**
-Not yet. Install with Obtainium from this repo's releases; see the [README](../README.md#get-it).
+**Is it on Play or F-Droid?**
+Boldly is on [Google Play](https://play.google.com/store/apps/details?id=casa.cassidy.boldly). New versions come out on GitHub first and reach Play a little later, so for the newest, install with Obtainium from this repo's releases; see the [README](../README.md#get-it). Boldly Terminal is only on GitHub. F-Droid: not yet.
 
 **Something's wrong, or missing?**
 [Open an issue](https://github.com/Casaide/boldly-launcher/issues/new/choose).

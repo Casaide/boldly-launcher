@@ -8,6 +8,10 @@ test('home leads with the headline and gets you Boldly', async ({ page }) => {
 	);
 	const add = page.getByRole('link', { name: 'Add Boldly to Obtainium' });
 	await expect(add).toHaveAttribute('href', /^https:\/\/apps\.obtainium\.imranr\.dev\//);
+	await expect(page.getByRole('link', { name: 'Get it on Google Play' })).toHaveAttribute(
+		'href',
+		'https://play.google.com/store/apps/details?id=casa.cassidy.boldly'
+	);
 	await expect(page.locator('body')).not.toContainText(/ekho/i);
 });
 

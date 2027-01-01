@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Casaide/boldly-launcher/releases"><img alt="latest release" src="https://img.shields.io/github/v/release/Casaide/boldly-launcher?filter=boldly-*&label=release&color=1F6CC4"></a>
-  <a href="#get-it"><img alt="get it with Obtainium" src="https://img.shields.io/badge/get%20it%20with-Obtainium-7B5CE0"></a>
+  <a href="#get-it"><img alt="get it on Google Play or with Obtainium" src="https://img.shields.io/badge/get%20it-Google%20Play%20%C2%B7%20Obtainium-7B5CE0"></a>
   <a href="LICENSE"><img alt="licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-555"></a>
 </p>
 
@@ -41,9 +41,11 @@
 
 ## Get it
 
-Boldly is new and still being tested. It runs on Android 11 or newer (the moving lines need Android 13), with no account and no Google services needed.
+Boldly runs on Android 11 or newer (the moving lines need Android 13), with no account and no Google services needed.
 
-The easiest way to install it and get updates is [Obtainium](https://github.com/ImranR98/Obtainium). Tap one of these on your phone with Obtainium installed:
+**[Get Boldly on Google Play](https://play.google.com/store/apps/details?id=casa.cassidy.boldly)**
+
+New versions come out on GitHub first and reach Play a little later. To get them as soon as they're out, use [Obtainium](https://github.com/ImranR98/Obtainium); tap one of these on your phone with Obtainium installed (Boldly Terminal is only here, not on Play):
 
 - **[Add Boldly to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522casa.cassidy.boldly%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FCasaide%252Fboldly-launcher%2522%252C%2522author%2522%253A%2522Casaide%2522%252C%2522name%2522%253A%2522Boldly%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255EBoldly%2520%255B0-9%255D%255C%2522%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eboldly-%255B0-9%255D%255C%2522%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255Eboldly-(.%252B)%2524%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%25221%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522updateHealthFilteredReleases%255C%2522%253A%255C%2522off%255C%2522%252C%255C%2522allowedSigningCertHashes%255C%2522%253A%255C%25228D%253AD1%253AC4%253A93%253A7A%253A14%253A5C%253A10%253A27%253A07%253AEC%253AED%253A36%253AA4%253ABA%253A9D%253ADB%253A44%253A1C%253AF8%253A22%253AF3%253AE3%253AA3%253A79%253A63%253AE8%253A71%253AC1%253A2C%253AAF%253A98%255C%2522%257D%2522%257D)**
 - [Add Boldly Terminal to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522casa.cassidy.boldly.term%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FCasaide%252Fboldly-launcher%2522%252C%2522author%2522%253A%2522Casaide%2522%252C%2522name%2522%253A%2522Boldly%2520Terminal%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255EBoldly%2520Terminal%2520%255B0-9%255D%255C%2522%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eboldly-terminal-%255B0-9%255D%255C%2522%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255Eterminal-(.%252B)%2524%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%25221%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522updateHealthFilteredReleases%255C%2522%253A%255C%2522off%255C%2522%252C%255C%2522allowedSigningCertHashes%255C%2522%253A%255C%25228D%253AD1%253AC4%253A93%253A7A%253A14%253A5C%253A10%253A27%253A07%253AEC%253AED%253A36%253AA4%253ABA%253A9D%253ADB%253A44%253A1C%253AF8%253A22%253AF3%253AE3%253AA3%253A79%253A63%253AE8%253A71%253AC1%253A2C%253AAF%253A98%255C%2522%257D%2522%257D)

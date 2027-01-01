@@ -2,7 +2,7 @@
 
 ## Install
 
-Boldly runs on Android 11 or newer (the moving lines need Android 13). Install it with [Obtainium](https://github.com/ImranR98/Obtainium) using the link in the [README](../README.md#get-it), which also keeps it updated, or take the APK from the [releases page](https://github.com/Casaide/boldly-launcher/releases). No account, no sign-in.
+Boldly runs on Android 11 or newer (the moving lines need Android 13). Get it on [Google Play](https://play.google.com/store/apps/details?id=casa.cassidy.boldly). New versions come out on GitHub first and reach Play a little later: for those, install it with [Obtainium](https://github.com/ImranR98/Obtainium) using the link in the [README](../README.md#get-it), which also keeps it updated, or take the APK from the [releases page](https://github.com/Casaide/boldly-launcher/releases). No account, no sign-in.
 
 When it opens, Android asks whether Boldly should be your home app. Say yes; you can switch back in Settings › Apps › Default apps whenever you like.
 
