@@ -458,6 +458,8 @@ fi
 
 # 10. Looks: the same full home on different backgrounds, light and dark.
 if want 10; then
+adb shell am force-stop $app
+home 4
 put morning.cue widgets/morning.cue
 put focus.cue routines/focus.cue
 put trains.cue widgets/trains.cue
