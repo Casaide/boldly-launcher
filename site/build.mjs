@@ -177,7 +177,7 @@ page('', {
   </div>
   <div class="hero-text">
     <h1>${TAGLINE}</h1>
-    <p class="lede"><strong>A desktop actually made for your phone.</strong> Ask your agent for a widget, a new look, a routine or a whole app, and it’s on your home screen in seconds.</p>
+    <p class="lede"><strong>A desktop made for your phone.</strong> Ask your agent for a widget, a new look, a routine or a whole app, and it’s on your home screen in seconds.</p>
     <p class="actions"><a class="button main" href="#get-it">Get it</a><a class="button" href="${to('gallery/')}">Things to try</a></p>
     <p class="small">Free and open source. Works with Claude, ChatGPT and QVAC. No account, no Google.</p>
   </div>
