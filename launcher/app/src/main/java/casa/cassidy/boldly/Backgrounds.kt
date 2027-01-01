@@ -80,12 +80,15 @@ object Lines {
     // Drawn once per name, look and size, then kept as a file.
     fun file(context: Context, name: String, dark: Boolean, height: Int = screen(context)): File? {
         if (!valid(name)) return null
-        val f = File(context.filesDir, "lines/$name-${if (dark) "dark" else "light"}-$height.jpg")
+        // PNG: JPEG halves the colour detail, and thin lines on dark break into dots.
+        val f = File(context.filesDir, "lines/$name-${if (dark) "dark" else "light"}-$height.png")
         if (f.exists()) return f
         val bmp = draw(name, dark, height)
         f.parentFile?.mkdirs()
         val tmp = File(f.path + ".tmp")
-        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // The JPEG copies older versions kept.
+        f.parentFile?.listFiles()?.filter { it.name.endsWith(".jpg") }?.forEach { it.delete() }
         tmp.renameTo(f)
         return f
     }

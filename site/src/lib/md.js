@@ -4,6 +4,8 @@
 // covers what the docs need and nothing more; docs.spec.ts fails if a
 // page comes out with Markdown left in it.
 
+import { highlight } from './highlight.js';
+
 export const esc = (s) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -86,7 +88,7 @@ export function render(src, link = (h) => h) {
 			i++;
 			const lang = fence[2];
 			out.push(
-				`<pre tabindex="0"${lang ? ` data-lang="${esc(lang)}"` : ''}><code>${esc(body.join('\n'))}</code></pre>`
+				`<pre tabindex="0"${lang ? ` data-lang="${esc(lang)}"` : ''}><code>${highlight(body.join('\n'), lang)}</code></pre>`
 			);
 			continue;
 		}
