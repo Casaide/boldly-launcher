@@ -1,0 +1,293 @@
++ out=demos-out
++ apk=boldly.apk
++ extra=extra
++ app=casa.cassidy.boldly
++ dirname docs/media/demos.sh
++ here=docs/media/scenes
++ mkdir -p demos-out
++ seq 10
++ adb root
++ break
++ seq 30
++ adb shell id -u
++ tr -d \r
++ [ 0 = 0 ]
++ break
++ adb install -r boldly.apk
+Performing Streamed Install
+Success
++ [ -n extra ]
++ find extra -name *.apk
++ read -r f
++ adb install -r extra/ekho/ekho-v0.104.2.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb install -r extra/firefox.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb shell pm grant casa.cassidy.boldly android.permission.POST_NOTIFICATIONS
++ adb shell cmd package set-home-activity casa.cassidy.boldly/.HomeActivity
+Success
++ adb shell cmd uimode night no
+Night mode: no
++ adb shell wm density 280
++ adb shell settings put global window_animation_scale 1
++ adb shell settings put global transition_animation_scale 1
++ adb shell settings put global animator_duration_scale 1
++ adb shell pm list packages
++ tr -d \r
++ grep -i ekho
++ sed -n s/^package://p
++ tr \n  
++ keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
++ adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
++ sort -u
++ + tr -d \r
+grep /
++ cut -d/ -f1
++ adb shell pm disable-user --user 0 com.android.chrome
++ adb shell pm disable-user --user 0 com.android.stk
++ adb shell pm disable-user --user 0 com.google.android.apps.docs
++ adb shell pm disable-user --user 0 com.google.android.apps.maps
++ adb shell pm disable-user --user 0 com.google.android.apps.photos
++ adb shell pm disable-user --user 0 com.google.android.apps.safetyhub
++ adb shell pm disable-user --user 0 com.google.android.apps.youtube.music
++ adb shell pm disable-user --user 0 com.google.android.calendar
++ adb shell pm disable-user --user 0 com.google.android.deskclock
++ adb shell pm disable-user --user 0 com.google.android.gm
++ adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox
++ adb shell pm disable-user --user 0 com.google.android.youtube
++ adb shell settings put global auto_time 0
++ adb shell settings put secure immersive_mode_confirmations confirmed
++ adb shell settings put global sysui_demo_allowed 1
++ adb shell am broadcast -a com.android.systemui.demo -e command enter
++ adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
++ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
++ adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
++ adb shell dumpsys battery set level 100
++ adb shell dumpsys battery unplug
++ adb shell date 123009412026.00
++ adb shell stat -c %u /data/data/casa.cassidy.boldly
++ tr -d \r
++ uid=10209
++ folder=/sdcard/Android/data/casa.cassidy.boldly/files/boldly
++ home 15
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 15
++ adb shell am force-stop casa.cassidy.boldly
++ adb shell mkdir -p /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="asked" value="true" /></map>' > /data/data/casa.cassidy.boldly/shared_prefs/boldly-agents.xml
++ adb shell chown -R 10209:10209 /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell restorecon -R /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell sed -i 's/^drift: .*/drift: "gentle"\nlook: "light"\nicons: "ring"/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
++ put home-start.cue home.cue
++ adb push docs/media/scenes/home-start.cue /data/local/tmp/put
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.0 MB/s (91 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ put battery-check.cue routines/battery-check.cue
++ adb push docs/media/scenes/battery-check.cue /data/local/tmp/put
+docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 2.3 MB/s (189 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue
++ adb shell pm list packages
++ tr -d \r
++ sed -n s/^package://p
++ grep -i ekho
++ head -1
++ ekho=casa.cassidy.ekho
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/dock.cue
++ adb shell rm -rf /sdcard/Android/data/casa.cassidy.boldly/files/boldly/apps/scanner
++ home 4
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 4
++ ready
++ seq 30
++ at Wednesday
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Wednesday
++ [ -n 212 283 ]
++ break
++ sleep 20
++ shot 0-start
++ adb exec-out screencap -p
++ want 0
++ [ -z linespng ]
++ return 1
++ want 1
++ [ -z linespng ]
++ return 1
++ want 2
++ [ -z linespng ]
++ return 1
++ want 3
++ [ -z linespng ]
++ return 1
++ want 4
++ [ -z linespng ]
++ return 1
++ want 5
++ [ -z linespng ]
++ return 1
++ want 6
++ [ -z linespng ]
++ return 1
++ want 7
++ [ -z linespng ]
++ return 1
++ want 8
++ [ -z linespng ]
++ return 1
++ want 9
++ [ -z linespng ]
++ return 1
++ want linespng
++ [ -z linespng ]
++ return 0
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb shell am force-stop casa.cassidy.boldly
++ home 16
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 16
++ shot lines-horizon-sea
++ adb exec-out screencap -p
++ adb shell cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
+background: "lines/horizon-sea"
+morning: "lines/horizon-sea"
+look: "dark"
+icons: "ring"
+motion: {install: "none", morning: "none", unlock: "none"}
++ head -c 1500
++ adb shell cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/status.json
+{
+  "at": 1798623713639,
+  "problems": {},
+  "notes": [],
+  "agents": {
+    "default": null,
+    "agents": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "qvac",
+        "name": "QV.AC",
+        "installed": false,
+        "takes": []
+      }
+    ]
+  }
+}+ adb shell run-as casa.cassidy.boldly ls -la files/lines
+ls: files/lines: No such file or directory
++ adb logcat -d
++ grep -iE boldly|AndroidRuntime
++ tail -20
+12-30 09:42:02.265  4253  4258 W .cassidy.boldly: Cleared Reference was only reachable from finalizer (only reported once)
+12-30 09:42:02.492  4253  4258 I .cassidy.boldly: Background concurrent mark compact GC freed 11MB AllocSpace bytes, 220(5508KB) LOS objects, 49% free, 3616KB/7232KB, paused 303us,9.750ms total 324.564ms
+12-30 09:42:02.708  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~gaxKiGVfO2wT6WHo4Adx_Q==/casa.cassidy.ekho-42xKVWy_P7YoPp4VeOt8iA==/base.apk' with 1 weak references
+12-30 09:42:02.708  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Camera2/Camera2.apk' with 1 weak references
+12-30 09:42:02.708  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk' with 1 weak references
+12-30 09:42:02.709  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-30 09:42:02.709  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk' with 1 weak references
+12-30 09:42:02.709  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+12-30 09:42:02.709  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleDialer/GoogleDialer.apk' with 1 weak references
+12-30 09:42:02.710  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUIGoogle/DocumentsUIGoogle.apk' with 1 weak references
+12-30 09:42:02.720  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~ouuV4qpO-e2kWo6YrEHZSQ==/org.mozilla.firefox-0nxgyPoComW9h3pcI2W4Lw==/base.apk' with 1 weak references
+12-30 09:42:02.755  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-30 09:42:02.756  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-30 09:42:02.756  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-30 09:42:02.756  4253  4260 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/WellbeingPrebuilt/WellbeingPrebuilt.apk' with 1 weak references
+12-30 09:42:02.892  4253  4257 I .cassidy.boldly: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-30 09:42:10.160  4338  4338 W ls      : type=1400 audit(0.0:39): avc:  denied  { ioctl } for  path="socket:[28195]" dev="sockfs" ino=28195 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:10.160  4338  4338 W ls      : type=1400 audit(0.0:40): avc:  denied  { ioctl } for  path="socket:[28195]" dev="sockfs" ino=28195 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:10.160  4338  4338 W ls      : type=1400 audit(0.0:41): avc:  denied  { ioctl } for  path="socket:[28195]" dev="sockfs" ino=28195 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:10.160  4338  4338 W ls      : type=1400 audit(0.0:42): avc:  denied  { ioctl } for  path="socket:[28197]" dev="sockfs" ino=28197 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb shell am force-stop casa.cassidy.boldly
++ home 16
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 16
++ shot lines-wave-dusk
++ adb exec-out screencap -p
++ adb shell cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
+background: "lines/wave-dusk"
+morning: "lines/wave-dusk"
+look: "dark"
+icons: "ring"
+motion: {install: "none", morning: "none", unlock: "none"}
++ adb shell cat /sdcard/Android/data/casa.cassidy.boldly/files/boldly/status.json
++ head -c 1500
+{
+  "at": 1798623732976,
+  "problems": {},
+  "notes": [],
+  "agents": {
+    "default": null,
+    "agents": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "installed": false,
+        "takes": []
+      },
+      {
+        "id": "qvac",
+        "name": "QV.AC",
+        "installed": false,
+        "takes": []
+      }
+    ]
+  }
+}+ adb shell run-as casa.cassidy.boldly ls -la files/lines
+ls: files/lines: No such file or directory
++ adb logcat -d
++ grep -iE boldly|AndroidRuntime
++ tail -20
+12-30 09:42:14.010  4359  4366 I .cassidy.boldly: Compiler allocated 4219KB to compile void android.widget.TextView.<init>(android.content.Context, android.util.AttributeSet, int, int)
+12-30 09:42:14.117   557  2633 W WindowManager: Exception thrown during dispatchAppVisibility Window{5d4d015 u0 casa.cassidy.boldly/casa.cassidy.boldly.HomeActivity EXITING}
+12-30 09:42:16.561  4359  4366 I .cassidy.boldly: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-30 09:42:21.978  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~gaxKiGVfO2wT6WHo4Adx_Q==/casa.cassidy.ekho-42xKVWy_P7YoPp4VeOt8iA==/base.apk' with 1 weak references
+12-30 09:42:21.983  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Camera2/Camera2.apk' with 1 weak references
+12-30 09:42:21.986  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk' with 1 weak references
+12-30 09:42:21.986  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-30 09:42:22.015  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk' with 1 weak references
+12-30 09:42:22.016  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+12-30 09:42:22.016  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleDialer/GoogleDialer.apk' with 1 weak references
+12-30 09:42:22.016  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUIGoogle/DocumentsUIGoogle.apk' with 1 weak references
+12-30 09:42:22.016  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~ouuV4qpO-e2kWo6YrEHZSQ==/org.mozilla.firefox-0nxgyPoComW9h3pcI2W4Lw==/base.apk' with 1 weak references
+12-30 09:42:22.017  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-30 09:42:22.017  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-30 09:42:22.017  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-30 09:42:22.018  4359  4369 W .cassidy.boldly: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/WellbeingPrebuilt/WellbeingPrebuilt.apk' with 1 weak references
+12-30 09:42:29.276  4417  4417 W ls      : type=1400 audit(0.0:43): avc:  denied  { ioctl } for  path="socket:[29246]" dev="sockfs" ino=29246 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:29.276  4417  4417 W ls      : type=1400 audit(0.0:44): avc:  denied  { ioctl } for  path="socket:[29246]" dev="sockfs" ino=29246 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:29.276  4417  4417 W ls      : type=1400 audit(0.0:45): avc:  denied  { ioctl } for  path="socket:[29246]" dev="sockfs" ino=29246 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
+12-30 09:42:29.276  4417  4417 W ls      : type=1400 audit(0.0:46): avc:  denied  { ioctl } for  path="socket:[29248]" dev="sockfs" ino=29248 ioctlcmd=0x5401 scontext=u:r:runas_app:s0:c209,c256,c512,c768 tcontext=u:r:su:s0 tclass=unix_stream_socket permissive=0 app=casa.cassidy.boldly
++ echo done
+done
