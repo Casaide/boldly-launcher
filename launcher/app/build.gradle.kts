@@ -58,6 +58,11 @@ android {
         }
     }
 
+    // Play's own update prompt is only in the Play build (src/play); the build
+    // for GitHub has none (src/github) and no Play library.
+    val store = if (providers.gradleProperty("boldly.play").orNull == "true") "play" else "github"
+    sourceSets.getByName("main") { kotlin.directories.add("src/$store/java") }
+
     // The code reader is kept compressed in the APK: about 0.6 MB, not 1 MB.
     packaging { jniLibs { useLegacyPackaging = true } }
 
@@ -72,4 +77,13 @@ dependencies {
     // Its classes never use androidx.core, so that (and the lifecycle, collection
     // and parcel libraries it brings) is left out.
     implementation("androidx.webkit:webkit:1.18.0") { exclude(group = "androidx.core") }
+    // Play's in-app updates (Play build only), the same four parts Ekho uses.
+    // The androidx libraries Play services' basement asks for are left out:
+    // nothing the update prompt runs needs them.
+    if (providers.gradleProperty("boldly.play").orNull == "true") {
+        implementation("com.google.android.play:app-update:2.1.0") { isTransitive = false }
+        implementation("com.google.android.play:core-common:2.0.3") { isTransitive = false }
+        implementation("com.google.android.gms:play-services-tasks:18.0.2") { isTransitive = false }
+        implementation("com.google.android.gms:play-services-basement:18.1.0") { isTransitive = false }
+    }
 }

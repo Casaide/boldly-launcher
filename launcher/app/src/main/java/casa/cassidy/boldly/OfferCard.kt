@@ -16,6 +16,7 @@ import android.widget.TextView
 // isn't shown again. Several apps make one card.
 class OfferCard(private val act: HomeActivity) {
     private var shown: View? = null
+    val showing get() = shown != null
 
     fun show(offers: List<Offers.Offer>, look: Look, bottom: Int) {
         if (offers.isEmpty()) return
