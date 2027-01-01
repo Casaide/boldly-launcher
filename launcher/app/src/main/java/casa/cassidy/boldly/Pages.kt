@@ -213,7 +213,11 @@ class Pages(
     // Add a page (hold menu on home): which side, then a new empty page
     // there, shown at once. Up to three each side.
     fun addPage() {
-        val ways = buildList { if (left.size < 3) add("On the left" to "left"); if (right.size < 3) add("On the right" to "right") }
+        // "Another" when there's one there already: a new page goes beside it, nothing is replaced.
+        val ways = buildList {
+            if (left.size < 3) add((if (left.isEmpty()) "On the left" else "Another on the left") to "left")
+            if (right.size < 3) add((if (right.isEmpty()) "On the right" else "Another on the right") to "right")
+        }
         if (ways.isEmpty()) { act.notice("Three pages each side is the most", null); return }
         act.ask.pick("Add a page", ways.map { it.first }, "Swipe to it from home") { k ->
             val side = ways[k].second
@@ -222,16 +226,16 @@ class Pages(
             act.reload()
             val to = if (side == "left") -left.size.toFloat() else right.size.toFloat()
             act.main.post { go(to) }
-            act.notice("New page. Add widgets to it from the bottom", "Undo" to { home(now = true); act.undoLast() })
+            act.notice("New page. Fill it with + Add a widget", "Undo" to { home(now = true); act.undoLast() })
         }
     }
 
     private fun removePage(name: String) =
-        act.ask.confirm("Remove this page?", "Everything on it goes too. You can undo this right after.", "Remove") {
+        act.ask.confirm("Remove this page?", "Everything on it goes too. Undo is on the note that follows, and in the hold menu.", "Remove") {
             home(now = true)
             folder.removePage(name, "Removed a page")
             act.reload()
-            act.notice("Page removed", "Undo" to { act.undoLast() })
+            act.notice("Page removed", "Undo" to { act.undoLast() }, long = true)
         }
 
     // ---- Building a page ----------------------------------------------------
@@ -657,7 +661,14 @@ class Pages(
                 text = "No $kind app with a widget yet"; textSize = 15f; setTextColor(look.ink)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             })
-            addView(TextView(act).apply { text = "Install one, or pick any widget for here"; textSize = 13f; setTextColor(look.soft) })
+            // The phone's app store, searching for one, when there is a store.
+            val find = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=" + android.net.Uri.encode("$kind widget")))
+            if (find.resolveActivity(act.packageManager) != null) addView(TextView(act).apply {
+                text = "Find a $kind app  ›"; textSize = 14f; setTextColor(look.accent)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(0, act.dp(6f).toInt(), act.dp(12f).toInt(), act.dp(2f).toInt())
+                setOnClickListener { runCatching { act.startActivity(find) } }
+            }) else addView(TextView(act).apply { text = "Or pick any widget for here"; textSize = 13f; setTextColor(look.soft) })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         addView(pill(look, "Choose", choose), LinearLayout.LayoutParams(-2, -2).apply { marginStart = act.dp(8f).toInt() })
     }

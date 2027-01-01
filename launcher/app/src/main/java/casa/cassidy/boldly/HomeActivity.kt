@@ -1368,7 +1368,8 @@ class HomeActivity : Activity() {
         }
     }
 
-    fun notice(text: String, action: Pair<String, () -> Unit>?) {
+    // long: for an Undo of something bigger (a whole page), it stays 20 s.
+    fun notice(text: String, action: Pair<String, () -> Unit>?, long: Boolean = false) {
         bar?.let { stage.removeView(it) }
         val look = setup.look
         val pill = android.widget.LinearLayout(this).apply {
@@ -1396,7 +1397,7 @@ class HomeActivity : Activity() {
         stage.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = bottom; leftMargin = dp(16f).toInt(); rightMargin = dp(16f).toInt() })
         pill.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(ease).start()
         bar = pill
-        main.postDelayed({ if (bar === pill) { pill.animate().alpha(0f).setDuration(200).withEndAction { stage.removeView(pill) }.start(); bar = null } }, 8000)
+        main.postDelayed({ if (bar === pill) { pill.animate().alpha(0f).setDuration(200).withEndAction { stage.removeView(pill) }.start(); bar = null } }, if (long) 20_000L else 8000L)
     }
 
     private fun applied(intent: Intent) {
@@ -1445,7 +1446,8 @@ class HomeActivity : Activity() {
     private fun hintFade() {
         val n = prefs.getInt("opens", 0)
         val a = (1f - n / 5f).coerceIn(0f, 1f) * 0.8f
-        home.hint.animate().alpha(a).setDuration(300).start()
+        // Only the chevron fades: the page dots stay, so a page is always findable.
+        android.animation.ValueAnimator.ofFloat(home.hint.fade, a).setDuration(300).apply { addUpdateListener { home.hint.fade = it.animatedValue as Float } }.start()
         home.hint.isClickable = a > 0f
     }
 
