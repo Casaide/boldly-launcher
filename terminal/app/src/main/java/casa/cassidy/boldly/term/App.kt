@@ -241,6 +241,8 @@ object Sessions {
         "EDITOR=vim", "VISUAL=vim", "VIMRUNTIME=${vimRuntime.path}", "VIM=${vimSys.path}", "GIT_EXEC_PATH=${gitExec.path}",
         "BOLDLY_PACKAGES=${packages.path}", "BOLDLY_WASM_CACHE=${wasmCache.path}",
         "GIT_SSL_CAPATH=$certs", "GIT_CONFIG_NOSYSTEM=1", "GIT_PAGER=cat",
+        // No templates ship with git here; an empty folder keeps git init from warning.
+        "GIT_TEMPLATE_DIR=${File(home, ".local/share/git-core/templates").apply { mkdirs() }.path}",
     )
 
     fun openPhone(cols: Int = 80, rows: Int = 24): Session? {
