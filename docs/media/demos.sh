@@ -459,12 +459,17 @@ stop
 fi
 
 if want linespng; then
-# Drawn looks in dark, at full size.
+# Drawn looks in dark, at full size. Morning set too: the clock reads morning.
 for b in horizon-sea wave-dusk; do
-adb shell "printf 'look: \"dark\"\nbackground: \"lines/$b\"\n' > $folder/theme.cue"
-adb shell am force-stop $app
-home 14
-shot lines-$b
+  adb shell "cat > $folder/theme.cue" <<CUE
+background: "lines/$b"
+morning: "lines/$b"
+look: "dark"
+icons: "ring"
+motion: {install: "none", morning: "none", unlock: "none"}
+CUE
+  sleep 22
+  shot lines-$b
 done
 fi
 
