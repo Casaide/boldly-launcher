@@ -215,7 +215,7 @@ ${claudeRow(to)}
 
 ${terminalRow(to)}
 
-${show(to, 'plugin.webp', 'A recording: Boldly asks to turn on a Space pictures plugin, then a list of NASA pictures of the day opens from home', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>', true)}
+${show(to, 'plugin.jpg', 'A Space pictures plugin open from home: NASA pictures of the day as a list of cards with titles and photos', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>', true)}
 
 ${show(to, 'playground.webp', 'A recording: Playground shows a battery automation as live blocks, tries it, then keeps it', 'Your phone, automated', '<p>Build automations from live blocks in Playground: every 30 minutes, if the battery is under 20%, tell me. Or have routines start by themselves when you get home, plug in or the car comes in range.</p>')}
 

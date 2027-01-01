@@ -1,5 +1,6 @@
 // Where the site lives and what it links to. Change the address here only.
-export const ORIGIN = 'https://boldly.casaide.eu'
+// The address the site is served at. Set SITE_ORIGIN in the build (Cloudflare: Settings > Build > Variables) while it isn't boldly.casaide.eu.
+export const ORIGIN = (process.env.SITE_ORIGIN || 'https://boldly.casaide.eu').replace(/\/$/, '')
 export const REPO = 'https://github.com/Casaide/boldly-launcher'
 export const RELEASES = `${REPO}/releases`
 export const ISSUES = `${REPO}/issues`
