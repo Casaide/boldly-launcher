@@ -227,6 +227,19 @@ ${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, 
 
 ${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>')}
 
+<section class="looks">
+  <h2>Light, dark, or whatever you ask for</h2>
+  <p>A few of the looks Boldly comes with, each in light and dark. Ask your agent for your own colours and lines and they’re on your phone in seconds.</p>
+  <div class="strip">
+    <figure><img src="${to('media/looks/strands-flight-light.webp')}" alt="Boldly’s home in the Strands look, light" loading="lazy" width="540" height="1200"><figcaption>Strands, light</figcaption></figure>
+    <figure><img src="${to('media/looks/strands-flight-dark.webp')}" alt="Boldly’s home in the Strands look, dark" loading="lazy" width="540" height="1200"><figcaption>Strands, dark</figcaption></figure>
+    <figure><img src="${to('media/looks/strands-warp-dark.webp')}" alt="Boldly’s home in the Warp look, dark" loading="lazy" width="540" height="1200"><figcaption>Warp, dark</figcaption></figure>
+    <figure><img src="${to('media/looks/lines-horizon-sea-dark.webp')}" alt="Boldly’s home in the Horizon look, dark" loading="lazy" width="540" height="1200"><figcaption>Horizon, dark</figcaption></figure>
+    <figure><img src="${to('media/looks/lines-wave-dusk-light.webp')}" alt="Boldly’s home in the Wave look, light" loading="lazy" width="540" height="1200"><figcaption>Wave, light</figcaption></figure>
+    <figure><img src="${to('media/looks/lines-fan-sky-light.webp')}" alt="Boldly’s home in the Fan look, light" loading="lazy" width="540" height="1200"><figcaption>Fan, light</figcaption></figure>
+  </div>
+</section>
+
 <section class="band">
   <h2>Share your setup</h2>
   <p>Your whole home is one file. Send it to a friend, post it, or start from someone else’s.</p>
@@ -395,8 +408,8 @@ page('os/', {
 
 mkdirSync(join(out, 'media'))
 const used = new Set()
-for (const p of pages) for (const m of readFileSync(join(out, p, 'index.html'), 'utf8').matchAll(/media\/([\w-]+\.(?:webp|png))/g)) used.add(m[1])
-for (const f of used) cpSync(join(root, 'docs/media', f), join(out, 'media', f))
+for (const p of pages) for (const m of readFileSync(join(out, p, 'index.html'), 'utf8').matchAll(/media\/([\w\/-]+\.(?:webp|png))/g)) used.add(m[1])
+for (const f of used) { mkdirSync(dirname(join(out, 'media', f)), { recursive: true }); cpSync(join(root, 'docs/media', f), join(out, 'media', f)) }
 
 // ---- Not found, sitemap ----
 
