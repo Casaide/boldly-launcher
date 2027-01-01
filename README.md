@@ -5,8 +5,8 @@
 <h1 align="center">Boldly</h1>
 
 <p align="center">
-  <b>Your phone, made of plain files your agent can change.</b><br>
-  An Android launcher where home, dock, look, menu and routines are small text files in one folder.
+  <b>The last home screen you'll install.</b><br>
+  A desktop made for your phone.
 </p>
 
 <p align="center">
@@ -25,16 +25,23 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines that settle into Boldly's home, the lines still moving gently">
+  <img src="docs/media/wake.webp" width="300" alt="A recording: the phone unlocks with a burst of coloured lines into a full home with an app strip, apps made of files and a routine, then the page to its left with search and trains drawn as rings">
 </p>
 
-- **It feels like a normal launcher.** Wallpaper, a clock, your apps in the dock, smooth native scrolling, and every app works the way it did. Nothing to learn on day one.
-- **Ask, then Try it, or Undo.** Claude, ChatGPT, QVAC or whichever agent you use writes the files; Boldly shows you what would change, and one tap puts it back.
-- **Everything is a capability.** The phone's sensors, radios and settings, other apps, and Boldly itself are about a hundred named capabilities. Routines, widgets and small apps made of files combine them, and Boldly Terminal calls them from a shell.
+- **Rebuild it by asking.** Ask your agent for a work setup, an app or a new page. Try it, and Undo puts it back.
+- **Real power.** Over a hundred capabilities: sensors, radios, other apps, any website. Build with blocks, files or a shell.
+- **Still your phone.** Your apps, your wallpaper, nothing new to learn on day one.
+
+<p align="center">
+  <img src="docs/media/looks/strands-flight-dark.webp" width="160" alt="The same home in dark, with flowing lines">
+  <img src="docs/media/looks/lines-wave-dusk-light.webp" width="160" alt="The same home on a dusk wave">
+  <img src="docs/media/looks/lines-fan-sky-light.webp" width="160" alt="The same home on a sky fan">
+  <img src="docs/media/looks/strands-warp-dark.webp" width="160" alt="The same home on warp lines">
+</p>
 
 ## Get it
 
-Boldly is new and still being tested. It runs on Android 10 or newer (the moving lines need Android 13), with no account and no Google services needed.
+Boldly is new and still being tested. It runs on Android 11 or newer (the moving lines need Android 13), with no account and no Google services needed.
 
 The easiest way to install it and get updates is [Obtainium](https://github.com/ImranR98/Obtainium). Tap one of these on your phone with Obtainium installed:
 
@@ -50,30 +57,67 @@ Then [Start here](docs/start-here.md): pick your agent, and make your first chan
 ### Ask your agent, then Try it
 
 <p align="center">
-  <img src="docs/media/agent.webp" width="300" alt="A recording: an agent's answer is shared to Boldly, which lists what would change; Try it puts a time and battery strip and a coin toss on home; the coin is tossed and says which side">
+  <img src="docs/media/agent.webp" width="300" alt="A recording: an agent sends a work setup; the Try this sheet shows the new widget and Focus button as they will look; Try it turns home dark with work apps, Videos, Codes and Focus, adds a page to the left, and Focus turns the sound off">
 </p>
 
-Hold empty space, tap **Make something with your agent**, and say what you want. Your agent answers with whole files, each under a marker line, and you share the answer back:
+Hold empty space, open **Add**, tap **Make something with** your agent, and ask for what you want: "a work setup", "my cards in the hold menu", "an app for my films". The answer is whole files, each under a marker line, and you share it back:
 
 ````markdown
-<!-- boldly:file routines/coin.cue -->
+<!-- boldly:file routines/focus.cue -->
 ```subroutine
-title "Toss a coin"
-side = rand.pick in: [heads, tails]
-flow.give $side.value
+title "Focus"
+volume.set level: 0
+flow.give "Sound off. Back to it."
 ```
 ````
 
-Boldly checks each file and lists what would change. Nothing happens until you tap **Try it**, and **Undo** puts it all back. Nothing an agent sends runs by itself. [Try and Undo](docs/changes.md)
+Nothing happens until you tap **Try it**, and **Undo** puts it all back. [Try and Undo](docs/changes.md)
 
+
+### Play with blocks
+
+<p align="center">
+  <img src="docs/media/playground.webp" width="300" alt="A recording: the Playground opens on Tell me when the battery is low, shows the real battery level in its blocks, asks once, and shows the same routine as text">
+</p>
+
+The **Playground** builds routines from blocks, no agent needed. Checks show real answers as you go; actions only say what they'd do until you tap **Try it**. **Code** shows it as text. [Playground](docs/routines.md#playground)
+
+### Any website or feed, as capabilities
+
+<p align="center">
+  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent sends a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; its read shows stories with pictures">
+</p>
+
+Ask your agent for a plugin and you get one folder:
+
+```cue
+// plugins/space/plugin.cue
+name:  "space"
+title: "Space pictures"
+hosts: ["www.nasa.gov"]
+reads: today: {
+	title: "Space picture of the day"
+	feed: ["https://www.nasa.gov/feeds/iotd-feed/"]
+}
+```
+
+You see every site it reaches before it's on. Sites you sign in to work too, without an API key. Any answer can go on home as a widget. [Plugins](docs/capabilities.md#plugins-websites-and-feeds) · [Widgets from answers](docs/apps.md#any-answer-as-a-widget)
+
+### A page beside home
+
+<p align="center">
+  <img src="docs/media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings round a centre">
+</p>
+
+Swipe right for search, widgets and apps. Each page is a file; hold a block to move it. The trains are **Rings**, one part for any list round a centre. [Pages](docs/apps.md#pages-beside-home)
 
 ### Your loyalty cards, in the hold menu
 
 <p align="center">
-  <img src="docs/media/codes.webp" width="300" alt="A recording: an agent's answer adds Codes to the hold menu; holding home and tapping Codes lists the saved cards; tapping one shows its code full screen">
+  <img src="docs/media/codes.webp" width="300" alt="A recording: holding home opens the menu; Codes lists made-up loyalty cards; tapping one shows its QR code full screen">
 </p>
 
-Ask for your cards in the hold menu and your agent sends back one file, `menu.cue`, with a live list read from the `code.list` capability. Hold home, tap **Codes**, tap a card, and its code fills the screen for the till. Scanning and drawing the codes are native capabilities that ship with Boldly; where the list goes, what it shows and what a tap does are all in the file. [Cookbook: loyalty cards](docs/cookbook.md#your-loyalty-cards-in-the-hold-menu)
+Your cards live in the hold menu. Hold home, tap **Codes**, tap a card, and it fills the screen for the till. The list is one entry in `menu.cue`, so your agent can move it or change what a tap does. [Cookbook: loyalty cards](docs/cookbook.md#your-loyalty-cards-in-the-hold-menu)
 
 ### Your films and series
 
@@ -86,29 +130,32 @@ Ask for your cards in the hold menu and your agent sends back one file, `menu.cu
 ### Save a file, home changes
 
 <p align="center">
-  <img src="docs/media/files.webp" width="300" alt="A recording: home.cue is saved and a card, a battery widget and a routine appear on home; theme.cue is saved and home turns dark, with faster lines in new colours">
+  <img src="docs/media/files.webp" width="300" alt="A recording: saving home.cue fills home with an app strip, Videos, Codes and a Focus routine; saving theme.cue turns the whole look dark with new lines and colours">
 </p>
 
 The folder is `Android/data/casa.cassidy.boldly/files/boldly/`, and it's in Android's Files app too. Edit a file in place, from Terminal, or from a computer, and home redraws within a second:
 
 ```cue
 // home.cue
-cards: [{title: "From a file", text: "home.cue put this card here."}]
+pages: {left: ["left"]}
 items: [
-	{widget: "battery", size: [2, 1]},
-	{routine: "battery-check"},
+	{widget: "morning", size: [4, 1]},
+	{view: "videos"},
+	{view: "codes"},
+	{routine: "focus"},
 	{files: "Documents"},
 ]
+
+// theme.cue
+background: "lines/horizon-dusk"
+accent: "#FF8A5B"
+look: "dark"
 ```
 
 If a file has a typo, Boldly keeps the last copy that worked and writes why in `status.json`, so a bad edit never leaves you with a broken phone. [The folder](docs/folder.md)
 
 
 ### Routines, one step a line
-
-<p align="center">
-  <img src="docs/media/routine.webp" width="300" alt="A recording: Battery check on home is tapped and says 100% left; holding it offers Run, Change it and See the code, which shows it one step a line">
-</p>
 
 Anything that acts is a routine in [Subroutine](https://github.com/Casaide/subroutine)'s syntax, the same language the [Boldly engine](https://github.com/Casaide/boldly) runs on a computer. Routines start when you tap them, on a timer, or by themselves when something happens:
 
@@ -125,10 +172,6 @@ You decide what runs: reads ask once, acts ask every time unless you choose Alwa
 
 
 ### Whole apps from a few files
-
-<p align="center">
-  <img src="docs/media/app.webp" width="300" alt="A recording: Torch by light, a full-screen app whose dial follows the light sensor as the room gets dark and bright again">
-</p>
 
 **Torch by light** is a full-screen app in under 100 lines: a live light sensor, a dial with draggable marks, and a routine that turns the torch on when the room has been dark for two seconds.
 
@@ -167,6 +210,8 @@ Everything you make in Boldly is a file, so it travels. **Share my setup** puts 
 
 It shows in Boldly as `radio.lora.heard`, off until the person has seen your signing certificate and every verb. Or write one as a script in Boldly Terminal with `boldly plugin new`. [Capabilities](docs/capabilities.md)
 
+**A plugin** is one folder, `plugins/<name>/`. Whoever gets it sees what it reaches before turning it on.
+
 **A routine**, in `routines/bedtime.cue`:
 
 ```subroutine
@@ -176,17 +221,22 @@ torch.off
 alarm.set hour: 7 minute: 0 label: "Morning"
 ```
 
-**A widget**, in `widgets/glance.cue`, then `{widget: "glance", size: [4, 1]}` in `home.cue`:
+**A widget**, in `widgets/morning.cue`, then `{widget: "morning", size: [4, 2]}` in `home.cue`:
 
 ```cue
-title: "Glance"
-live: ["time", "battery"]
+title: "Morning"
+size: [4, 2]
+live: ["time"]
 view: {
-	root: "r"
+	root: "c"
 	components: [
-		{id: "r", component: "Row", align: "between", children: ["t", "b"]},
-		{id: "t", component: "Text", style: "big", text: "{/time/hm}"},
-		{id: "b", component: "Text", style: "big", text: "{/battery/percent}%"},
+		{id: "c", component: "Column", children: ["t", "r"]},
+		{id: "t", component: "Text", style: "label", text: "{/time/day} morning"},
+		{id: "r", component: "Row", align: "between", children: ["a1", "a2", "a3", "a4"]},
+		{id: "a1", component: "App", app: "@camera"},
+		{id: "a2", component: "App", app: "org.mozilla.firefox"},
+		{id: "a3", component: "App", app: "@messages"},
+		{id: "a4", component: "App", app: "@phone"},
 	]
 }
 ```

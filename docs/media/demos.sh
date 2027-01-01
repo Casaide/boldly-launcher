@@ -159,9 +159,15 @@ ready
 shot 0-start
 
 if want 0; then
-# 0. Waking the phone: the burst, home, then a swipe up to All apps.
+# 0. Waking the phone: the burst, a full home, the page to its left.
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"burst\"}/' $folder/theme.cue"
-home 6
+# A full home: a widget, apps made of files, a routine, a page to the left.
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-edited.cue home.cue
+home 10
 # screenrecord needs the screen on, so it starts at the lock screen; the
 # burst plays when the phone unlocks.
 adb shell input keyevent 26
@@ -171,10 +177,10 @@ sleep 2
 rec 0-wake
 adb shell wm dismiss-keyguard
 sleep 7
-adb shell input swipe 360 1333 360 400 350
+adb shell input swipe 80 800 650 800 450
+sleep 5
+adb shell input swipe 650 800 80 800 450
 sleep 4
-adb shell input keyevent 4
-sleep 3
 stop
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"none\"}/' $folder/theme.cue"
 adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
@@ -182,22 +188,32 @@ home 4
 fi
 
 if want 1; then
-# 1. Home is a folder of files: save one and home changes.
+# 1. Home is a folder of files: save one and home changes, a lot.
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-start.cue home.cue
+home 6
 rec 1-files
 sleep 3
 put home-edited.cue home.cue
-sleep 6
+sleep 8
 put theme-night.cue theme.cue
-sleep 30
+sleep 22
+put theme-ember.cue theme.cue
+sleep 22
 stop
 shot 1-files-end
+adb shell "cp /data/local/tmp/theme-day.cue $folder/theme.cue"
+sleep 12
 fi
 
 if want 2; then
 # 2. An agent answers with files: Boldly checks them, Try it, Undo.
 adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 put home-start.cue home.cue
-adb shell rm -f $folder/widgets/glance.cue $folder/routines/coin.cue
+adb shell rm -f $folder/widgets/glance.cue $folder/widgets/work.cue $folder/routines/coin.cue $folder/routines/focus.cue $folder/pages/work.cue
 home 6
 adb push "$here/answer.md" /data/local/tmp/answer.md > /dev/null
 rec 2-agent
@@ -206,30 +222,51 @@ adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.
 sleep 5
 shot 2-agent-review
 press 'Try it' 6
-tile 1 3
+sleep 14
+shot 2-agent-home
+# The page it added, then Focus.
+adb shell input swipe 80 800 650 800 450
+sleep 5
+adb shell input swipe 650 800 80 800 450
+sleep 3
+tile 3 3
 press 'Allow' 2
-sleep 8
+press 'Just this once' 2
+sleep 6
 stop
 shot 2-agent-end
+adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
+sleep 10
 fi
 
 if want 3; then
-# 3. A routine on home: tap it, then see its code.
-put home-edited.cue home.cue
-home 6
-rec 3-routine
-sleep 2
-tile 3 3
-press 'Just this once' 5
-shot 3-routine-ran
-hold_tile 3
-shot 3-routine-hold
-press 'See the code' 6
-sleep 5
-stop
-shot 3-routine-end
+# 3. A routine that starts by itself: plugging in turns the sound down
+# and says so. Run once by hand first, to say Always.
+put evening.cue routines/evening.cue
+put home-when.cue home.cue
+home 8
+adb shell dumpsys battery unplug
+shot 3-when-home
+tile 3 4
+press 'Always' 3
+press 'Allow' 3
 adb shell input keyevent 4
+home 6
+rec 3-when
+sleep 3
+adb shell dumpsys battery set ac 1
+sleep 3
+adb shell dumpsys battery set status 2
+sleep 12
+shot 3-when-note
+adb shell cmd statusbar expand-notifications
+sleep 6
+shot 3-when-shade
+adb shell cmd statusbar collapse
 sleep 2
+stop
+adb shell dumpsys battery unplug
+adb shell dumpsys battery set level 100
 fi
 
 if want 4; then
@@ -329,6 +366,96 @@ adb shell input tap 240 384
 sleep 14
 stop
 shot 6-videos-end
+fi
+
+# 7. Ask an agent for a plugin: its answer is one folder; turn it on, read
+# it, put it on home as a widget.
+if want 7; then
+curl -s -m 20 https://www.nasa.gov/feeds/iotd-feed/ | head -c 1200; echo
+put home-start.cue home.cue
+home 6
+rec 7-plugin
+sleep 2
+adb push "$here/answer-plugin.md" /data/local/tmp/answer.md > /dev/null
+adb shell 'am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)" -n '$app'/.OpenActivity' > /dev/null
+sleep 6
+shot 7-1-answer
+press 'Try it' 5
+shot 7-2-tried
+if [ -z "$(at 'Turn on')" ]; then
+  adb shell am start -W -n $app/.HomeActivity --es allow boldly.plugin/space > /dev/null
+  sleep 5
+fi
+shot 7-3-turn-on
+press 'Turn on' 4
+home 3
+adb shell input swipe 360 600 360 600 1000
+sleep 3
+press 'What Boldly can do' 5
+press 'Search all' 2
+adb shell input text space
+sleep 3
+adb shell input keyevent 111
+sleep 2
+press 'Space picture of the day' 3
+press 'Allow' 3
+sleep 12
+shot 7-4-stories
+adb shell input swipe 360 1200 360 700 600
+sleep 3
+adb shell input swipe 360 700 360 1200 600
+sleep 2
+press 'Add to home as' 8
+shot 7-5-home
+stop
+for f in $(adb shell ls $folder/widgets | tr -d '\r'); do echo "== $f"; adb shell cat $folder/widgets/$f; done | head -40
+fi
+
+# 8. A page beside home: swipe right for search and widgets.
+if want 8; then
+
+put trains.cue widgets/trains.cue
+put page-left.cue pages/left.cue
+put home-pages.cue home.cue
+home 10
+rec 8-page
+sleep 3
+adb shell input swipe 80 800 650 800 450
+sleep 6
+shot 8-1-page
+adb shell input swipe 360 1300 360 600 700
+sleep 4
+shot 8-2-page-down
+adb shell input swipe 360 600 360 1300 700
+sleep 3
+adb shell input swipe 650 800 80 800 450
+sleep 4
+stop
+fi
+
+# 9. The Playground: start from an example, see it live, see the same as text.
+if want 9; then
+put home-start.cue home.cue
+home 6
+rec 9-playground
+adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > /dev/null
+sleep 6
+shot 9-1-welcome
+# The moving strands can keep uiautomator from reading the screen; these
+# fall back to where things sit on 720 x 1600.
+[ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' 6 || { adb shell input tap 360 595; sleep 6; }
+shot 9-2-example
+[ -n "$(at 'Try it')" ] && press 'Try it' 4 || { adb shell input tap 156 1513; sleep 4; }
+press 'Allow' 3
+press 'Just this once' 3
+sleep 4
+shot 9-3-tried
+adb shell input tap 642 105
+sleep 5
+shot 9-4-code
+adb shell input tap 642 105
+sleep 4
+stop
 fi
 
 echo done

@@ -2,7 +2,7 @@
 
 ## Install
 
-Boldly runs on Android 10 or newer (the moving lines need Android 13). Install it with [Obtainium](https://github.com/ImranR98/Obtainium) using the link in the [README](../README.md#get-it), which also keeps it updated, or take the APK from the [releases page](https://github.com/Casaide/boldly-launcher/releases). No account, no sign-in.
+Boldly runs on Android 11 or newer (the moving lines need Android 13). Install it with [Obtainium](https://github.com/ImranR98/Obtainium) using the link in the [README](../README.md#get-it), which also keeps it updated, or take the APK from the [releases page](https://github.com/Casaide/boldly-launcher/releases). No account, no sign-in.
 
 When it opens, Android asks whether Boldly should be your home app. Say yes; you can switch back in Settings › Apps › Default apps whenever you like.
 
@@ -12,7 +12,7 @@ On first start Boldly asks which agent app you use: Claude, ChatGPT, QVAC or ano
 
 ## Your first change, by asking
 
-1. Hold an empty spot on home and tap **Make something with your agent**.
+1. Hold an empty spot on home, open **Add** and tap **Make something with** your agent (the button names it).
 2. Say what you want, for example "a card on home that says the gym door code is 4821#".
 3. Your agent app opens with Boldly's short guide attached. When it answers, share the answer back to Boldly (or copy it and tap **Use what you copied**).
 4. Boldly lists what would change. Tap **Try it**, and home changes. Don't like it? Tap **Undo** on the notice, or hold home and tap **Undo last change**.
