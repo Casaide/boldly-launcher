@@ -458,4 +458,30 @@ sleep 4
 stop
 fi
 
+# 10. Looks: the same full home on different backgrounds, light and dark.
+if want 10; then
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-edited.cue home.cue
+for l in "strands/flight light #1F6CC4" "strands/flight dark #7FB2FF" "strands/warp dark #E0562B" "lines/horizon-sea dark #5BC0EB" "lines/rise-ember dark #FF8A5B" "lines/wave-dusk light #8A5BD6" "lines/fan-sky light #1F6CC4" "lines/horizon-ink dark #C9D4FF"; do
+  set -- $l
+  adb shell "cat > $folder/theme.cue" <<CUE
+background: "$1"
+morning: "strands/calm"
+paper: "#F7F5F0"
+ink: "#1A2444"
+accent: "$3"
+drift: "gentle"
+look: "$2"
+icons: "ring"
+motion: {install: "burst", morning: "gentle", unlock: "none"}
+CUE
+  sleep 22
+  shot "10-$(echo $1 | tr / -)-$2"
+done
+adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
+fi
+
 echo done
