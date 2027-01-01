@@ -66,10 +66,17 @@ press() {
   sleep "${2:-4}"
 }
 
-# keys <text>: types it into Terminal. adb's input text reads %s as a space,
-# and the device's shell reads the line, so it goes inside single quotes.
+# keys <text>: types it into Terminal a word at a time, at about a person's
+# pace (all at once, letters get lost). The device's shell reads each word,
+# so it goes inside single quotes; spaces are key presses.
 keys() {
-  adb shell "input text '$(printf '%s' "$1" | sed -e "s/'/'\\\\''/g" -e 's/ /%s/g')'"
+  first=1
+  printf '%s\n' "$1" | tr ' ' '\n' | while IFS= read -r word; do
+    [ -n "$first" ] || adb shell input keyevent 62 < /dev/null
+    first=
+    [ -z "$word" ] || adb shell "input text '$(printf '%s' "$word" | sed -e "s/'/'\\\\''/g")'" < /dev/null
+    sleep 0.3
+  done
 }
 
 # run <line> [wait]: types it and presses Enter.
