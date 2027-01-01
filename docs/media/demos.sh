@@ -485,4 +485,20 @@ done
 adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 fi
 
+if want updatecard; then
+# The update card, from the menu's testing chips, light then dark.
+adb shell "sed -i 's/^dev: false/dev: true/' $folder/menu.cue"
+for l in light dark; do
+adb shell "sed -i 's/^look: .*/look: \"$l\"/' $folder/theme.cue"
+adb shell am force-stop $app
+home 12
+adb shell input swipe 360 640 360 640 900
+sleep 3
+adb shell input swipe 360 1300 360 300 400
+sleep 2
+press "Update card" 8
+shot update-$l
+done
+fi
+
 echo done
