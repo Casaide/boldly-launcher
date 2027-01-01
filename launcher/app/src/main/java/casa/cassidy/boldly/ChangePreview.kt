@@ -44,7 +44,10 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         files.keys.filter { it.startsWith("widgets/") }.forEach { widgets += it.removePrefix("widgets/").removeSuffix(".cue").removeSuffix(".json") }
         files.keys.filter { it.startsWith("routines/") }.forEach { routines += it.removePrefix("routines/").removeSuffix(".cue") }
 
-        val drawn = widgets.mapNotNull { n -> widget(n, files) }
+        val drawn = widgets.mapNotNull { n -> widget(n, files) }.toMutableList()
+        // Whole apps and plugins: a card each, saying what they bring.
+        files.keys.filter { it.startsWith("apps/") && (it.endsWith("/app.cue") || it.endsWith("/app.json")) }.forEach { k -> app(k, files[k]!!)?.let { drawn += it; shows += k } }
+        files.keys.filter { it.startsWith("plugins/") && it.endsWith("/plugin.cue") }.forEach { k -> plugin(k, files[k]!!)?.let { drawn += it; shows += k } }
         routines.forEach { n ->
             val key = "routines/$n.cue"
             val r = (files[key] ?: File(Folder(c).dir, key).takeIf { it.exists() }?.readText())?.let { t -> runCatching { RoutineText.read(engine.syntax, t, n) }.getOrNull() } ?: return@forEach
@@ -62,7 +65,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
             val p = px(12f); setPadding(p, px(10f), p, px(6f))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, strands.map { Wash.blend(if (look.dark) look.card else look.paper, it, if (look.dark) 0.22f else 0.30f) }.toIntArray()).apply { cornerRadius = c.dp(20f) }
         }
-        panel.addView(label(if (added.isNotEmpty()) "NEW ON YOUR HOME SCREEN" else "NEW"))
+        panel.addView(label(if (added.isNotEmpty()) "NEW ON YOUR HOME SCREEN" else "NEW IN BOLDLY"))
         drawn.forEach { panel.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8f) }) }
         if (tiles.isNotEmpty()) panel.addView(HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false
@@ -102,6 +105,59 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         return holder
     }
 
+    private fun read(t: String): JSONObject? = runCatching { Cue.loose(t) }.getOrNull() ?: Swap.lenient(t)
+
+    // A card: a round glyph, a name, a line under it, then its parts and a note.
+    private fun card(glyph: String, colour: Int, title: String, sub: String, parts: List<Pair<String, Boolean>>, note: String) = LinearLayout(c).apply {
+        orientation = LinearLayout.VERTICAL
+        val p = px(14f); setPadding(p, p, p, px(12f))
+        background = GradientDrawable().apply { cornerRadius = c.dp(20f); setColor(look.glass); if (look.dark) setStroke(px(1f), Wash.alpha(look.ink, 0.10f)) }
+        addView(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(android.widget.ImageView(c).apply {
+                setImageDrawable(c.getDrawable(Glyphs.of(glyph))?.mutate()?.apply { setTint(android.graphics.Color.WHITE) })
+                val q = px(9f); setPadding(q, q, q, q)
+                background = GradientDrawable(GradientDrawable.Orientation.BL_TR, strands).apply { shape = GradientDrawable.OVAL }
+            }, LinearLayout.LayoutParams(px(42f), px(42f)))
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(px(12f), 0, 0, 0)
+                addView(TextView(c).apply { text = title; textSize = 17f; setTextColor(look.ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+                if (sub.isNotEmpty()) addView(TextView(c).apply { text = sub; textSize = 13f; setTextColor(look.soft) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        })
+        // What it adds, one chip each: reads in the accent, acts in warm orange.
+        if (parts.isNotEmpty()) addView(Flow(c, px(6f)).apply {
+            parts.forEach { (t, acts) ->
+                val col = if (acts) 0xFFE0603A.toInt() else colour
+                addView(TextView(c).apply {
+                    text = (if (acts) "⚡ " else "◉ ") + t; textSize = 13f; setTextColor(col)
+                    setPadding(px(10f), px(5f), px(10f), px(5f))
+                    background = GradientDrawable().apply { cornerRadius = c.dp(14f); setColor(Wash.alpha(col, 0.12f)) }
+                })
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) })
+        if (note.isNotEmpty()) addView(TextView(c).apply { text = note; textSize = 12.5f; setTextColor(look.soft); setPadding(0, px(8f), 0, 0) })
+    }
+
+    private fun plugin(key: String, t: String): View? {
+        val m = read(t) ?: return null
+        val name = key.split('/')[1]
+        val p = Plugins.Plugin(name, m, "", "")
+        fun parts(k: String) = m.optJSONObject(k)?.let { o -> o.keys().asSequence().map { v -> o.optJSONObject(v)?.optString("title")?.ifEmpty { null } ?: v }.toList() }.orEmpty()
+        val reaches = p.reaches
+        val glyph = if (p.site.isNotEmpty()) "net" else if (p.feeds().isNotEmpty()) "list" else "net"
+        return card(glyph, look.accent, p.title, reaches.firstOrNull()?.removePrefix("www.")?.let { "From $it" } ?: "A plugin",
+            parts("reads").map { it to false } + parts("acts").map { it to true },
+            "Off until you turn it on. " + if (reaches.isEmpty()) "It reaches no sites." else "It reaches ${reaches.joinToString(", ")} and nothing else.")
+    }
+
+    private fun app(key: String, t: String): View? {
+        val m = read(t) ?: return null
+        val title = m.optString("title").ifEmpty { key.split('/')[1] }
+        val about = t.lineSequence().takeWhile { it.trimStart().startsWith("//") }.firstOrNull()?.trimStart('/', ' ')?.substringAfter(": ")?.takeIf { it.isNotEmpty() }.orEmpty()
+        return card(m.optString("glyph").ifEmpty { "app" }, look.accent, title, "An app, in All apps", emptyList(), about)
+    }
+
     // Every app a widget shows.
     private fun apps(o: Any?): List<String> = when (o) {
         is JSONObject -> listOfNotNull(o.optString("app").takeIf { o.optString("component") == "App" && it.isNotEmpty() }) + o.keys().asSequence().flatMap { apps(o.opt(it)) }.toList()
@@ -137,5 +193,31 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
     private fun label(t: String) = TextView(c).apply {
         text = t; textSize = 11f; setTextColor(look.ink); alpha = 0.7f; letterSpacing = 0.14f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+}
+
+// Children in rows, wrapping to the next row when one is full.
+class Flow(context: Context, private val gap: Int) : android.view.ViewGroup(context) {
+    override fun onMeasure(w: Int, h: Int) {
+        val max = MeasureSpec.getSize(w)
+        var x = 0; var y = 0; var row = 0
+        for (i in 0 until childCount) {
+            val v = getChildAt(i)
+            v.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED)
+            if (x > 0 && x + v.measuredWidth > max) { x = 0; y += row + gap; row = 0 }
+            x += v.measuredWidth + gap; row = maxOf(row, v.measuredHeight)
+        }
+        setMeasuredDimension(max, y + row)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val max = r - l
+        var x = 0; var y = 0; var row = 0
+        for (i in 0 until childCount) {
+            val v = getChildAt(i)
+            if (x > 0 && x + v.measuredWidth > max) { x = 0; y += row + gap; row = 0 }
+            v.layout(x, y, x + v.measuredWidth, y + v.measuredHeight)
+            x += v.measuredWidth + gap; row = maxOf(row, v.measuredHeight)
+        }
     }
 }
