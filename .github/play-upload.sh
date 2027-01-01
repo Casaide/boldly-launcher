@@ -5,8 +5,8 @@
 #   sh .github/play-upload.sh boldly-0.9.3.aab 0.9.3 notes.md
 #
 # Needs PLAY_SERVICE_ACCOUNT_JSON: the JSON key of a service account that Play
-# Console lets release to testing tracks for this app (ekho's serves both).
-# PLAY_TRACKS picks the tracks: internal and alpha (closed testing) by default.
+# Console lets release to production and testing tracks for this app (ekho's has both).
+# PLAY_TRACKS picks the tracks: internal, alpha (closed testing) and production by default.
 set -e
 aab=$1
 version=$2
@@ -39,7 +39,7 @@ echo "Uploaded versionCode $code"
 
 # Play allows 500 characters of notes per language.
 text=$(head -c 480 "$notes")
-for track in ${PLAY_TRACKS:-internal alpha}; do
+for track in ${PLAY_TRACKS:-internal alpha production}; do
   jq -nc --arg track "$track" --arg name "$version" --arg code "$code" --arg text "$text" \
     '{track: $track, releases: [{name: $name, versionCodes: [$code], status: "completed", releaseNotes: [{language: "en-GB", text: $text}]}]}' |
     curl -fsS -X PUT -H "$auth" -H 'Content-Type: application/json' -d @- "$api/edits/$edit/tracks/$track" > /dev/null
