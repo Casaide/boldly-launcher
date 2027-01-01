@@ -10,6 +10,8 @@
 	},
 	// No request logs kept: the site says "No cookies, no tracking".
 	"observability": { "enabled": false },
+	// The site's address. Wrangler attaches it on deploy (casaide.org is a zone on this account).
+	"routes": [{ "pattern": "boldly.casaide.org", "custom_domain": true }],
 	"workers_dev": true,
 	"preview_urls": true
 }
