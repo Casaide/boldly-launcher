@@ -116,6 +116,15 @@ start() {
   sleep 6
 }
 
+# The scenes' scripts (tools/screens/) go into Terminal's home as .screens, so
+# each picture is one short line to type and shows real output.
+scenes() {
+  uid=$(adb shell stat -c %u /data/data/$app | tr -d '\r')
+  home=/data/data/$app/files/home
+  adb push "$(dirname "$0")/screens" /data/local/tmp/screens > /dev/null
+  adb shell "rm -rf $home/.screens && cp -r /data/local/tmp/screens $home/.screens && chown -R $uid:$uid $home/.screens"
+}
+
 pictures() {
   look=$1
   start
@@ -124,28 +133,17 @@ pictures() {
   [ -z "$1" ] || adb shell input tap "$1" "$2"
   shot "1-start-$look"
   press "New on this phone" 8
+  scenes
   focus
-  run "clear"
-  run "cd ~ && rm -rf notes && git init -q notes && cd notes"
-  run "echo Milk, eggs, the good coffee > shopping.txt"
-  run "git add . && git commit -qm \"Shopping list\" && git log --stat --oneline"
+  run "sh .screens/setup.sh" 120
+  run "sh .screens/git.sh" 5
   shot "2-git-$look"
 
-  run "clear"
-  run "pkg install python" 90
-  run "python" 30
-  run "sum(n * n for n in range(10))"
-  run "[word.title() for word in ['boldly', 'terminal']]"
+  run "sh .screens/python.sh" 40
   shot "3-python-$look"
   run "exit()" 4
 
-  run "clear"
-  run "vim hello.py" 6
-  keys "i"
-  sleep 1
-  keys "print('Hello from my phone')"
-  adb shell input keyevent 111
-  sleep 2
+  run "sh .screens/vim.sh" 6
   shot "4-vim-$look"
 
   # Hold the keys button: the keys helper follows vim.
@@ -158,7 +156,6 @@ pictures() {
     adb shell input motionevent UP $where
     sleep 2
   fi
-  run ":q!" 3
 
   press Capabilities 5
   shot "6-capabilities-$look"
