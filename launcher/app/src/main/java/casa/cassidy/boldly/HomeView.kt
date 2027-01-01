@@ -78,6 +78,7 @@ class HomeView(context: Context, private var look: Look, val items: HomeGrid, va
         clock.setTextColor(look.ink)
         date.setTextColor(look.soft)
         hint.colour = look.soft
+        hint.dots = look.ink to look.paper
     }
 }
 
@@ -165,7 +166,10 @@ class Card(context: Context, look: Look, title: String?, text: String, private v
 // for each page beside home, on its side, so people know there's one to swipe to.
 class Hint(context: Context) : View(context) {
     var colour = 0
-        set(v) { field = v; paint.color = v; dot.color = v; invalidate() }
+        set(v) { field = v; paint.color = v; invalidate() }
+    // The dots stand out on any background: the ink colour with a halo of the paper colour.
+    var dots = 0 to 0
+        set(v) { field = v; dot.color = v.first; halo.color = Wash.alpha(v.second, 0.85f); invalidate() }
     var pages = 0 to 0
         set(v) {
             if (v == field) return
@@ -179,6 +183,10 @@ class Hint(context: Context) : View(context) {
             }
         }
     private val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val halo = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    // How much of the chevron shows (it fades as people learn the swipe up).
+    var fade = 0.8f
+        set(v) { field = v; invalidate() }
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
         strokeWidth = context.dp(2.2f)
@@ -196,11 +204,14 @@ class Hint(context: Context) : View(context) {
         val cy = height / 2f
         path.reset()
         path.moveTo(cx - w, cy + h / 2); path.lineTo(cx, cy - h / 2); path.lineTo(cx + w, cy + h / 2)
-        canvas.drawPath(path, paint)
+        paint.alpha = (fade.coerceIn(0f, 1f) * 255).toInt()
+        if (fade > 0f) canvas.drawPath(path, paint)
         val r = context.dp(3f)
-        val first = w + context.dp(14f)
-        val step = context.dp(11f)
-        for (k in 0 until pages.first) canvas.drawCircle(cx - first - k * step, cy, r, dot)
-        for (k in 0 until pages.second) canvas.drawCircle(cx + first + k * step, cy, r, dot)
+        val ring = context.dp(1.5f)
+        val first = w + context.dp(16f)
+        val step = context.dp(13f)
+        fun at(x: Float) { canvas.drawCircle(x, cy, r + ring, halo); canvas.drawCircle(x, cy, r, dot) }
+        for (k in 0 until pages.first) at(cx - first - k * step)
+        for (k in 0 until pages.second) at(cx + first + k * step)
     }
 }
