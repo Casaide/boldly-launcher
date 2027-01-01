@@ -32,7 +32,7 @@ adb shell wm density 420
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
-keep="casa.cassidy.boldly org.mozilla.firefox $(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | tr '\n' ' ') com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui"
+keep="casa.cassidy.boldly org.mozilla.firefox com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui"
 for pkg in $(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r' | grep / | cut -d/ -f1 | sort -u); do
   case " $keep " in *" $pkg "*) ;; *) adb shell pm disable-user --user 0 "$pkg" > /dev/null 2>&1 || true ;; esac
 done
@@ -148,9 +148,8 @@ adb shell "sed -i 's/^drift: .*/drift: \"gentle\"\nlook: \"light\"\nicons: \"rin
 adb shell "cp $folder/theme.cue /data/local/tmp/theme-day.cue"
 put home-start.cue home.cue
 put battery-check.cue routines/battery-check.cue
-ekho=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -i ekho | head -1)
 adb shell "cat > $folder/dock.cue" <<CUE
-apps: ["@phone", "org.mozilla.firefox", "${ekho:-@messages}", "@camera"]
+apps: ["@phone", "org.mozilla.firefox", "@messages", "@camera"]
 labels: true
 CUE
 adb shell rm -rf $folder/apps/scanner
