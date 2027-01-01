@@ -156,6 +156,12 @@ main.wide > section:not(.hero) { max-width: 68rem; margin-left: auto; margin-rig
 @media (max-width: 44rem) {
   .row, .row.flip { grid-template-columns: minmax(0, 1fr); padding-top: 2rem; padding-bottom: 2rem; }
   .row.flip > .clip { order: 0; }
+  /* On a phone the title leads, then its picture, then the words, so a title never reads as the next picture's. */
+  .row:not(.os-teaser) { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  .row > .say { display: contents; }
+  .row > .say > h2 { order: -1; margin: 0; }
+  .row > .clip { align-self: center; }
+  .row > .say > :not(h2) { margin: 0; }
   .clip { width: min(72vw, 17rem); }
 }
 
@@ -297,3 +303,10 @@ main.wide > .prose { max-width: 42rem; }
 .moves li { background: var(--card); border-radius: 16px; padding: 1rem 1.1rem; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0.45rem; }
 .moves li > code { align-self: flex-start; font-size: 0.95rem; font-weight: 600; background: var(--code); }
 .moves li span { color: var(--muted); line-height: 1.5; }
+.vim.chat { white-space: pre-wrap; }
+.vim .you { color: #fff; }
+.vim .cursor { background: #8fb0ff; }
+.term-notice { margin-top: 0.6rem; background: #f7f5f0; color: #1a2444; border-radius: 18px; padding: 0.8rem 0.9rem 0.6rem; font-family: system-ui, sans-serif; font-size: 0.72rem; line-height: 1.4; }
+.term-notice strong { display: block; font-size: 0.85rem; margin-bottom: 0.2rem; }
+.term-notice p { display: flex; justify-content: flex-end; gap: 0.9rem; align-items: center; margin: 0.5rem 0 0; font-weight: 600; color: #1f6cc4; }
+.term-notice .yes { background: #1f6cc4; color: #fff; padding: 0.35rem 0.9rem; border-radius: 999px; }

@@ -118,6 +118,32 @@ const show = (to, media, alt, title, words, flip) => `<section class="row${flip 
   </div>
 </section>`
 
+// Claude Code on a computer, opened from Boldly Terminal, sending a change to the phone.
+const claudeRow = (to) => `<section class="row flip">
+  <figure class="clip term" role="img" aria-label="Boldly Terminal on a phone showing Claude Code running on a Mac: asked for a train widget on home, it writes the widget and a routine and sends them to the phone, where Boldly asks to try them">
+    <div class="term-screen" aria-hidden="true">
+      <p class="term-head"><span>CLAUDE CODE</span>mac</p>
+      <pre class="vim chat"><span class="you">&gt; put my next trains home on my home screen, and a button that tells me when to leave</span>
+
+<span class="k">I’ll add a widget and a routine.</span>
+
+<span class="c">  wrote  widgets/trains.cue</span>
+<span class="c">  wrote  routines/leave.cue</span>
+
+<span class="k">Sent to your phone.</span> Boldly will show you the change first.
+
+<span class="you">&gt; </span><span class="cursor"> </span></pre>
+      <div class="term-notice"><strong>Try this?</strong><span>Adds the widget Trains home and one of yours, “When to leave”</span><p><span>Not now</span><span class="yes">Try it</span></p></div>
+    </div>
+  </figure>
+  <div class="say">
+    <h2>Claude Code, changing your phone</h2>
+    <p>Open Claude Code on your computer right from Boldly Terminal. Ask it for a widget, an app or a whole new home, and it lands on your phone seconds later.</p>
+    <p>Link the computer once and it sends changes straight to your home screen, end-to-end encrypted, with no server of ours in between. You see each one first, tap <strong>Try it</strong>, and Undo puts it back. It runs in tmux, so a lost signal or a locked phone doesn’t end the session.</p>
+    <p class="small">Works the same with any agent on your computer, or on a machine in the cloud. <a href="${to('docs/changes/')}#from-a-computer">How linking works</a></p>
+  </div>
+</section>`
+
 // Boldly Terminal with a plugin open in vim: drawn in the page, from the real starter plugin.
 const vimLines = [
   ['c', '#!/system/bin/sh'],
@@ -139,7 +165,7 @@ const vimLines = [
   ['', 'up=$(cut -d. -f1 /proc/uptime)'],
   ['', 'echo "{\\"hours\\": $((up / 3600))}"'],
 ]
-const terminalRow = (to) => `<section class="row flip">
+const terminalRow = (to) => `<section class="row">
   <figure class="clip term" role="img" aria-label="Boldly Terminal on a phone with a plugin open in vim: a short shell script that tells Boldly how long the phone has been on">
     <div class="term-screen" aria-hidden="true">
       <p class="term-head"><span>SHELL</span>This phone</p>
@@ -185,19 +211,21 @@ page('', {
 
 ${show(to, 'agent.webp', 'A recording: one answer from an agent sets up a dark work home with a row of apps and a Focus routine, shown first as a picture of what would change', 'Ask for anything', '<p class="ask">“Set me up for work: dark, focused, my work apps together and a Focus button.”</p><p>One answer, and your whole home changes. You see it before it happens.</p>')}
 
+${claudeRow(to)}
+
 ${terminalRow(to)}
 
-${show(to, 'plugin.webp', 'A recording: Boldly asks to turn on a Space pictures plugin, then a list of NASA pictures of the day opens from home', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>')}
+${show(to, 'plugin.webp', 'A recording: Boldly asks to turn on a Space pictures plugin, then a list of NASA pictures of the day opens from home', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>', true)}
 
-${show(to, 'playground.webp', 'A recording: Playground shows a battery automation as live blocks, tries it, then keeps it', 'Your phone, automated', '<p>Build automations from live blocks in Playground: every 30 minutes, if the battery is under 20%, tell me. Or have routines start by themselves when you get home, plug in or the car comes in range.</p>', true)}
+${show(to, 'playground.webp', 'A recording: Playground shows a battery automation as live blocks, tries it, then keeps it', 'Your phone, automated', '<p>Build automations from live blocks in Playground: every 30 minutes, if the battery is under 20%, tell me. Or have routines start by themselves when you get home, plug in or the car comes in range.</p>')}
 
-${show(to, 'page.webp', 'A recording: swiping right from home opens a page with live trains, the calendar and web search', 'A desktop beside your home screen', '<p>Swipe right for a page of live widgets: your trains, your day, the web. As many pages as you like, each one yours to arrange.</p>')}
+${show(to, 'page.webp', 'A recording: swiping right from home opens a page with live trains, the calendar and web search', 'A desktop beside your home screen', '<p>Swipe right for a page of live widgets: your trains, your day, the web. As many pages as you like, each one yours to arrange.</p>', true)}
 
-${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on in the dark. Each one is a few files your agent can rewrite.</p>', true)}
+${show(to, 'videos.webp', 'A recording: the Videos app with shelves of film posters from a Jellyfin server', 'Real apps, built in minutes', '<p>A films app for your Jellyfin server. A wallet for your loyalty cards. A torch that turns on in the dark. Each one is a few files your agent can rewrite.</p>')}
 
-${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>')}
+${show(to, 'files.webp', 'A recording: one file is saved and home gains a card, a widget and a routine; another is saved and home turns dark', 'Power you can see', '<p>Your whole home is plain text in one folder. Edit it on the phone, from your laptop or from Boldly Terminal, and home updates in a second.</p>', true)}
 
-${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>', true)}
+${show(to, 'wake.webp', 'A recording: the phone unlocks with a burst of coloured lines that settle into Boldly’s home', 'Feels like home on day one', '<p>Your wallpaper, your apps and your dock, as they were. The power is there when you want it.</p>')}
 
 <section class="band">
   <h2>Share your setup</h2>
