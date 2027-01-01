@@ -289,24 +289,23 @@ sleep 2
 fi
 
 if want 5; then
-# 5. Loyalty cards in the hold menu: made-up cards, and an agent's answer
-# that adds a live list of them to menu.cue.
+# 5. Loyalty cards in the hold menu: made-up cards, opened from the live
+# list that Boldly's own menu.cue keeps there.
+for _ in 1 2 3; do adb get-state 2>/dev/null | grep -q device && break; sleep 5; done
 adb push "$here/codes.json" /data/local/tmp/codes.json > /dev/null
 adb shell "mkdir -p /data/data/$app/files && cp /data/local/tmp/codes.json /data/data/$app/files/codes.json && chown $uid:$uid /data/data/$app/files/codes.json && restorecon /data/data/$app/files/codes.json"
+adb shell am force-stop $app
 put home-start.cue home.cue
-home 6
-adb push "$here/answer-codes.md" /data/local/tmp/answer.md > /dev/null
+home 10
 rec 5-codes
 sleep 2
-adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
-sleep 4
-press 'Try it' 5
 adb shell input swipe 360 600 360 600 900
 sleep 3
+codes=$(at Codes)
 press Codes 3
 press 'Allow' 3
 # The list's rows are drawn by Boldly: the first card sits just under Codes.
-adb shell input tap 180 564
+[ -n "$codes" ] && adb shell input tap ${codes% *} $(( ${codes#* } + 62 )) || adb shell input tap 180 564
 sleep 3
 press 'Just this once' 3
 press 'Allow' 3
