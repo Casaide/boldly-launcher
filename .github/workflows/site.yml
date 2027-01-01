@@ -1,0 +1,25 @@
+name: Site
+# Builds the website (site/) and checks every page: links, anchors, nothing
+# loaded from elsewhere, no Markdown left over. Cloudflare builds and serves
+# it; this only makes sure a docs change doesn't break it.
+on:
+  pull_request:
+    paths: ['site/**', 'docs/**', 'README.md', '.github/workflows/site.yml']
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/**', 'README.md', '.github/workflows/site.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        working-directory: site
+        run: node build.mjs
+      - name: Check
+        working-directory: site
+        run: node check.mjs

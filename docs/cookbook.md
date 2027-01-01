@@ -6,8 +6,9 @@ Each recipe also says what's **underneath**. Boldly ships native capabilities fo
 
 - [Your loyalty cards in the hold menu](#your-loyalty-cards-in-the-hold-menu)
 - [Your films and series](#your-films-and-series)
+- [A page of pictures from a feed](#a-page-of-pictures-from-a-feed)
 - [The torch that knows when it's dark](#the-torch-that-knows-when-its-dark)
-- [A strip with what matters right now](#a-strip-with-what-matters-right-now)
+- [Your morning apps in one strip](#your-morning-apps-in-one-strip)
 - [Tell me when the car is near](#tell-me-when-the-car-is-near)
 - [A calmer home by night](#a-calmer-home-by-night)
 - [Bedtime in one tap](#bedtime-in-one-tap)
@@ -79,6 +80,46 @@ The whole app is in [`apps/videos/`](../launcher/app/src/main/assets/boldly/apps
 
 **Underneath:** the `media.*` capabilities (`media.link` signs in once and keeps a token sealed on the phone, never the password; `media.list`, `media.resume`, `media.latest`, `media.play`, `media.next`) and Boldly's video player, which plays the file directly when the phone can and streams otherwise, and tells Jellyfin how far you got.
 
+## A page of pictures from a feed
+
+<p align="center"><img src="media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings"></p>
+
+> "Make a plugin for NASA's picture of the day and put it on a page to the left of home, under a search box."
+
+Three files come back. The plugin, which Boldly shows you before it's on:
+
+```cue
+// plugins/space/plugin.cue
+name:  "space"
+title: "Space pictures"
+hosts: ["www.nasa.gov"]      // where the pictures come from
+reads: today: {
+	title: "Space picture of the day"
+	feed: ["https://www.nasa.gov/feeds/iotd-feed/"]
+	max: 8
+}
+```
+
+A widget showing its answer:
+
+```cue
+// widgets/space.cue
+title: "Space picture of the day"
+reading: {call: "space.today", with: {}, view: "", every: "2h"}
+```
+
+And the page, with `pages: {left: ["left"]}` in `home.cue`:
+
+```cue
+// pages/left.cue
+items: [
+	{search: "web"},
+	{widget: "space", rows: 4},
+]
+```
+
+**Add to home as …** on any answer writes the widget for you. The trains are made up, drawn with [Rings](apps.md#rings). **Underneath:** Boldly's plugin support, which only goes to the listed hosts. A signed-in site adds a small script ([Plugins](capabilities.md#plugins-websites-and-feeds)).
+
 ## The torch that knows when it's dark
 
 <p align="center"><img src="media/app.webp" width="300" alt="A recording: Torch by light, a dial following the light sensor as the room gets dark and bright again"></p>
@@ -97,26 +138,30 @@ flow.if $light.lux > $bright for 2s once { torch.off }
 
 **Underneath:** `sensors.watch` (any sensor the phone has, at the rate you ask) and `torch.on`/`torch.off`. Everything else is files. See [Apps made of files](apps.md).
 
-## A strip with what matters right now
+## Your morning apps in one strip
 
-> "A strip across home with the time and the battery."
+> "A strip on home with the four apps I open first thing."
 
 ```cue
-// widgets/glance.cue
-title: "Glance"
-size: [4, 1]
-live: ["time", "battery"]
+// widgets/morning.cue
+title: "Morning"
+size: [4, 2]
+live: ["time"]
 view: {
-	root: "r"
+	root: "c"
 	components: [
-		{id: "r", component: "Row", align: "between", children: ["t", "b"]},
-		{id: "t", component: "Text", style: "big", text: "{/time/hm}"},
-		{id: "b", component: "Text", style: "big", text: "{/battery/percent}%"},
+		{id: "c", component: "Column", children: ["t", "r"]},
+		{id: "t", component: "Text", style: "label", text: "{/time/day} morning"},
+		{id: "r", component: "Row", align: "between", children: ["a1", "a2", "a3", "a4"]},
+		{id: "a1", component: "App", app: "@camera"},
+		{id: "a2", component: "App", app: "org.mozilla.firefox"},
+		{id: "a3", component: "App", app: "@messages"},
+		{id: "a4", component: "App", app: "@phone"},
 	]
 }
 ```
 
-Then `{widget: "glance", size: [4, 1]}` in `home.cue`. Widgets can also read `calendar`, `music` and `catchup`, and open a bigger view on tap. **Underneath:** nothing new; the live values come with Boldly.
+Then `{widget: "morning", size: [4, 2]}` in `home.cue`. `App` takes a package or a role like `@camera`, so the same file works on any phone. **Underneath:** nothing new.
 
 ## Tell me when the car is near
 
