@@ -9,6 +9,7 @@ ink: "#1A2444"
 accent: "#5BC0EB"
 drift: "gentle"
 look: "dark"
+dark: {background: "lines/horizon-sea", morning: "lines/horizon-sea"}
 icons: "ring"
 motion: {install: "burst", morning: "gentle", unlock: "none"}
 ```

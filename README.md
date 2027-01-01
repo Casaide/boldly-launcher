@@ -33,10 +33,10 @@
 - **Still your phone.** Your apps, your wallpaper, nothing new to learn on day one.
 
 <p align="center">
-  <img src="docs/media/looks/strands-flight-dark.webp" width="160" alt="The same home in dark, with flowing lines">
+  <img src="docs/media/looks/lines-horizon-sea-dark.webp" width="160" alt="The same home in dark, on a sea horizon">
   <img src="docs/media/looks/lines-wave-dusk-light.webp" width="160" alt="The same home on a dusk wave">
   <img src="docs/media/looks/lines-fan-sky-light.webp" width="160" alt="The same home on a sky fan">
-  <img src="docs/media/looks/strands-warp-dark.webp" width="160" alt="The same home on warp lines">
+  <img src="docs/media/looks/lines-rise-ember-dark.webp" width="160" alt="The same home in dark, on rising ember lines">
 </p>
 
 ## Get it
@@ -85,7 +85,7 @@ The **Playground** builds routines from blocks, no agent needed. Checks show rea
 ### Any website or feed, as capabilities
 
 <p align="center">
-  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent sends a plugin for a picture-of-the-day feed; Boldly shows what it reaches before turning it on; its read shows stories with pictures">
+  <img src="docs/media/plugin.webp" width="300" alt="A recording: an agent sends a plugin for a picture-of-the-day feed; Boldly shows what it adds and which site it reaches, then it is turned on and listed in What Boldly can do">
 </p>
 
 Ask your agent for a plugin and you get one folder:
