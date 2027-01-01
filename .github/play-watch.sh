@@ -35,6 +35,17 @@ token=$(curl -fsS https://oauth2.googleapis.com/token \
   --data-urlencode "assertion=$head.$claims.$sig" | jq -r .access_token)
 auth="Authorization: Bearer $token"
 
+# Reads one Play answer into a file; on a refusal, says Google's reason and
+# leaves the file empty, so the other half still runs.
+failed=
+get() { # url file what
+  if ! curl -sS -o "$2" -w '%{http_code}' -H "$auth" "$1" > "$2.code" || [ "$(cat "$2.code")" != 200 ]; then
+    echo "::warning::Couldn't read $3 ($(cat "$2.code" 2>/dev/null)): $(jq -r '.error.message // .' "$2" 2>/dev/null | head -c 300)"
+    echo '{}' > "$2"
+    failed=1
+  fi
+}
+
 # What's been filed already: every issue carries a hidden play-watch mark.
 seen="$tmp/seen"
 page=1
@@ -67,8 +78,7 @@ file() { # mark title body labels...
 
 # Reviews. Each review's newest comment is the one that counts; an edited
 # review gets a new issue, as its words changed.
-curl -fsS -H "$auth" \
-  "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$pkg/reviews?maxResults=100" > "$tmp/reviews.json"
+get "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$pkg/reviews?maxResults=100" "$tmp/reviews.json" reviews
 jq -c '.reviews // [] | .[] | {id: .reviewId, c: .comments[0].userComment}' "$tmp/reviews.json" |
   while read -r r; do
     id=$(printf '%s' "$r" | jq -r .id)
@@ -88,8 +98,7 @@ jq -c '.reviews // [] | .[] | {id: .reviewId, c: .comments[0].userComment}' "$tm
   done
 
 # Crash and ANR clusters Play has seen in the last 30 days.
-curl -fsS -H "$auth" \
-  "https://playdeveloperreporting.googleapis.com/v1beta1/apps/$pkg/errorIssues:search?pageSize=50" > "$tmp/issues.json"
+get "https://playdeveloperreporting.googleapis.com/v1beta1/apps/$pkg/errorIssues:search?pageSize=50" "$tmp/issues.json" "crashes (Reporting API)"
 jq -c '.errorIssues // [] | .[]' "$tmp/issues.json" |
   while read -r e; do
     name=$(printf '%s' "$e" | jq -r .name)
@@ -101,4 +110,5 @@ jq -c '.errorIssues // [] | .[]' "$tmp/issues.json" |
       (if .issueUri then "[Stack traces in Play Console](\(.issueUri))" else "" end)')
     file "error $name" "$title" "$body" crash bug
   done
+[ -z "$failed" ] || exit 1
 echo "Checked reviews and crashes for $pkg"
