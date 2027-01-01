@@ -118,6 +118,55 @@ const show = (to, media, alt, title, words, flip) => `<section class="row${flip 
   </div>
 </section>`
 
+// Boldly Terminal with a plugin open in vim: drawn in the page, from the real starter plugin.
+const vimLines = [
+  ['c', '#!/system/bin/sh'],
+  ['c', '# uptime: a Boldly plugin.'],
+  ['', 'if [ "$1" = manifest ]; then'],
+  ['', '  cat <<\'CUE\''],
+  ['k', 'name: "uptime", version: "0.1.0"'],
+  ['k', 'summary: "How long this phone has been on"'],
+  ['k', 'verbs: {'],
+  ['k', '  "phone.uptime": {'],
+  ['k', '    title: "How long it’s been on"'],
+  ['k', '    tier: "read"'],
+  ['k', '  }'],
+  ['k', '}'],
+  ['', 'CUE'],
+  ['', '  exit 0'],
+  ['', 'fi'],
+  ['', ''],
+  ['', 'up=$(cut -d. -f1 /proc/uptime)'],
+  ['', 'echo "{\\"hours\\": $((up / 3600))}"'],
+]
+const terminalRow = (to) => `<section class="row flip">
+  <figure class="clip term" role="img" aria-label="Boldly Terminal on a phone with a plugin open in vim: a short shell script that tells Boldly how long the phone has been on">
+    <div class="term-screen" aria-hidden="true">
+      <p class="term-head"><span>SHELL</span>This phone</p>
+      <pre class="vim">${vimLines.map(([k, t], i) => `<span class="n">${String(i + 1).padStart(2)}</span> <span class="${k}">${esc(t)}</span>`).join('\n')}\n<span class="tilde">~</span>\n<span class="tilde">~</span></pre>
+      <p class="vim-bar"><span>-- INSERT --</span><span>~/boldly/plugins/uptime</span></p>
+      <p class="term-keys"><span class="w">Write</span><span>esc</span><span>⌫</span><span>←</span><span>→</span><span>⌨</span></p>
+    </div>
+  </figure>
+  <div class="say">
+    <h2>A real terminal in your pocket</h2>
+    <p>Boldly Terminal is a proper shell made for a phone screen, with git and vim built in. And the whole phone answers to it.</p>
+    <p>Write a plugin in vim, turn it on, and it works in routines, widgets and apps like the phone’s own.</p>
+  </div>
+</section>
+<section class="moves">
+  <h3>Power moves</h3>
+  <ul>
+    <li><code>boldly</code><span>Everything the phone can do, from Wi-Fi and Bluetooth scans to NFC tags, satellites and the torch. One command each.</span></li>
+    <li><code>boldly watch sensors</code><span>Live readings from every sensor, right in the shell.</span></li>
+    <li><code>boldly plugin new</code><span>A small working plugin to start from. <code>edit</code> opens it in vim, <code>on</code> hands it to Boldly.</span></li>
+    <li><code>pkg install python</code><span>Python, jq and ripgrep so far. Each package is checked against a pinned hash and lists what it may touch.</span></li>
+    <li><code>boldly edit menu</code><span>Change your home from the shell. Boldly checks it and asks first, and <code>boldly undo</code> puts it back.</span></li>
+    <li><code>mac claude</code><span>Add your computers over Tailscale and each is one word away: a shell, one command, or Claude Code.</span></li>
+  </ul>
+  <p><a href="${to('docs/terminal/')}">All of Boldly Terminal</a></p>
+</section>`
+
 page('', {
   wide: true,
   body: (to) => `
@@ -136,9 +185,7 @@ page('', {
 
 ${show(to, 'agent.webp', 'A recording: one answer from an agent sets up a dark work home with a row of apps and a Focus routine, shown first as a picture of what would change', 'Ask for anything', '<p class="ask">“Set me up for work: dark, focused, my work apps together and a Focus button.”</p><p>One answer, and your whole home changes. You see it before it happens.</p>')}
 
-${show(to, 'terminal.jpg', 'Boldly Terminal on a phone, listing what the phone can do from the shell: Wi-Fi, Bluetooth, satellites, NFC tags and more, each with its boldly command', 'A real terminal in your pocket', `<p>Boldly Terminal is a proper shell made for a phone screen, with git and vim built in and more a <code>pkg install</code> away. And the whole phone answers to it: Wi-Fi, Bluetooth, sensors, location, the torch, your routines.</p>
-    ${code('sh', 'boldly                    # everything this phone can do\nboldly watch sensors      # live readings\npkg install python\nmac claude                # Claude Code on your Mac')}
-    <p>Add your computers over Tailscale and they’re one word away. <a href="${to('docs/terminal/')}">Boldly Terminal</a></p>`, true)}
+${terminalRow(to)}
 
 ${show(to, 'plugin.webp', 'A recording: Boldly asks to turn on a Space pictures plugin, then a list of NASA pictures of the day opens from home', 'Any website, part of your phone', '<p>Ask your agent to turn a site into a plugin and its news, pictures or timetables live on your home screen, in widgets, routines and apps. It reads only the site you named.</p>')}
 
