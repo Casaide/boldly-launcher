@@ -1,0 +1,14 @@
+// The site on Cloudflare: static files only, no Worker code. Cloudflare's
+// build runs `node build.mjs` in this folder, then `npx wrangler deploy`.
+{
+	"$schema": "https://unpkg.com/wrangler/config-schema.json",
+	"name": "boldly-site",
+	"compatibility_date": "2026-12-31",
+	"assets": {
+		"directory": "./dist",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "404-page"
+	},
+	// No request logs kept.
+	"observability": { "enabled": false }
+}
