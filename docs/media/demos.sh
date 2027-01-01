@@ -460,11 +460,10 @@ fi
 
 if want linespng; then
 # Drawn looks in dark, at full size.
-adb shell "sed -i 's/^look: .*/look: \"dark\"/' $folder/theme.cue"
 for b in horizon-sea wave-dusk; do
-adb shell "sed -i 's/^background: .*/background: \"lines\/$b\"/' $folder/theme.cue"
+adb shell "printf 'look: \"dark\"\nbackground: \"lines/$b\"\n' > $folder/theme.cue"
 adb shell am force-stop $app
-home 12
+home 14
 shot lines-$b
 done
 fi
