@@ -253,7 +253,8 @@ class WidgetRender(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val s = context.dp(if (tight) 30f else 40f).toInt()
-            setPadding(0, 0, context.dp(10f).toInt(), 0)
+            // Room for a name like "Messages" under an icon smaller than it.
+            minimumWidth = context.dp(64f).toInt()
             addView(ImageView(context).apply { setImageBitmap(icons[a]) }, LinearLayout.LayoutParams(s, s))
             if (label != false) addView(text(label as? String ?: a.label, "small").apply { maxLines = 1; gravity = Gravity.CENTER })
             val tap = m.click(action)
