@@ -66,7 +66,7 @@ class Moment(private val context: Context, private val stage: FrameLayout) {
             })
             if (burst) {
                 line("BOLDLY", 15f, look.accent, "sans-serif-medium", 0.32f)
-                line("Welcome aboard", 40f, look.ink, "sans-serif-light", -0.02f, 12f)
+                line("Welcome home", 40f, look.ink, "sans-serif-light", -0.02f, 12f)
                 line("Let's set off", 17f, look.soft, "sans-serif", 0f, 8f)
             } else {
                 line("Good morning.", 40f, look.ink, "sans-serif-light", -0.02f)

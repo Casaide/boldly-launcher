@@ -28,7 +28,7 @@ class LinkActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        intent.dataString?.let { asked = true; ask(it) } ?: show("Link with Claude", emptyList(), null)
+        intent.dataString?.let { asked = true; ask(it) } ?: show("Link with your computer", emptyList(), null)
     }
 
     // Android lets an app read the clipboard only once its window has focus.
@@ -41,7 +41,7 @@ class LinkActivity : Activity() {
 
     private fun ask(given: String?) {
         val peer = given?.let { Courier.invite(it) }
-        if (peer == null) return show("Link with Claude", listOf("Copy the link that `anypath link` shows on your computer (it starts with anypath://add), then open this again. Or scan its code with your camera."), null)
+        if (peer == null) return show("Link with your computer", listOf("Copy the link that `anypath link` shows on your computer (it starts with anypath://add), then open this again. Or scan its code with your camera."), null)
         val linked = Link.peers(this)
         if (linked.size >= Link.MOST && linked.none { it.key == peer.key }) return show("Already ${Link.MOST} linked", listOf("Hold home and stop one of them first."), null)
         io.execute {

@@ -75,8 +75,8 @@ internal object Link {
         if (hooked.get() !== home) {
             hooked = java.lang.ref.WeakReference(home)
             // One line for each one linked, by name, then one to link another.
-            for (i in 0 until MOST) home.homeMenuExtras += { peers(home).getOrNull(i)?.let { p -> MenuItem("Linked with ${p.name.ifEmpty { "Claude" }} · Stop") { unlink(home.applicationContext, p) } } }
-            home.homeMenuExtras += { if (peers(home).size < MOST) MenuItem("Link with Claude") { home.startActivity(android.content.Intent(home, LinkActivity::class.java)) } else null }
+            for (i in 0 until MOST) home.homeMenuExtras += { peers(home).getOrNull(i)?.let { p -> MenuItem("Linked with ${p.name.ifEmpty { "your computer" }} · Stop") { unlink(home.applicationContext, p) } } }
+            home.homeMenuExtras += { if (peers(home).size < MOST) MenuItem("Link with your computer") { home.startActivity(android.content.Intent(home, LinkActivity::class.java)) } else null }
         }
         io.execute { start(home) }
     }
@@ -89,7 +89,7 @@ internal object Link {
         val peers = peers(app).ifEmpty { return }
         val secret = Keys.secret(app)
         val folder = Folder(app)
-        val couriers = peers.map { p -> Courier(secret, p, launcher(home, folder, p.name.ifEmpty { "Claude" }), memory(app, p.key), ::send) }
+        val couriers = peers.map { p -> Courier(secret, p, launcher(home, folder, p.name.ifEmpty { "Your computer" }), memory(app, p.key), ::send) }
         // Wraps are dated up to two days back, so ask from two days (and an
         // hour) before the last time we listened; ids already taken are skipped.
         val since = prefs(app).getLong("since", now()) - 2 * 86_400 - 3_600

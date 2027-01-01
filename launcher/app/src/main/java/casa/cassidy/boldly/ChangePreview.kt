@@ -89,10 +89,24 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         val text = key?.let { files[it] } ?: Folder(c).dir.let { d -> listOf("cue", "json").map { File(d, "widgets/$n.$it") }.firstOrNull { it.exists() }?.readText() } ?: return null
         val spec = runCatching { Cue.parse(text) }.getOrNull() ?: Swap.lenient(text) ?: return null
         if (!spec.has("view")) return null
-        val render = WidgetRender(c, IconStore(c, px(58f)), store, look) { }.also { it.strands = strands }
-        val v = runCatching { MadeWidget(c, n, spec, render, Live(c, store)) { } }.getOrNull() ?: return null
+        val icons = IconStore(c, px(58f)).apply { begin(look.dark) }
+        val render = WidgetRender(c, icons, store, look) { }.also { it.strands = strands }
+        val live = Live(c, store)
+        fun made() = runCatching { MadeWidget(c, n, spec, render, live) { } }.getOrNull()
+        val first = made() ?: return null
         if (key != null) shows += key
-        return v
+        // Its apps' logos load after it is first drawn: then it is drawn again.
+        val holder = android.widget.FrameLayout(c).apply { addView(first) }
+        icons.listen { made()?.let { holder.removeAllViews(); holder.addView(it) } }
+        icons.warm(apps(spec).mapNotNull(store::resolve))
+        return holder
+    }
+
+    // Every app a widget shows.
+    private fun apps(o: Any?): List<String> = when (o) {
+        is JSONObject -> listOfNotNull(o.optString("app").takeIf { o.optString("component") == "App" && it.isNotEmpty() }) + o.keys().asSequence().flatMap { apps(o.opt(it)) }.toList()
+        is JSONArray -> o.list().flatMap(::apps)
+        else -> emptyList()
     }
 
     private fun tile(name: String, title: String, glyph: String) =

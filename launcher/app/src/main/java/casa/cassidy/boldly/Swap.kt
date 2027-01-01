@@ -278,10 +278,31 @@ is applied.
             val whenText = mapOf("install" to "on first start", "morning" to "each morning", "unlock" to "on unlock")
             return b.keys().asSequence().filter { o.optString(it) != b.optString(it) }.map { "Motion ${whenText[it] ?: it}: ${o.optString(it, "-")} → ${b.optString(it)}" }.toList()
         }
+        if (key == "pages") {
+            val o = a as? JSONObject ?: JSONObject()
+            val n = b as? JSONObject ?: JSONObject()
+            val side = mapOf("left" to "to the left", "right" to "to the right")
+            return (o.keys().asSequence() + n.keys().asSequence()).toSet().mapNotNull { s ->
+                val was = o.optJSONArray(s)?.list().orEmpty().map { it.toString() }
+                val now = n.optJSONArray(s)?.list().orEmpty().map { it.toString() }
+                val added = now - was.toSet(); val gone = was - now.toSet()
+                when {
+                    added.isNotEmpty() -> "Adds a page ${side[s] ?: s} of home: " + added.joinToString(", ") { pretty(it) }
+                    gone.isNotEmpty() -> "Removes the page ${gone.joinToString(", ") { pretty(it) }}"
+                    else -> null
+                }
+            }
+        }
+        if (key == "look") return listOf("Look: ${b ?: "as the phone is"}")
+        if (key == "icons") return listOf("Icons: ${b}")
+        if (key == "background" || key == "morning") return listOf((if (key == "morning") "Morning background: " else "Background: ") + pretty(b.toString()))
         val labels = mapOf("date" to "Date", "labels" to "Dock names", "drift" to "Background drift", "background" to "Background", "morning" to "Morning background", "paper" to "Paper colour", "ink" to "Ink colour", "accent" to "Accent colour")
         if (b is Boolean) return listOf("${labels[key] ?: key}: ${if (b) "on" else "off"}")
         return listOf("${labels[key] ?: key}: ${short(a)} → ${short(b)}")
     }
+
+    // "lines/horizon-sea" -> "Horizon sea".
+    private fun pretty(v: String) = v.substringAfterLast('/').replace('-', ' ').replaceFirstChar { it.uppercase() }
 
     private fun short(v: Any?) = (v ?: "-").toString().removePrefix("strands/")
 
