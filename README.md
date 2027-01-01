@@ -21,7 +21,8 @@
   <a href="docs/cookbook.md"><b>Cookbook</b></a> ·
   <a href="#make-something-pass-it-on">Make and share</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="docs"><b>Docs</b></a>
+  <a href="docs"><b>Docs</b></a> ·
+  <a href="https://boldly.casaide.org">Website</a>
 </p>
 
 <p align="center">
