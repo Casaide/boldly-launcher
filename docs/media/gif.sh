@@ -25,7 +25,9 @@ case "$out" in
     # For the website: the phone's full size, smooth, small, no sound.
     ffmpeg -loglevel error -y -i "$in" -filter_complex \
       "${chain}${labels}concat=n=$n:v=1:a=0,fps=30,scale=${WIDTH:-1080}:-2:flags=lanczos" \
-      -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart "$out" ;;
+      -c:v libx264 -preset slow -crf ${CRF:-24} -pix_fmt yuv420p -movflags +faststart "$out"
+    # The poster is the first frame, for the site to show before it plays.
+    ffmpeg -loglevel error -y -i "$out" -frames:v 1 -q:v 3 "${out%.mp4}.jpg" ;;
   *.webp)
     ffmpeg -loglevel error -y -i "$in" -filter_complex \
       "${chain}${labels}concat=n=$n:v=1:a=0,fps=15,scale=$width:-1:flags=lanczos" \
