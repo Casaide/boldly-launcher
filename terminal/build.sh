@@ -31,6 +31,8 @@ rm -rf app/src/main/assets/pkgs && mkdir -p app/src/main/assets/pkgs && cp -r pk
 # WebAssembly packages (packages/build.sh: pinned crates, into assets/packages) and the one
 # program that runs them all.
 BOLDLY_SRC="$SRC" ./packages/build.sh
+# play.sh builds the same parts into a Play bundle.
+[ -z "$BOLDLY_PARTS_ONLY" ] || exit 0
 KEYS=${BOLDLY_KEYS:-}
 if [ -f "$KEYS" ] && ! grep -q '^boldly.store=' "$HOME/.gradle/gradle.properties" 2>/dev/null; then
   mkdir -p "$HOME/.gradle" && cat "$KEYS" >> "$HOME/.gradle/gradle.properties"

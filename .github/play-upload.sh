@@ -1,9 +1,10 @@
 #!/bin/sh
-# Sends a Play bundle to Boldly's testing tracks (internal and closed), never
-# production, through the Play Developer API with curl and openssl only.
+# Sends a Play bundle to Play's tracks through the Play Developer API, with
+# curl and openssl only.
 #
-#   sh .github/play-upload.sh boldly-0.9.3.aab 0.9.3 notes.md
+#   sh .github/play-upload.sh boldly-0.9.3.aab 0.9.3 notes.md [package]
 #
+# The package is Boldly's unless given (Terminal's is casa.cassidy.boldly.term).
 # Needs PLAY_SERVICE_ACCOUNT_JSON: the JSON key of a service account that Play
 # Console lets release to production and testing tracks for this app (ekho's has both).
 # PLAY_TRACKS picks the tracks: internal, alpha (closed testing) and production by default.
@@ -11,7 +12,7 @@ set -e
 aab=$1
 version=$2
 notes=$3
-pkg=casa.cassidy.boldly
+pkg=${4:-casa.cassidy.boldly}
 api=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$pkg
 umask 077
 
@@ -48,4 +49,4 @@ done
 
 # Internal testers get it at once; the closed track goes to Google's review first.
 curl -fsS -X POST -H "$auth" "$api/edits/$edit:commit" > /dev/null
-echo "Committed: $version on internal and closed testing"
+echo "Committed: $version on ${PLAY_TRACKS:-internal alpha production}"

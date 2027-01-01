@@ -1,0 +1,144 @@
+#!/bin/sh
+# Store screenshots of Boldly Terminal on a running emulator, light and dark:
+# where to start, a shell with git, Python, vim, the keys helper, what the
+# phone can do and adding a computer. Pictures and the screen's layout
+# (uiautomator) land in $1; launcher/tools/frame.py fits them into Play's 9:16.
+#
+#   sh terminal/tools/screens.sh out terminal.apk [boldly.apk]
+# Run by .github/workflows/terminal-screens.yml on a push to terminal-screens/<anything>.
+# Both APKs need the same signing key, so Terminal can reach Boldly.
+set -e
+
+out=$1
+apk=$2
+boldly=$3
+app=casa.cassidy.boldly.term
+mkdir -p "$out"
+
+for _ in $(seq 10); do adb root > /dev/null 2>&1 && break; sleep 3; done
+for _ in $(seq 30); do
+  [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = 0 ] && break
+  sleep 1
+done
+[ -z "$boldly" ] || adb install -r "$boldly"
+adb install -r "$apk"
+adb shell cmd uimode night no
+adb shell wm density 420
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
+# No on-screen keyboard over the pictures: with every keyboard app off, adb's
+# key events still reach Terminal.
+for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" > /dev/null || true; done
+
+shot() {
+  sleep 2
+  adb exec-out screencap -p > "$out/$1.png"
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > "$out/$1.xml" 2> /dev/null || true
+  echo "shot $1"
+}
+
+# at <words>: the middle of what says that, or starts with it.
+at() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+' "$1"
+}
+
+press() {
+  where=$(at "$1")
+  [ -n "$where" ] || { echo "nothing says $1"; return 0; }
+  adb shell input tap $where
+  sleep "${2:-4}"
+}
+
+# keys <text>: types it into Terminal (adb's input text: %s is a space, and
+# the device's shell reads the rest, so its special characters are escaped).
+keys() {
+  adb shell input text "$(printf '%s' "$1" | sed -e 's/ /%s/g' -e 's/[][&|;<>()$`*~#"'"'"'\\]/\\&/g')"
+}
+
+# run <line> [wait]: types it and presses Enter.
+run() {
+  keys "$1"
+  adb shell input keyevent 66
+  sleep "${2:-3}"
+}
+
+# The keys button sits just right of the Capabilities button.
+keys_at() {
+  set -- $(at Capabilities)
+  [ -n "$1" ] && echo "$(($1 + 121)) $2"
+}
+
+start() {
+  adb shell am force-stop $app
+  adb shell am start -W -n $app/.StartActivity > /dev/null
+  sleep 6
+}
+
+pictures() {
+  look=$1
+  start
+  shot "1-start-$look"
+  press "New on this phone" 8
+  run "clear"
+  run "cd ~ && rm -rf notes && git init -q notes && cd notes"
+  run "echo Milk, eggs, the good coffee > shopping.txt"
+  run "git add . && git commit -qm 'Shopping list' && git log --stat --oneline"
+  shot "2-git-$look"
+
+  run "clear"
+  run "pkg install python" 90
+  run "python" 30
+  run "sum(n * n for n in range(10))"
+  run "[word.title() for word in ['boldly', 'terminal']]"
+  shot "3-python-$look"
+  run "exit()" 4
+
+  run "clear"
+  run "vim hello.py" 6
+  keys "i"
+  sleep 1
+  keys "print('Hello from my phone')"
+  adb shell input keyevent 111
+  sleep 2
+  shot "4-vim-$look"
+
+  # Hold the keys button: the keys helper follows vim.
+  where=$(keys_at)
+  if [ -n "$where" ]; then
+    adb shell input motionevent DOWN $where
+    sleep 2
+    adb exec-out screencap -p > "$out/5-keys-$look.png"
+    echo "shot 5-keys-$look"
+    adb shell input motionevent UP $where
+    sleep 2
+  fi
+  run ":q!" 3
+
+  press Capabilities 5
+  shot "6-capabilities-$look"
+  adb shell input keyevent 4
+  sleep 2
+
+  start
+  press Add 5
+  shot "7-add-computer-$look"
+}
+
+pictures light
+adb shell cmd uimode night yes
+sleep 3
+pictures dark
+adb shell cmd uimode night no
+ls -la "$out"
