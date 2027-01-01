@@ -303,6 +303,9 @@ class ShellActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Typing goes to the shell straight away, from a hardware keyboard too,
+        // instead of Enter pressing whatever button Android focused first.
+        if (writer.visibility != View.VISIBLE) field.requestFocus()
     }
 
     override fun onBackPressed() { if (writer.visibility == View.VISIBLE) writer.visibility = View.GONE else if (caps.open) caps.hide() else if (keys.panel.visibility == View.VISIBLE) keys.hide() else super.onBackPressed() }

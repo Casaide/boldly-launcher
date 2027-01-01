@@ -1,7 +1,7 @@
 #!/bin/sh
 # Store screenshots of Boldly Terminal on a running emulator, light and dark:
-# where to start, a shell with git, Python, vim, the keys helper, what the
-# phone can do and adding a computer. Pictures and the screen's layout
+# where to start, a shell with git, Python, vim, the keys helper and what
+# the phone can do. Pictures and the screen's layout
 # (uiautomator) land in $1; launcher/tools/frame.py fits them into Play's 9:16.
 #
 #   sh terminal/tools/screens.sh out terminal.apk [boldly.apk]
@@ -93,6 +93,9 @@ for box in re.findall(r"class=\"android.widget.EditText\"[^>]*bounds=\"([^\"]*)\
 ')
   [ -z "$where" ] || adb shell input tap $where
   sleep 1
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml | grep -q 'class="android.widget.EditText"[^>]*focused="true"' \
+    && echo "typing field has focus" || echo "typing field has NO focus"
 }
 
 start() {
@@ -146,10 +149,6 @@ pictures() {
   shot "6-capabilities-$look"
   adb shell input keyevent 4
   sleep 2
-
-  start
-  press Add 5
-  shot "7-add-computer-$look"
 }
 
 pictures light
