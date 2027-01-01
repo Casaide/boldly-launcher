@@ -29,9 +29,13 @@ adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
-# No on-screen keyboard over the pictures: with every keyboard app off, adb's
-# key events still reach Terminal.
-for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" > /dev/null || true; done
+# No on-screen keyboard over the pictures: with every keyboard app switched
+# off, adb's key events still reach Terminal.
+for _ in $(seq 20); do [ -n "$(adb shell ime list -a -s | tr -d '\r')" ] && break; sleep 3; done
+for ime in $(adb shell ime list -a -s | tr -d '\r'); do
+  adb shell ime disable "$ime" > /dev/null || true
+  adb shell pm disable "${ime%%/*}" > /dev/null 2>&1 || true
+done
 
 shot() {
   sleep 2
@@ -41,14 +45,15 @@ shot() {
   echo "shot $1"
 }
 
-# at <words>: the middle of what says that, or starts with it.
+# at <words>: the middle of what says that (text or description), or starts with it.
 at() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
-for text, box in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
-    if text and text.startswith(sys.argv[1]):
-        a, b, c, d = map(int, re.findall(r"\d+", box))
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    words = re.findall(r" (?:text|content-desc)=\"([^\"]*)\"", node)
+    if any(w and w.startswith(sys.argv[1]) for w in words):
+        a, b, c, d = map(int, re.findall(r"\d+", re.search(r"bounds=\"([^\"]*)\"", node).group(1)))
         print((a + c) // 2, (b + d) // 2)
         break
 ' "$1"
@@ -61,10 +66,10 @@ press() {
   sleep "${2:-4}"
 }
 
-# keys <text>: types it into Terminal (adb's input text: %s is a space, and
-# the device's shell reads the rest, so its special characters are escaped).
+# keys <text>: types it into Terminal. adb's input text reads %s as a space,
+# and the device's shell reads the line, so it goes inside single quotes.
 keys() {
-  adb shell input text "$(printf '%s' "$1" | sed -e 's/ /%s/g' -e 's/[][&|;<>()$`*~#"'"'"'\\]/\\&/g')"
+  adb shell "input text '$(printf '%s' "$1" | sed -e "s/'/'\\\\''/g" -e 's/ /%s/g')'"
 }
 
 # run <line> [wait]: types it and presses Enter.
@@ -107,13 +112,16 @@ start() {
 pictures() {
   look=$1
   start
+  # A tap on the heading puts Android in touch mode, so no row shows a focus band.
+  set -- $(at "Where to?")
+  [ -z "$1" ] || adb shell input tap "$1" "$2"
   shot "1-start-$look"
   press "New on this phone" 8
   focus
   run "clear"
   run "cd ~ && rm -rf notes && git init -q notes && cd notes"
   run "echo Milk, eggs, the good coffee > shopping.txt"
-  run "git add . && git commit -qm 'Shopping list' && git log --stat --oneline"
+  run "git add . && git commit -qm \"Shopping list\" && git log --stat --oneline"
   shot "2-git-$look"
 
   run "clear"
