@@ -1,7 +1,8 @@
 name: Site
-# Builds the website (site/) and checks every page: links, anchors, nothing
-# loaded from elsewhere, no Markdown left over. Cloudflare builds and serves
-# it; this only makes sure a docs change doesn't break it.
+# The website (site/), as Casaide/web-playbook's quality workflow: type check (warnings fail),
+# lint, unit tests, and the Playwright checks (behaviour, WCAG 2.2 AA, "nothing cut off" at
+# 320–1280px) on the Workers build. Cloudflare builds and serves it; this makes sure a docs or
+# site change doesn't break it.
 on:
   pull_request:
     paths: ['site/**', 'docs/**', 'README.md', '.github/workflows/site.yml']
@@ -10,16 +11,30 @@ on:
     paths: ['site/**', 'docs/**', 'README.md', '.github/workflows/site.yml']
 permissions:
   contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build
-        working-directory: site
-        run: node build.mjs
-      - name: Check
-        working-directory: site
-        run: node check.mjs
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: site/.node-version
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npx vitest run
+      - run: npx playwright test
+        env:
+          CI: '1'

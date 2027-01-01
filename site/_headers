@@ -1,0 +1,8 @@
+# Security headers for every static response (Casaide/web-playbook docs/security.md).
+# The CSP itself is a <meta> tag that SvelteKit writes into each prerendered page with script hashes.
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
