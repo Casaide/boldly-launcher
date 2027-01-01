@@ -318,7 +318,7 @@ dev: false
     it), `recent-files` (files opened from this menu, `max` 1 to 5),
     `look` (Background, Auto, Light, Dark, moving lines and the phone's wallpaper), `background` (just the picker),
     `add-widget`, `add-page` (a new page beside home), `add-folder`, `make` (make something with your agent),
-    `your-files`, `link` (Link with Claude Code on a computer, while not
+    `your-files`, `link` (Link with your computer, while not
     linked), `undo` (only for a change in the last day), `share-setup`,
     `apply-setup` (review and apply a Boldly setup file), `edit-menu`.
   - `{"label": ..., "link": ...}`: opens the link.
@@ -515,7 +515,8 @@ items: [
   - `{android: "@weather"}`, `{android: "@news"}`: whichever weather or
     news app is on the phone (by its name, or a list of well-known ones),
     offered the same way. When there's none, the spot says so and offers
-    Choose, which puts any widget picked in its place.
+    Choose, which puts any widget picked in its place, and (with an app
+    store on the phone) Find a weather app, which opens the store's search.
   - `{widget: "<name>"}`: one of yours from `widgets/`.
   - `rows`: how tall a widget is, 1 to 6 (each about an app's height).
     Your widgets are as tall as they need without it; another app's

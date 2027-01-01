@@ -43,6 +43,8 @@ class WidgetRender(
 
     // The strands' colours, for drawn parts (Rings, Picture).
     var strands: IntArray = intArrayOf(look.accent, look.accent)
+    // Building for a widget one row high: apps draw smaller so their names fit.
+    var tight = false
 
     // What a part is made with: its place in the tree and the data it reads.
     inner class Made(private val byId: Map<String, JSONObject>, private val data: () -> JSONObject, val item: Any?, val depth: Int) {
@@ -250,8 +252,9 @@ class WidgetRender(
         val l = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            val s = context.dp(40f).toInt()
-            setPadding(0, 0, context.dp(10f).toInt(), 0)
+            val s = context.dp(if (tight) 30f else 40f).toInt()
+            // Room for a name like "Messages" under an icon smaller than it.
+            minimumWidth = context.dp(64f).toInt()
             addView(ImageView(context).apply { setImageBitmap(icons[a]) }, LinearLayout.LayoutParams(s, s))
             if (label != false) addView(text(label as? String ?: a.label, "small").apply { maxLines = 1; gravity = Gravity.CENTER })
             val tap = m.click(action)
@@ -293,6 +296,7 @@ class MadeWidget(
     private var last = ""
     // Pushes the permission line to the bottom of a widget with a set height.
     private var push: View? = null
+    private val oneRow = spec.optJSONArray("size")?.optInt(1) == 1
 
     // As tall as it needs (on a page) it takes no room to push into: a
     // weighted gap would otherwise stretch it down the whole page.
@@ -304,7 +308,8 @@ class MadeWidget(
     init {
         orientation = VERTICAL
         val p = context.dp(14f).toInt()
-        setPadding(p, p, p, p)
+        val v = if (oneRow) context.dp(8f).toInt() else p
+        setPadding(p, v, p, v)
         background = GradientDrawable().apply {
             cornerRadius = context.dp(22f); setColor(render.look.glass)
             if (render.look.dark) setStroke(context.dp(1f).toInt(), Wash.alpha(render.look.ink, 0.10f))
@@ -320,7 +325,9 @@ class MadeWidget(
         last = key
         removeAllViews()
         push = null
+        render.tight = oneRow
         addView(render.build(spec.getJSONObject("view"), data), LayoutParams(-1, -2))
+        render.tight = false
         val needs = data.optJSONArray("needs")
         if (needs != null && needs.length() > 0) {
             val n = needs.getString(0)
