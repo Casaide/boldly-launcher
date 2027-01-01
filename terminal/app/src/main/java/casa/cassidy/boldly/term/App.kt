@@ -120,6 +120,9 @@ object Sessions {
         link(File(bin, "boldly"), "libboldlycli.so")
         // git and vim, built in (pkgs/build.sh). git finds its helpers in its own exec path.
         link(File(bin, "git"), "libgit.so"); link(File(bin, "vim"), "libvim.so"); link(File(bin, "vi"), "libvim.so")
+        link(File(bin, "curl"), "libcurl.so")
+        // curl finds this phone's certificates (they moved in Android 14); a .curlrc someone writes wins.
+        File(home, ".curlrc").takeUnless { it.exists() }?.writeText("capath = \"$certs\"\n")
         gitExec = File(home, ".local/libexec/git-core")
         link(File(gitExec, "git"), "libgit.so")
         link(File(gitExec, "git-remote-http"), "libgitremotehttp.so"); link(File(gitExec, "git-remote-https"), "libgitremotehttp.so")

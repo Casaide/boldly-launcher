@@ -77,7 +77,22 @@ run() {
 # The keys button sits just right of the Capabilities button.
 keys_at() {
   set -- $(at Capabilities)
-  [ -n "$1" ] && echo "$(($1 + 121)) $2"
+  [ -z "$1" ] || echo "$(($1 + 121)) $2"
+}
+
+# Puts the focus in the shell's typing field (with no keyboard app, Enter
+# would otherwise press whatever has focus, such as Back).
+focus() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  where=$(adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for box in re.findall(r"class=\"android.widget.EditText\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read()):
+    a, b, c, d = map(int, re.findall(r"\d+", box))
+    print((a + c) // 2, (b + d) // 2)
+    break
+')
+  [ -z "$where" ] || adb shell input tap $where
+  sleep 1
 }
 
 start() {
@@ -91,6 +106,7 @@ pictures() {
   start
   shot "1-start-$look"
   press "New on this phone" 8
+  focus
   run "clear"
   run "cd ~ && rm -rf notes && git init -q notes && cd notes"
   run "echo Milk, eggs, the good coffee > shopping.txt"
