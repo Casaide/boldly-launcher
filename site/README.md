@@ -31,10 +31,10 @@ Where things are:
 A Worker with static assets (`wrangler.jsonc`), built by Cloudflare from this repo:
 
 1. Workers & Pages › Create › Import a repository › `Casaide/boldly-launcher`.
-2. Project name `boldly-site`, root directory `site`, build command `npm run build`, deploy command `npx wrangler deploy`, production branch `main`.
+2. Project name `boldly-launcher` (the `name` in `wrangler.jsonc` must match), root directory `site`, build command `npm run build`, deploy command `npx wrangler deploy`, production branch `main`.
 3. Build watch paths: `site/*`, `docs/*`, `README.md`, so launcher-only changes don't rebuild it.
-4. Until the custom domain is on: Settings › Build › Variables and secrets › add `SITE_ORIGIN` with the Worker's own address (`https://boldly-site.<your-subdomain>.workers.dev`), then retry the build. Canonical links, the share card and the sitemap use it.
-5. Custom domain: Settings › Domains & Routes › add `boldly.casaide.eu` (the zone must be on the same Cloudflare account), then delete `SITE_ORIGIN` and retry the build.
+4. The address is the default in `vite.config.ts` (the Worker's workers.dev address for now). Canonical links, the share card and the sitemap use it. A `SITE_ORIGIN` build variable overrides it.
+5. Custom domain: Settings › Domains & Routes › add it (the zone must be on the same Cloudflare account), then change the default in `vite.config.ts`.
 
 Where this differs from the playbook, and why:
 
