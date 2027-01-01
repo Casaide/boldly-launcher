@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import ClaudeScreen from '#lib/components/ClaudeScreen.svelte';
 	import Hero from '#lib/components/Hero.svelte';
 	import Row from '#lib/components/Row.svelte';
@@ -12,11 +12,11 @@
 
 	const looks = [
 		['strands-flight-light', 'Strands', 'light'],
-		['strands-flight-dark', 'Strands', 'dark'],
-		['strands-warp-dark', 'Warp', 'dark'],
-		['lines-horizon-sea-dark', 'Horizon', 'dark'],
-		['lines-wave-dusk-light', 'Wave', 'light'],
-		['lines-fan-sky-light', 'Fan', 'light']
+		['lines-horizon-sea-dark', 'Sea horizon', 'dark'],
+		['lines-wave-dusk-light', 'Dusk wave', 'light'],
+		['lines-rise-ember-dark', 'Ember rise', 'dark'],
+		['lines-fan-sky-light', 'Sky fan', 'light'],
+		['lines-horizon-ink-dark', 'Ink horizon', 'dark']
 	];
 </script>
 
@@ -131,8 +131,8 @@
 	</section>
 
 	<Row
-		media={{ src: asset('plugin.jpg') }}
-		alt="A Space pictures plugin open from home: NASA pictures of the day as a list of cards with titles and photos"
+		media={clip('plugin')}
+		alt="A recording: Boldly offers a new Space pictures plugin in a Try this card, you turn it on, and it shows up in What Boldly can do"
 		title="Any website, part of your phone"
 		flip
 	>
@@ -202,8 +202,8 @@
 	<section class="looks">
 		<h2>Light, dark, or whatever you ask for</h2>
 		<p>
-			A few of the looks Boldly comes with, each in light and dark. Ask your agent for your own
-			colours and lines and they’re on your phone in seconds.
+			A few of the looks Boldly comes with, in light and dark. Ask your agent for your own colours
+			and lines and they’re on your phone in seconds.
 		</p>
 		<!-- The strip scrolls sideways, so keys must reach it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
