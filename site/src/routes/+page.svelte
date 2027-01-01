@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import ClaudeScreen from '#lib/components/ClaudeScreen.svelte';
 	import Hero from '#lib/components/Hero.svelte';
 	import Row from '#lib/components/Row.svelte';
