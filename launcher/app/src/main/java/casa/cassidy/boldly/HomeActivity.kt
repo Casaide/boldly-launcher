@@ -1040,6 +1040,7 @@ class HomeActivity : Activity() {
                     MenuItem("First screen") { firstRun.show() },
                     MenuItem("Replay morning") { moment.play("gentle", setup, folder.dir) },
                     MenuItem("Home app") { runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } },
+                    MenuItem("Update card") { updates.bottom = home.dock.height + home.paddingBottom + dp(16f).toInt(); updates.preview() },
                 )))
             }
             // Older menus without their own Share / Edit rows keep the two links.
@@ -1345,6 +1346,15 @@ class HomeActivity : Activity() {
     // Only apps: a plugin is a script the person made in Terminal themselves.
     // All the new ones make one card, said once.
     private val offerCard by lazy { OfferCard(this) }
+    // A newer Boldly: its own card, after any offer.
+    private val updates by lazy { Updates(this) }
+    fun onHome() = resumed
+    fun busy() = offerCard.showing
+    private fun updateNews() {
+        if (!resumed) return
+        updates.bottom = home.dock.height + home.paddingBottom + dp(16f).toInt()
+        updates.resumed()
+    }
     private fun offerNews() {
         if (!resumed) return
         val fresh = engine.offers.fresh()
@@ -1558,6 +1568,7 @@ class HomeActivity : Activity() {
         waiting = false
         stage.post { restSheet() }
         main.postDelayed({ offerNews() }, 1500)
+        main.postDelayed({ updateNews() }, 2500)
         main.removeCallbacks(tick)
         main.post(tick)
         background.resume()
