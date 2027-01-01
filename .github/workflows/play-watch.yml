@@ -1,0 +1,37 @@
+name: Play reviews and crashes
+# Once a day, files each new Google Play review and crash/ANR cluster of
+# Boldly as an issue labelled play, so they show up with the rest of the work
+# and in GitHub's notifications. On a pull request that changes it, it only
+# prints what it would file. See .github/play-watch.sh for what it needs.
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/play-watch.sh
+      - .github/workflows/play-watch.yml
+permissions: {}
+concurrency:
+  group: play-watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    name: Check Play
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ github.event_name == 'pull_request' && '1' || '' }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::notice::Not checked: add PLAY_SERVICE_ACCOUNT_JSON"
+            exit 0
+          fi
+          sh .github/play-watch.sh
