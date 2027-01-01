@@ -5,5 +5,6 @@ ink: "#1A2444"
 accent: "#FF8A5B"
 drift: "gentle"
 look: "dark"
+dark: {background: "lines/horizon-dusk", morning: "lines/horizon-dusk"}
 icons: "ring"
 motion: {install: "burst", morning: "gentle", unlock: "none"}
