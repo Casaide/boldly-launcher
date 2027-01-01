@@ -106,7 +106,7 @@ You see every site it reaches before it's on. Sites you sign in to work too, wit
 ### A page beside home
 
 <p align="center">
-  <img src="docs/media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, a picture-of-the-day widget and trains drawn as rings round a centre">
+  <img src="docs/media/page.webp" width="300" alt="A recording: swiping right on home shows a page with a search box, trains drawn as rings round a centre and the day's calendar">
 </p>
 
 Swipe right for search, widgets and apps. Each page is a file; hold a block to move it. The trains are **Rings**, one part for any list round a centre. [Pages](docs/apps.md#pages-beside-home)
