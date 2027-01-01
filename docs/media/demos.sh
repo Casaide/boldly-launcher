@@ -494,7 +494,10 @@ adb shell am force-stop $app
 home 12
 adb shell input swipe 360 640 360 640 900
 sleep 3
-adb shell input swipe 360 1300 360 300 400
+# The testing chips scroll sideways.
+adb shell input swipe 950 2052 80 2052 300
+sleep 1
+adb shell input swipe 950 2052 80 2052 300
 sleep 2
 press "Update card" 8
 shot update-$l
