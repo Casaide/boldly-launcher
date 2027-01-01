@@ -16,11 +16,6 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("boldly.versionCode").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("boldly.versionName").orNull ?: "0.1"
-        // Play builds (play.sh, -Pboldly.play=true): no All files access, which
-        // Play only allows for file managers and the like. Phone files becomes a
-        // shared Terminal folder instead (a name Android grants nothing for).
-        val play = providers.gradleProperty("boldly.play").orNull == "true"
-        manifestPlaceholders["allFiles"] = if (play) "casa.cassidy.boldly.term.permission.NO_ALL_FILES" else "android.permission.MANAGE_EXTERNAL_STORAGE"
         ndk { abiFilters += (providers.gradleProperty("boldly.abis").orNull ?: "arm64-v8a,x86_64").split(",") }
     }
 

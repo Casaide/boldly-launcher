@@ -62,7 +62,6 @@ class ShellActivity : Activity() {
     private lateinit var sendBtn: View
     private lateinit var keysBtn: View
     private var histPos = 0
-    private var wantFiles = false
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -304,7 +303,6 @@ class ShellActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (wantFiles && Environment.isExternalStorageManager()) { wantFiles = false; linkPhone(); run("cd ~/phone && ls") }
     }
 
     override fun onBackPressed() { if (writer.visibility == View.VISIBLE) writer.visibility = View.GONE else if (caps.open) caps.hide() else if (keys.panel.visibility == View.VISIBLE) keys.hide() else super.onBackPressed() }
@@ -881,7 +879,7 @@ class ShellActivity : Activity() {
         val local = listOf(
             "GET GOING" to listOf(
                 Cap("What can I do here?", "What this shell can and can't do", c, R.drawable.g_info, "what"),
-                Cap("Phone files", if (allFiles) "Your phone's own files, asks once for access" else "A Terminal folder in Documents, shared with your other apps", v, R.drawable.g_folder, act = { phoneFiles() }),
+                Cap("Phone files", "A Terminal folder in Documents, shared with your other apps", v, R.drawable.g_folder, act = { phoneFiles() }),
                 Cap("Claude Code", "Open it on your computer, or set that up", o, R.drawable.g_spark, act = { claude() }),
             ),
             plugins,
@@ -1132,24 +1130,12 @@ class ShellActivity : Activity() {
         else -> R.drawable.g_spark
     }
 
-    /** Whether this build may ask for All files access (the Play build may not). */
-    private val allFiles by lazy {
-        packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-            .requestedPermissions?.contains(android.Manifest.permission.MANAGE_EXTERNAL_STORAGE) == true
-    }
-
     /**
-     * ~/phone: the phone's shared storage, once the person allows All files access.
-     * Without it (the Play build), a Terminal folder in Documents that file
-     * managers, other apps and a computer over USB can see.
+     * ~/phone: a Terminal folder in Documents that file managers, other apps
+     * and a computer over USB can see. No All files access: Boldly's own files
+     * come through Boldly, and downloads land here.
      */
-    private fun phoneFiles() {
-        if (!allFiles) { linkPhone(sharedFolder()); run("cd ~/phone && ls"); return }
-        if (Environment.isExternalStorageManager()) { linkPhone(); run("cd ~/phone && ls"); return }
-        wantFiles = true
-        Toast.makeText(this, "Turn on access for Terminal, then come back", 1).show()
-        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-    }
+    private fun phoneFiles() { linkPhone(sharedFolder()); run("cd ~/phone && ls") }
 
     /** Documents/Terminal where Android lets apps write their own files there (11 and up), else the app's own folder. */
     private fun sharedFolder(): File {
@@ -1160,7 +1146,7 @@ class ShellActivity : Activity() {
         return getExternalFilesDir(null) ?: filesDir
     }
 
-    private fun linkPhone(to: File = Environment.getExternalStorageDirectory()) {
+    private fun linkPhone(to: File) {
         val link = File(Sessions.home, "phone").toPath()
         val now = runCatching { java.nio.file.Files.readSymbolicLink(link) }.getOrNull()
         if (now == to.toPath()) return
