@@ -32,6 +32,13 @@
 - **Real power.** Over a hundred capabilities: sensors, radios, other apps, any website. Build with blocks, files or a shell.
 - **Still your phone.** Your apps, your wallpaper, nothing new to learn on day one.
 
+<p align="center">
+  <img src="docs/media/looks/strands-flight-dark.webp" width="160" alt="The same home in dark, with flowing lines">
+  <img src="docs/media/looks/lines-wave-dusk-light.webp" width="160" alt="The same home on a dusk wave">
+  <img src="docs/media/looks/lines-fan-sky-light.webp" width="160" alt="The same home on a sky fan">
+  <img src="docs/media/looks/strands-warp-dark.webp" width="160" alt="The same home on warp lines">
+</p>
+
 ## Get it
 
 Boldly is new and still being tested. It runs on Android 11 or newer (the moving lines need Android 13), with no account and no Google services needed.
@@ -107,10 +114,10 @@ Swipe right for search, widgets and apps. Each page is a file; hold a block to m
 ### Your loyalty cards, in the hold menu
 
 <p align="center">
-  <img src="docs/media/codes.webp" width="300" alt="A recording: an agent's answer adds Codes to the hold menu; holding home and tapping Codes lists the saved cards; tapping one shows its code full screen">
+  <img src="docs/media/codes.webp" width="300" alt="A recording: holding home opens the menu; Codes lists made-up loyalty cards; tapping one shows its QR code full screen">
 </p>
 
-Ask for your cards in the hold menu and your agent sends back one file, `menu.cue`, with a live list read from the `code.list` capability. Hold home, tap **Codes**, tap a card, and its code fills the screen for the till. Scanning and drawing the codes are native capabilities that ship with Boldly; where the list goes, what it shows and what a tap does are all in the file. [Cookbook: loyalty cards](docs/cookbook.md#your-loyalty-cards-in-the-hold-menu)
+Your cards live in the hold menu. Hold home, tap **Codes**, tap a card, and it fills the screen for the till. The list is one entry in `menu.cue`, so your agent can move it or change what a tap does. [Cookbook: loyalty cards](docs/cookbook.md#your-loyalty-cards-in-the-hold-menu)
 
 ### Your films and series
 
