@@ -475,4 +475,15 @@ done
 done
 fi
 
+if want sharp; then
+# Home in Strands, light and dark, at full size.
+adb shell "sed -i 's/^background: .*/background: \"strands\/flight\"/' $folder/theme.cue"
+for l in light dark; do
+adb shell "sed -i 's/^look: .*/look: \"$l\"/' $folder/theme.cue"
+adb shell am force-stop $app
+home 10
+shot sharp-$l
+done
+fi
+
 echo done
