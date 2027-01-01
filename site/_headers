@@ -6,3 +6,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
+
+# The workers.dev address still answers, but only boldly.casaide.org should be in search results.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

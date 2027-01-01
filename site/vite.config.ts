@@ -12,11 +12,9 @@ const ogVersion = createHash('sha256')
 	.digest('hex')
 	.slice(0, 10);
 
-// The site's address (the Worker's own until a custom domain is on), used by canonical links, the
-// share card and the sitemap. A SITE_ORIGIN build variable overrides it.
-const origin = (
-	process.env.SITE_ORIGIN || 'https://boldly-launcher.withered-union-27a8.workers.dev'
-).replace(/\/$/, '');
+// The site's address (the custom domain in wrangler.jsonc), used by canonical links, the share card
+// and the sitemap. A SITE_ORIGIN build variable overrides it.
+const origin = (process.env.SITE_ORIGIN || 'https://boldly.casaide.org').replace(/\/$/, '');
 
 export default defineConfig({
 	define: { __OG_VERSION__: JSON.stringify(ogVersion), __SITE_ORIGIN__: JSON.stringify(origin) },
