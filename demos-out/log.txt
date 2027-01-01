@@ -1,0 +1,236 @@
++ out=demos-out
++ apk=boldly.apk
++ extra=extra
++ app=casa.cassidy.boldly
++ dirname docs/media/demos.sh
++ here=docs/media/scenes
++ mkdir -p demos-out
++ seq 10
++ adb root
++ break
++ seq 30
++ adb shell id -u
++ tr -d \r
++ [ 0 = 0 ]
++ break
++ adb install -r boldly.apk
+Performing Streamed Install
+Success
++ [ -n extra ]
++ find extra -name *.apk
++ read -r f
++ adb install -r extra/ekho/ekho-v0.104.2.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb install -r extra/firefox.apk
+Performing Streamed Install
+Success
++ read -r f
++ adb shell pm grant casa.cassidy.boldly android.permission.POST_NOTIFICATIONS
++ adb shell cmd package set-home-activity casa.cassidy.boldly/.HomeActivity
+Success
++ adb shell cmd uimode night no
+Night mode: no
++ adb shell wm density 420
++ adb shell settings put global window_animation_scale 1
++ adb shell settings put global transition_animation_scale 1
++ adb shell settings put global animator_duration_scale 1
++ adb shell pm list packages
++ tr -d \r
++ sed -n s/^package://p
++ grep -i ekho
++ tr \n  
++ keep=casa.cassidy.boldly org.mozilla.firefox casa.cassidy.ekho  com.google.android.dialer com.google.android.apps.messaging com.android.camera2 com.google.android.GoogleCamera com.google.android.contacts com.android.settings com.google.android.documentsui
++ adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
++ tr -d \r
++ sort -u
++ + grep /
+cut -d/ -f1
++ adb shell pm disable-user --user 0 com.android.chrome
++ adb shell pm disable-user --user 0 com.android.stk
++ adb shell pm disable-user --user 0 com.google.android.apps.docs
++ adb shell pm disable-user --user 0 com.google.android.apps.maps
++ adb shell pm disable-user --user 0 com.google.android.apps.photos
++ adb shell pm disable-user --user 0 com.google.android.apps.safetyhub
++ adb shell pm disable-user --user 0 com.google.android.apps.youtube.music
++ adb shell pm disable-user --user 0 com.google.android.calendar
++ adb shell pm disable-user --user 0 com.google.android.deskclock
++ adb shell pm disable-user --user 0 com.google.android.gm
++ adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox
++ adb shell pm disable-user --user 0 com.google.android.youtube
++ adb shell settings put global auto_time 0
++ adb shell settings put secure immersive_mode_confirmations confirmed
++ adb shell settings put global sysui_demo_allowed 1
++ adb shell am broadcast -a com.android.systemui.demo -e command enter
++ adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
++ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
++ adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
++ adb shell dumpsys battery set level 100
++ adb shell dumpsys battery unplug
++ adb shell date 123009412026.00
++ adb shell stat -c %u /data/data/casa.cassidy.boldly
++ tr -d \r
++ uid=10209
++ folder=/sdcard/Android/data/casa.cassidy.boldly/files/boldly
++ home 15
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 15
++ adb shell am force-stop casa.cassidy.boldly
++ adb shell mkdir -p /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="asked" value="true" /></map>' > /data/data/casa.cassidy.boldly/shared_prefs/boldly-agents.xml
++ adb shell chown -R 10209:10209 /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell restorecon -R /data/data/casa.cassidy.boldly/shared_prefs
++ adb shell sed -i 's/^drift: .*/drift: "gentle"\nlook: "light"\nicons: "ring"/' /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ adb shell cp /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue /data/local/tmp/theme-day.cue
++ put home-start.cue home.cue
++ adb push docs/media/scenes/home-start.cue /data/local/tmp/put
+docs/media/scenes/home-start.cue: 1 file pushed, 0 skipped. 1.2 MB/s (91 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ put battery-check.cue routines/battery-check.cue
++ adb push docs/media/scenes/battery-check.cue /data/local/tmp/put
+docs/media/scenes/battery-check.cue: 1 file pushed, 0 skipped. 3.3 MB/s (189 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/battery-check.cue
++ adb shell pm list packages
++ tr -d \r
++ grep -i ekho
++ sed -n s/^package://p
++ head -1
++ ekho=casa.cassidy.ekho
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/dock.cue
++ adb shell rm -rf /sdcard/Android/data/casa.cassidy.boldly/files/boldly/apps/scanner
++ home 4
++ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n casa.cassidy.boldly/.HomeActivity
++ sleep 4
++ ready
++ seq 30
++ at Wednesday
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb shell cat /sdcard/ui.xml
++ python3 -c 
+import re, sys
+found = re.findall(r"(?:text|content-desc)=\"([^\"]*)\"[^>]*bounds=\"([^\"]*)\"", sys.stdin.read())
+# The exact words first, then anything that starts with them.
+for text, box in sorted(found, key=lambda f: f[0] != sys.argv[1]):
+    if text and text.startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"\d+", box))
+        print((a + c) // 2, (b + d) // 2)
+        break
+ Wednesday
++ [ -n 323 426 ]
++ break
++ sleep 20
++ shot 0-start
++ adb exec-out screencap -p
++ want 0
++ [ -z 10 ]
++ return 1
++ want 1
++ [ -z 10 ]
++ return 1
++ want 2
++ [ -z 10 ]
++ return 1
++ want 3
++ [ -z 10 ]
++ return 1
++ want 4
++ [ -z 10 ]
++ return 1
++ want 5
++ [ -z 10 ]
++ return 1
++ want 6
++ [ -z 10 ]
++ return 1
++ want 7
++ [ -z 10 ]
++ return 1
++ want 8
++ [ -z 10 ]
++ return 1
++ want 9
++ [ -z 10 ]
++ return 1
++ want 10
++ [ -z 10 ]
++ return 0
++ put morning.cue widgets/morning.cue
++ adb push docs/media/scenes/morning.cue /data/local/tmp/put
+docs/media/scenes/morning.cue: 1 file pushed, 0 skipped. 5.0 MB/s (507 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/morning.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/morning.cue
++ put focus.cue routines/focus.cue
++ adb push docs/media/scenes/focus.cue /data/local/tmp/put
+docs/media/scenes/focus.cue: 1 file pushed, 0 skipped. 0.9 MB/s (69 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/focus.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/routines/focus.cue
++ put trains.cue widgets/trains.cue
++ adb push docs/media/scenes/trains.cue /data/local/tmp/put
+docs/media/scenes/trains.cue: 1 file pushed, 0 skipped. 5.4 MB/s (613 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/trains.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/widgets/trains.cue
++ put page-left-plain.cue pages/left.cue
++ adb push docs/media/scenes/page-left-plain.cue /data/local/tmp/put
+docs/media/scenes/page-left-plain.cue: 1 file pushed, 0 skipped. 1.2 MB/s (79 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/pages/left.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/pages/left.cue
++ put home-edited.cue home.cue
++ adb push docs/media/scenes/home-edited.cue /data/local/tmp/put
+docs/media/scenes/home-edited.cue: 1 file pushed, 0 skipped. 2.2 MB/s (209 bytes in 0.000s)
++ adb shell mkdir -p $(dirname /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue); cat /data/local/tmp/put > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/home.cue
++ set -- strands/flight light #1F6CC4
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ echo strands/flight
++ tr / -
++ shot 10-strands-flight-light
++ adb exec-out screencap -p
++ set -- strands/flight dark #7FB2FF
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ tr / -
++ echo strands/flight
++ shot 10-strands-flight-dark
++ adb exec-out screencap -p
++ set -- strands/warp dark #E0562B
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ tr / -
++ echo strands/warp
++ shot 10-strands-warp-dark
++ adb exec-out screencap -p
++ set -- lines/horizon-sea dark #5BC0EB
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ echo lines/horizon-sea
++ tr / -
++ shot 10-lines-horizon-sea-dark
++ adb exec-out screencap -p
++ set -- lines/rise-ember dark #FF8A5B
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ tr / -
++ echo lines/rise-ember
++ shot 10-lines-rise-ember-dark
++ adb exec-out screencap -p
++ set -- lines/wave-dusk light #8A5BD6
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ tr / -
++ echo lines/wave-dusk
++ shot 10-lines-wave-dusk-light
++ adb exec-out screencap -p
++ set -- lines/fan-sky light #1F6CC4
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ echo lines/fan-sky
++ tr / -
++ shot 10-lines-fan-sky-light
++ adb exec-out screencap -p
++ set -- lines/horizon-ink dark #C9D4FF
++ adb shell cat > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ sleep 22
++ + tr /echo - lines/horizon-ink
+
++ shot 10-lines-horizon-ink-dark
++ adb exec-out screencap -p
++ adb shell cat /data/local/tmp/theme-day.cue > /sdcard/Android/data/casa.cassidy.boldly/files/boldly/theme.cue
++ echo done
+done
