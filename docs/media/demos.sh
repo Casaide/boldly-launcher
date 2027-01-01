@@ -27,7 +27,7 @@ fi
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb shell cmd package set-home-activity $app/.HomeActivity
 adb shell cmd uimode night no
-adb shell wm density 280
+adb shell wm density 420
 # Motion on: the GIFs should move the way the phone does.
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
@@ -104,14 +104,14 @@ ready() {
 }
 
 # Home's apps and routines are drawn by Boldly, so uiautomator can't see
-# them: tile <n> taps the nth tile in the row above the dock (720 x 1600).
+# them: tile <n> taps the nth tile in the row above the dock (1080 x 2400).
 tile() {
-  adb shell input tap $(( 112 + ($1 - 1) * 161 )) 1221
+  adb shell input tap $(( 168 + ($1 - 1) * 242 )) 1832
   sleep "${2:-3}"
 }
 hold_tile() {
-  x=$(( 112 + ($1 - 1) * 161 ))
-  adb shell input swipe $x 1221 $x 1221 900
+  x=$(( 168 + ($1 - 1) * 242 ))
+  adb shell input swipe $x 1832 $x 1832 900
   sleep 3
 }
 
@@ -121,7 +121,7 @@ hold_tile() {
 # second under software rendering) isn't in the way.
 rec() {
   recname=$1
-  adb emu screenrecord start --fps 30 --size 540x1200 --bit-rate 4000000 "$(cd "$out" && pwd)/$recname.webm"
+  adb emu screenrecord start --fps 30 --bit-rate 12000000 "$(cd "$out" && pwd)/$recname.webm"
   sleep 2
 }
 stop() {
@@ -177,9 +177,9 @@ sleep 2
 rec 0-wake
 adb shell wm dismiss-keyguard
 sleep 7
-adb shell input swipe 80 800 650 800 450
+adb shell input swipe 120 1200 975 1200 450
 sleep 5
-adb shell input swipe 650 800 80 800 450
+adb shell input swipe 975 1200 120 1200 450
 sleep 4
 stop
 adb shell "sed -i 's/^motion: .*/motion: {install: \"burst\", morning: \"gentle\", unlock: \"none\"}/' $folder/theme.cue"
@@ -225,9 +225,9 @@ press 'Try it' 6
 sleep 14
 shot 2-agent-home
 # The page it added, then Focus.
-adb shell input swipe 80 800 650 800 450
+adb shell input swipe 120 1200 975 1200 450
 sleep 5
-adb shell input swipe 650 800 80 800 450
+adb shell input swipe 975 1200 120 1200 450
 sleep 3
 tile 3 3
 press 'Allow' 2
@@ -289,24 +289,23 @@ sleep 2
 fi
 
 if want 5; then
-# 5. Loyalty cards in the hold menu: made-up cards, and an agent's answer
-# that adds a live list of them to menu.cue.
+# 5. Loyalty cards in the hold menu: made-up cards, opened from the live
+# list that Boldly's own menu.cue keeps there.
+for _ in 1 2 3; do adb get-state 2>/dev/null | grep -q device && break; sleep 5; done
 adb push "$here/codes.json" /data/local/tmp/codes.json > /dev/null
 adb shell "mkdir -p /data/data/$app/files && cp /data/local/tmp/codes.json /data/data/$app/files/codes.json && chown $uid:$uid /data/data/$app/files/codes.json && restorecon /data/data/$app/files/codes.json"
+adb shell am force-stop $app
 put home-start.cue home.cue
-home 6
-adb push "$here/answer-codes.md" /data/local/tmp/answer.md > /dev/null
+home 10
 rec 5-codes
 sleep 2
-adb shell 'am start -a android.intent.action.SEND -t text/plain -n casa.cassidy.boldly/.OpenActivity --es android.intent.extra.TEXT "$(cat /data/local/tmp/answer.md)"' > /dev/null
-sleep 4
-press 'Try it' 5
-adb shell input swipe 360 600 360 600 900
+adb shell input swipe 540 900 540 900 900
 sleep 3
+codes=$(at Codes)
 press Codes 3
 press 'Allow' 3
 # The list's rows are drawn by Boldly: the first card sits just under Codes.
-adb shell input tap 180 564
+[ -n "$codes" ] && adb shell input tap ${codes% *} $(( ${codes#* } + 93 )) || adb shell input tap 270 846
 sleep 3
 press 'Just this once' 3
 press 'Allow' 3
@@ -345,24 +344,24 @@ rec 6-videos
 sleep 4
 shot 6-videos-top
 # Films, then Series and one of them, then play what was left half watched.
-adb shell input tap 195 1176
+adb shell input tap 292 1764
 sleep 6
 shot 6-films
-adb shell input swipe 360 1300 360 500 700
+adb shell input swipe 540 1950 540 750 700
 sleep 4
 adb shell input keyevent 4
 sleep 4
-adb shell input tap 525 1176
+adb shell input tap 788 1764
 sleep 6
 shot 6-series
-adb shell input tap 180 420
+adb shell input tap 270 630
 sleep 6
 shot 6-episodes
 adb shell input keyevent 4
 sleep 3
 adb shell input keyevent 4
 sleep 4
-adb shell input tap 240 384
+adb shell input tap 360 576
 sleep 14
 stop
 shot 6-videos-end
@@ -389,7 +388,7 @@ fi
 shot 7-3-turn-on
 press 'Turn on' 4
 home 3
-adb shell input swipe 360 600 360 600 1000
+adb shell input swipe 540 900 540 900 1000
 sleep 3
 press 'What Boldly can do' 5
 press 'Search all' 2
@@ -401,9 +400,9 @@ press 'Space picture of the day' 3
 press 'Allow' 3
 sleep 12
 shot 7-4-stories
-adb shell input swipe 360 1200 360 700 600
+adb shell input swipe 540 1800 540 1050 600
 sleep 3
-adb shell input swipe 360 700 360 1200 600
+adb shell input swipe 540 1050 540 1800 600
 sleep 2
 press 'Add to home as' 8
 shot 7-5-home
@@ -420,15 +419,15 @@ put home-pages.cue home.cue
 home 10
 rec 8-page
 sleep 3
-adb shell input swipe 80 800 650 800 450
+adb shell input swipe 120 1200 975 1200 450
 sleep 6
 shot 8-1-page
-adb shell input swipe 360 1300 360 600 700
+adb shell input swipe 540 1950 540 900 700
 sleep 4
 shot 8-2-page-down
-adb shell input swipe 360 600 360 1300 700
+adb shell input swipe 540 900 540 1950 700
 sleep 3
-adb shell input swipe 650 800 80 800 450
+adb shell input swipe 975 1200 120 1200 450
 sleep 4
 stop
 fi
@@ -442,20 +441,46 @@ adb shell am start -W -a casa.cassidy.boldly.PLAYGROUND -n $app/.HomeActivity > 
 sleep 6
 shot 9-1-welcome
 # The moving strands can keep uiautomator from reading the screen; these
-# fall back to where things sit on 720 x 1600.
-[ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' 6 || { adb shell input tap 360 595; sleep 6; }
+# fall back to where things sit on 1080 x 2400.
+[ -n "$(at 'Tell me when the battery is low')" ] && press 'Tell me when the battery is low' 6 || { adb shell input tap 540 892; sleep 6; }
 shot 9-2-example
-[ -n "$(at 'Try it')" ] && press 'Try it' 4 || { adb shell input tap 156 1513; sleep 4; }
+[ -n "$(at 'Try it')" ] && press 'Try it' 4 || { adb shell input tap 234 2270; sleep 4; }
 press 'Allow' 3
 press 'Just this once' 3
 sleep 4
 shot 9-3-tried
-adb shell input tap 642 105
+adb shell input tap 963 158
 sleep 5
 shot 9-4-code
-adb shell input tap 642 105
+adb shell input tap 963 158
 sleep 4
 stop
+fi
+
+# 10. Looks: the same full home on different backgrounds, light and dark.
+if want 10; then
+put morning.cue widgets/morning.cue
+put focus.cue routines/focus.cue
+put trains.cue widgets/trains.cue
+put page-left-plain.cue pages/left.cue
+put home-edited.cue home.cue
+for l in "strands/flight light #1F6CC4" "strands/flight dark #7FB2FF" "strands/warp dark #E0562B" "lines/horizon-sea dark #5BC0EB" "lines/rise-ember dark #FF8A5B" "lines/wave-dusk light #8A5BD6" "lines/fan-sky light #1F6CC4" "lines/horizon-ink dark #C9D4FF"; do
+  set -- $l
+  adb shell "cat > $folder/theme.cue" <<CUE
+background: "$1"
+morning: "strands/calm"
+paper: "#F7F5F0"
+ink: "#1A2444"
+accent: "$3"
+drift: "gentle"
+look: "$2"
+icons: "ring"
+motion: {install: "burst", morning: "gentle", unlock: "none"}
+CUE
+  sleep 22
+  shot "10-$(echo $1 | tr / -)-$2"
+done
+adb shell "cat /data/local/tmp/theme-day.cue > $folder/theme.cue"
 fi
 
 echo done
