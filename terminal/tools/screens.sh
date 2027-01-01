@@ -125,6 +125,15 @@ scenes() {
   adb shell "rm -rf $home/.screens && cp -r /data/local/tmp/screens $home/.screens && chown -R $uid:$uid $home/.screens"
 }
 
+# scene <line> [wait]: a fresh shell that runs one line, typed at a quiet
+# prompt (letters typed while a shell starts or finishes get lost).
+scene() {
+  start
+  press "New on this phone" 8
+  focus
+  run "$1" "${2:-6}"
+}
+
 pictures() {
   look=$1
   start
@@ -135,15 +144,14 @@ pictures() {
   press "New on this phone" 8
   scenes
   focus
-  run "sh .screens/setup.sh" 120
-  run "sh .screens/git.sh" 5
+  run "sh .screens/setup.sh" 150
+  shot "0-setup-$look"
+
+  scene "sh .screens/git.sh"
   shot "2-git-$look"
-
-  run "sh .screens/python.sh" 40
+  scene "sh .screens/python.sh" 40
   shot "3-python-$look"
-  run "exit()" 4
-
-  run "sh .screens/vim.sh" 6
+  scene "sh .screens/vim.sh"
   shot "4-vim-$look"
 
   # Hold the keys button: the keys helper follows vim.
