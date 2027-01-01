@@ -21,6 +21,8 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
     private val engine = Engine.of(c)
     private val cell by lazy { CellPaint(c, px(58f), look) }
     val shows = HashSet<String>()
+    // Lines the picture says already, by how they start.
+    val says = HashSet<String>()
 
     private fun px(v: Float) = c.dp(v).toInt()
 
@@ -48,6 +50,7 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         // Whole apps and plugins: a card each, saying what they bring.
         files.keys.filter { it.startsWith("apps/") && (it.endsWith("/app.cue") || it.endsWith("/app.json")) }.forEach { k -> app(k, files[k]!!)?.let { drawn += it; shows += k } }
         files.keys.filter { it.startsWith("plugins/") && it.endsWith("/plugin.cue") }.forEach { k -> plugin(k, files[k]!!)?.let { drawn += it; shows += k } }
+        files["menu.cue"]?.let { t -> menu(t)?.let { drawn += it } }
         routines.forEach { n ->
             val key = "routines/$n.cue"
             val r = (files[key] ?: File(Folder(c).dir, key).takeIf { it.exists() }?.readText())?.let { t -> runCatching { RoutineText.read(engine.syntax, t, n) }.getOrNull() } ?: return@forEach
@@ -137,6 +140,66 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10f) })
         if (note.isNotEmpty()) addView(TextView(c).apply { text = note; textSize = 12.5f; setTextColor(look.soft); setPadding(0, px(8f), 0, 0) })
+    }
+
+    // The hold menu as it will open, its new rows marked.
+    private fun menu(t: String): View? {
+        val after = read(t) ?: return null
+        val before = runCatching { Cue.parse(Folder(c).file("menu").readText()) }.getOrDefault(JSONObject())
+        val had = items(before).map { it.toString() }.toSet()
+        val now = items(after)
+        if (now.none { it.toString() !in had }) return null
+        if (same(before, after)) shows += "menu.cue"
+        says += "Hold menu apps:"
+        val gone = items(before).filter { b -> now.none { it.toString() == b.toString() } }
+        val box = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = px(8f); setPadding(p, p, p, p)
+            background = GradientDrawable().apply { cornerRadius = c.dp(20f); setColor(look.glass); if (look.dark) setStroke(px(1f), Wash.alpha(look.ink, 0.10f)) }
+        }
+        box.addView(label("WHEN YOU HOLD HOME").apply { setPadding(px(8f), px(2f), 0, px(4f)) })
+        now.forEach { i ->
+            val (glyph, name) = row(i)
+            val new = i.toString() !in had
+            box.addView(LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(px(8f), px(5f), px(8f), px(5f))
+                if (new) background = GradientDrawable().apply { cornerRadius = c.dp(12f); setColor(Wash.alpha(look.accent, 0.12f)) }
+                addView(android.widget.ImageView(c).apply { setImageDrawable(c.getDrawable(Glyphs.of(glyph))?.mutate()?.apply { setTint(if (new) look.accent else look.soft) }) }, LinearLayout.LayoutParams(px(20f), px(20f)))
+                addView(TextView(c).apply { text = name; textSize = 15f; setTextColor(look.ink); setPadding(px(12f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                if (new) addView(TextView(c).apply { text = "New"; textSize = 12f; setTextColor(look.accent); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+            })
+        }
+        // Rows it takes out, crossed through at the end.
+        gone.forEach { i ->
+            val (glyph, name) = row(i)
+            box.addView(LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(px(8f), px(5f), px(8f), px(5f)); alpha = 0.6f
+                addView(android.widget.ImageView(c).apply { setImageDrawable(c.getDrawable(Glyphs.of(glyph))?.mutate()?.apply { setTint(look.soft) }) }, LinearLayout.LayoutParams(px(20f), px(20f)))
+                addView(TextView(c).apply { text = name; textSize = 15f; setTextColor(look.soft); paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG; setPadding(px(12f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(TextView(c).apply { text = "Goes"; textSize = 12f; setTextColor(look.soft) })
+            })
+        }
+        return box
+    }
+
+    private val ROWS = mapOf(
+        "open-file" to ("file" to "Open a file"), "recent-files" to ("file" to "Recent files"), "look" to ("look" to "Background and look"),
+        "add-widget" to ("widget" to "Add widget"), "add-page" to ("screen" to "Add a page"), "add-folder" to ("folder" to "Add a folder"),
+        "undo" to ("undo" to "Undo last change"), "share-setup" to ("share" to "Share my setup"), "apply-setup" to ("file" to "Apply a setup file"),
+        "edit-menu" to ("edit" to "Edit this menu"), "your-files" to ("code" to "Your files"), "capabilities" to ("spark" to "What Boldly can do"),
+        "abilities" to ("spark" to "What Boldly can do"), "playground" to ("playground" to "Playground"), "link" to ("link" to "Link with your computer"),
+        "make" to ("spark" to "Make something"), "use-copied" to ("edit" to "Use what you copied"))
+
+    private fun row(i: Any?): Pair<String, String> = when {
+        i is String -> "app" to (store.resolve(i)?.label ?: i)
+        i !is JSONObject -> "routine" to i.toString()
+        i.has("menu") -> i.optString("icon").ifEmpty { "list" } to i.optString("menu")
+        i.has("app") -> "app" to (i.optString("label").ifEmpty { null } ?: store.resolve(i.optString("app"))?.label ?: i.optString("app").removePrefix("@").replaceFirstChar { it.uppercase() })
+        i.has("do") -> (ROWS[i.optString("do")] ?: ("routine" to i.optString("do"))).let { (g, l) -> g to i.optString("label").ifEmpty { l } }
+        i.has("run") -> (engine.verb(i.optString("run"))?.glyph ?: "routine") to i.optString("label").ifEmpty { engine.title(i.optString("run")) }
+        else -> (i.optString("icon").ifEmpty { "list" }) to i.optString("label").ifEmpty { "An item" }
     }
 
     private fun plugin(key: String, t: String): View? {

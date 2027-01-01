@@ -1,0 +1,16 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		// TypeScript-only app. After a build, the adapter's compiled worker would otherwise flood `npm run check`.
+		"checkJs": false,
+		"types": ["$app/types", "node", "vite/client", "./worker-configuration.d.ts"]
+	},
+	"include": [
+		"src",
+		"vite.config.ts",
+		"prettier.config.js",
+		"eslint.config.js",
+		"playwright.config.ts"
+	]
+}

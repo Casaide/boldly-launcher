@@ -261,7 +261,7 @@ is applied.
         "undo" to "Undo last change", "share-setup" to "Share my setup", "apply-setup" to "Apply a setup file", "edit-menu" to "Edit this menu")
 
     private fun say(name: String, key: String, a: Any?, b: Any?, store: AppStore): List<String> {
-        if (name == "menu" && key == "apps") return listOf("Hold menus of apps: changed")
+        if (name == "menu" && key == "apps") return if (((a as? JSONObject)?.length() ?: 0) == 0 && ((b as? JSONObject)?.length() ?: 0) == 0) emptyList() else listOf("Hold menus of apps: changed")
         if (name == "menu" && key == "dev") return listOf("Testing tools in the menu: ${if (b == true) "shown" else "hidden"}")
         val where = when (name) { "dock" -> "Dock"; "menu" -> "Hold menu"; else -> "Home" }
         if (key == "apps" || key == "items") return listed("$where apps", a as? JSONArray, b as? JSONArray) { label(it, store) }

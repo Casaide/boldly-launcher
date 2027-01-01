@@ -1,14 +1,15 @@
-// The site on Cloudflare: static files only, no Worker code. Cloudflare's
-// build runs `node build.mjs` in this folder, then `npx wrangler deploy`.
 {
-	"$schema": "https://unpkg.com/wrangler/config-schema.json",
+	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "boldly-site",
-	"compatibility_date": "2026-12-31",
+	"compatibility_date": "2026-11-05",
+	"compatibility_flags": ["nodejs_als"],
+	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
-		"directory": "./dist",
-		"html_handling": "auto-trailing-slash",
-		"not_found_handling": "404-page"
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
 	},
-	// No request logs kept.
-	"observability": { "enabled": false }
+	// No request logs kept: the site says "No cookies, no tracking".
+	"observability": { "enabled": false },
+	"workers_dev": true,
+	"preview_urls": true
 }
