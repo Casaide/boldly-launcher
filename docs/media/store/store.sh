@@ -245,7 +245,8 @@ for l in "lines/fan-sky light #1F6CC4" "lines/wave-dusk light #8A5BD6" "lines/ho
   adb shell cmd uimode night $([ "$2" = dark ] && echo yes || echo no)
   adb shell "cat > $folder/theme.cue" <<CUE
 background: "$1"
-morning: "strands/calm"
+morning: "$1"
+dark: {background: "$1", morning: "$1"}
 paper: "#F7F5F0"
 ink: "#1A2444"
 accent: "$3"
