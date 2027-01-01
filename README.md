@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>The last home screen you'll install.</b><br>
-  A desktop actually made for your phone.
+  A desktop made for your phone.
 </p>
 
 <p align="center">
