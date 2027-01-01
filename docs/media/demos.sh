@@ -467,14 +467,13 @@ morning: "lines/$b"
 look: "dark"
 icons: "ring"
 motion: {install: "none", morning: "none", unlock: "none"}
+dark: {background: "lines/$b", morning: "lines/$b"}
 CUE
   adb shell am force-stop $app
   home 16
   shot lines-$b
   adb shell cat $folder/theme.cue
-  adb shell cat $folder/status.json | head -c 1500
   adb shell run-as $app ls -la files/lines
-  adb logcat -d | grep -iE "boldly|AndroidRuntime" | tail -20
 done
 fi
 
