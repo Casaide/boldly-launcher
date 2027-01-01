@@ -571,12 +571,24 @@ main.wide > section:not(.hero) {
 	opacity: 1;
 }
 .doc ul,
-.doc ol {
+.doc ol,
+.prose ul,
+.prose ol {
 	padding-left: 1.3rem;
 	margin: 0 0 1em;
 }
-.doc li {
-	margin: 0.25em 0;
+/* Tailwind's reset takes the bullets and numbers away; prose and docs want them. */
+.doc ul,
+.prose ul {
+	list-style: disc;
+}
+.doc ol,
+.prose ol {
+	list-style: decimal;
+}
+.doc li,
+.prose li {
+	margin: 0.4em 0;
 }
 .doc blockquote {
 	margin: 0 0 1em;
@@ -657,6 +669,9 @@ main.wide > section:not(.hero) {
 	max-width: 42rem;
 	margin: 0 auto;
 	padding-top: 2rem;
+}
+.prose h2:not(:first-child) {
+	margin-top: 2.2rem;
 }
 main.wide > .prose {
 	max-width: 42rem;
