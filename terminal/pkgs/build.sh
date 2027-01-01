@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds the programs Terminal ships (git, vim) and what they need, from
+# Builds the programs Terminal ships (git, vim, curl) and what they need, from
 # official source at pinned commits, for each phone type. Each is a program
 # named lib*.so, so Android installs it where an app may run it, like boldly.
 # The set: git, vim, ncurses, zlib, curl, Mbed TLS.
-# Output: out/<abi>/{libgit.so,libgitremotehttp.so,libvim.so}, out/vim (runtime),
+# Output: out/<abi>/{libgit.so,libgitremotehttp.so,libvim.so,libcurl.so}, out/vim (runtime),
 # out/licences. Cached: delete out/ to rebuild.
 set -e
 cd "$(dirname "$0")"
@@ -36,7 +36,7 @@ done
 
 for abi in arm64-v8a:aarch64 x86_64:x86_64; do
   a=${abi%%:*}; cpu=${abi#*:}
-  [ -f out/$a/libvim.so ] && [ -f out/$a/libgit.so ] && continue
+  [ -f out/$a/libvim.so ] && [ -f out/$a/libgit.so ] && [ -f out/$a/libcurl.so ] && continue
   P=$SRC/prefix-$a; rm -rf "$P"; mkdir -p "$P" out/$a
   export CC=$TC/$cpu-linux-android29-clang AR=$TC/llvm-ar RANLIB=$TC/llvm-ranlib
   export CFLAGS="-Os -fPIE -ffunction-sections -fdata-sections" LDFLAGS="-pie -Wl,--gc-sections"
@@ -59,7 +59,10 @@ for abi in arm64-v8a:aarch64 x86_64:x86_64; do
      --without-libpsl --without-brotli --without-zstd --without-nghttp2 --without-libidn2 --disable-ldap --disable-rtsp \
      --disable-dict --disable-telnet --disable-tftp --disable-pop3 --disable-imap --disable-smtp --disable-gopher --disable-mqtt \
      --disable-manual --disable-docs --without-ca-bundle --with-ca-path=/system/etc/security/cacerts --enable-symbol-hiding --disable-ntlm --disable-ws
-   make -s -j8 -C lib >/dev/null && make -s -C lib install >/dev/null && make -s -C include install >/dev/null)
+   make -s -j8 -C lib >/dev/null && make -s -C lib install >/dev/null && make -s -C include install >/dev/null
+   # The curl command too, for fetching files from the shell.
+   make -s -j8 -C src >/dev/null)
+  $TC/llvm-strip -o out/$a/libcurl.so $SRC/curl/src/curl
 
   (cd $SRC/git && make -s clean >/dev/null 2>&1 || true
    cat > config.mak <<MAK

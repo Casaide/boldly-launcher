@@ -62,7 +62,6 @@ class ShellActivity : Activity() {
     private lateinit var sendBtn: View
     private lateinit var keysBtn: View
     private var histPos = 0
-    private var wantFiles = false
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -304,7 +303,9 @@ class ShellActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (wantFiles && Environment.isExternalStorageManager()) { wantFiles = false; linkPhone(); run("cd ~/phone && ls") }
+        // Typing goes to the shell straight away, from a hardware keyboard too,
+        // instead of Enter pressing whatever button Android focused first.
+        if (writer.visibility != View.VISIBLE) field.requestFocus()
     }
 
     override fun onBackPressed() { if (writer.visibility == View.VISIBLE) writer.visibility = View.GONE else if (caps.open) caps.hide() else if (keys.panel.visibility == View.VISIBLE) keys.hide() else super.onBackPressed() }
@@ -881,7 +882,7 @@ class ShellActivity : Activity() {
         val local = listOf(
             "GET GOING" to listOf(
                 Cap("What can I do here?", "What this shell can and can't do", c, R.drawable.g_info, "what"),
-                Cap("Phone files", "Your phone's own files, asks once for access", v, R.drawable.g_folder, act = { phoneFiles() }),
+                Cap("Phone files", "A Terminal folder in Documents, shared with your other apps", v, R.drawable.g_folder, act = { phoneFiles() }),
                 Cap("Claude Code", "Open it on your computer, or set that up", o, R.drawable.g_spark, act = { claude() }),
             ),
             plugins,
@@ -1132,17 +1133,28 @@ class ShellActivity : Activity() {
         else -> R.drawable.g_spark
     }
 
-    /** The phone's shared storage as ~/phone, once the person allows All files access. */
-    private fun phoneFiles() {
-        if (Environment.isExternalStorageManager()) { linkPhone(); run("cd ~/phone && ls"); return }
-        wantFiles = true
-        Toast.makeText(this, "Turn on access for Terminal, then come back", 1).show()
-        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+    /**
+     * ~/phone: a Terminal folder in Documents that file managers, other apps
+     * and a computer over USB can see. No All files access: Boldly's own files
+     * come through Boldly, and downloads land here.
+     */
+    private fun phoneFiles() { linkPhone(sharedFolder()); run("cd ~/phone && ls") }
+
+    /** Documents/Terminal where Android lets apps write their own files there (11 and up), else the app's own folder. */
+    private fun sharedFolder(): File {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val docs = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Terminal")
+            if (docs.isDirectory || docs.mkdirs()) return docs
+        }
+        return getExternalFilesDir(null) ?: filesDir
     }
 
-    private fun linkPhone() {
-        val link = File(Sessions.home, "phone")
-        if (!link.exists()) runCatching { java.nio.file.Files.createSymbolicLink(link.toPath(), Environment.getExternalStorageDirectory().toPath()) }
+    private fun linkPhone(to: File) {
+        val link = File(Sessions.home, "phone").toPath()
+        val now = runCatching { java.nio.file.Files.readSymbolicLink(link) }.getOrNull()
+        if (now == to.toPath()) return
+        if (now != null) java.nio.file.Files.delete(link) else if (java.nio.file.Files.exists(link)) return
+        runCatching { java.nio.file.Files.createSymbolicLink(link, to.toPath()) }
     }
 
     private fun pickFile() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }, 7)

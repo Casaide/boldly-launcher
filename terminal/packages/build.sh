@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Terminal's WebAssembly packages (ripgrep, jq, Python) from pinned
+# Builds Terminal's WebAssembly packages (ripgrep, jq; Python is fetched, see below) from pinned
 # crates.io sources with their published Cargo.lock, for wasm32-wasip1, and
 # puts each package folder in app/src/main/assets/packages. Cached in
 # packages/out; delete it to rebuild. package.cue in each folder is the source
@@ -33,7 +33,23 @@ build() {
 }
 build ripgrep 16.0.0 "" rg.wasm rg
 build jaq 3.2.0 "--no-default-features" jaq.wasm jq
-build rustpython 0.6.0 "--no-default-features --features stdlib,stdio,freeze-stdlib,importlib,host_env,encodings" rustpython.wasm python small
+# Python is too big for the APK: phones fetch the one file published on the files
+# branch, so this takes that very file (a fresh build differs byte for byte, and
+# its hash would never match). It was built with:
+#   build rustpython 0.6.0 "--no-default-features --features stdlib,stdio,freeze-stdlib,importlib,host_env,encodings" rustpython.wasm python small
+# fetch <package folder> <file> <sha256>: the published file, checked.
+fetch() {
+  pkg=$1 file=$2 sum=$3 out=out/$1
+  url=https://raw.githubusercontent.com/Casaide/boldly-launcher/files/$pkg/$(sed -n 's/^version: *"\(.*\)"/\1/p' $pkg/package.cue)
+  if [ "$(sha256sum "$out/$file" 2>/dev/null | cut -d' ' -f1)" != "$sum" ]; then
+    rm -rf "$out" && mkdir -p "$out"
+    curl -fsSL -o "$out/$file" "$url/$file"
+    curl -fsSL -o "$out/LICENSE" "$url/LICENSE"
+    echo "$sum  $out/$file" | sha256sum -c --quiet
+  fi
+  cp "$pkg"/package.cue "$out/"
+}
+fetch python rustpython.wasm 8a86229cc5e4caf1418e03969aed238e88c1c2957beec7583186d8602151b426
 (cd "$SRC" && go run ./wasm/cmd/pkgjson "$OLDPWD/out/rg" "$OLDPWD/out/jq" "$OLDPWD/out/python")
 # A package whose package.cue has `download` doesn't ship its .wasm: the phone fetches it
 # with `pkg install` and checks it against the hash recorded here. Its files go to

@@ -120,6 +120,9 @@ object Sessions {
         link(File(bin, "boldly"), "libboldlycli.so")
         // git and vim, built in (pkgs/build.sh). git finds its helpers in its own exec path.
         link(File(bin, "git"), "libgit.so"); link(File(bin, "vim"), "libvim.so"); link(File(bin, "vi"), "libvim.so")
+        link(File(bin, "curl"), "libcurl.so")
+        // curl finds this phone's certificates (they moved in Android 14); a .curlrc someone writes wins.
+        File(home, ".curlrc").takeUnless { it.exists() }?.writeText("capath = \"$certs\"\n")
         gitExec = File(home, ".local/libexec/git-core")
         link(File(gitExec, "git"), "libgit.so")
         link(File(gitExec, "git-remote-http"), "libgitremotehttp.so"); link(File(gitExec, "git-remote-https"), "libgitremotehttp.so")
@@ -238,6 +241,8 @@ object Sessions {
         "EDITOR=vim", "VISUAL=vim", "VIMRUNTIME=${vimRuntime.path}", "VIM=${vimSys.path}", "GIT_EXEC_PATH=${gitExec.path}",
         "BOLDLY_PACKAGES=${packages.path}", "BOLDLY_WASM_CACHE=${wasmCache.path}",
         "GIT_SSL_CAPATH=$certs", "GIT_CONFIG_NOSYSTEM=1", "GIT_PAGER=cat",
+        // No templates ship with git here; an empty folder keeps git init from warning.
+        "GIT_TEMPLATE_DIR=${File(home, ".local/share/git-core/templates").apply { mkdirs() }.path}",
     )
 
     fun openPhone(cols: Int = 80, rows: Int = 24): Session? {

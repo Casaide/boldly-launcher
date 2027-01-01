@@ -3,8 +3,6 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Phone files: asked for only when the person taps Phone files. -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <!-- Boldly's engine: same signing key. Boldly also checks the caller's signature itself. -->
     <uses-permission android:name="casa.cassidy.boldly.permission.ENGINE" />

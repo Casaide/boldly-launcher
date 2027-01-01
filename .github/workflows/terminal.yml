@@ -115,3 +115,25 @@ jobs:
         run: |
           sh .github/publish.sh "terminal-$VERSION" "Boldly Terminal $VERSION" "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" "$RUNNER_TEMP/out/boldly-terminal-$VERSION-source.tar.gz"
+      # Google Play: the same version as a Play bundle (no All files access),
+      # signed with the upload key. Off until the repository variable
+      # TERMINAL_PLAY_TRACKS names the tracks (for example "internal alpha
+      # production"), because Play takes a new app's first bundle only in Play Console.
+      - name: Google Play
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_TRACKS: ${{ vars.TERMINAL_PLAY_TRACKS }}
+        run: |
+          if [ -z "$PLAY_TRACKS" ]; then echo "::notice::Not sent to Play: set the TERMINAL_PLAY_TRACKS variable once Terminal is on Play"; exit 0; fi
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::Sending to Play needs ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON"; exit 1
+          fi
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf 'boldly.store=%s\nboldly.storePassword=%s\nboldly.alias=upload\nboldly.keyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.p12" "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/upload.properties"
+          aab=$(BOLDLY_UPLOAD_KEYS="$RUNNER_TEMP/upload.properties" BOLDLY_VERSION=$VERSION BOLDLY_OUT="$RUNNER_TEMP/play" sh terminal/play.sh | tail -1)
+          rm -f "$RUNNER_TEMP/upload.p12" "$RUNNER_TEMP/upload.properties"
+          sh .github/play-upload.sh "$aab" "$VERSION" "$RUNNER_TEMP/notes.md" casa.cassidy.boldly.term
