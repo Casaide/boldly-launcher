@@ -82,7 +82,7 @@ class OpenActivity : Activity() {
         }
         pieces = read.pieces
         val home = runCatching { Cue.parse(folder.file("home").readText()) }.getOrDefault(JSONObject())
-        runOnUiThread { review(folder, files, lines, read.skipped, ChangePreview(this, folder.read(night()), store).let { p -> p.build(files, home)?.let { v -> v to lines.filter { about[it] !in p.shows } } }) }
+        runOnUiThread { review(folder, files, lines, read.skipped, ChangePreview(this, folder.read(night()), store).let { p -> p.build(files, home)?.let { v -> v to lines.filter { l -> about[l] !in p.shows && p.says.none { l.startsWith(it) } } } }) }
     }
 
     // A colour said as #RRGGBB gets a dot of that colour in front of it.

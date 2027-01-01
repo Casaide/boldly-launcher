@@ -21,6 +21,8 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
     private val engine = Engine.of(c)
     private val cell by lazy { CellPaint(c, px(58f), look) }
     val shows = HashSet<String>()
+    // Lines the picture says already, by how they start.
+    val says = HashSet<String>()
 
     private fun px(v: Float) = c.dp(v).toInt()
 
@@ -148,6 +150,8 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
         val now = items(after)
         if (now.none { it.toString() !in had }) return null
         if (same(before, after)) shows += "menu.cue"
+        says += "Hold menu apps:"
+        val gone = items(before).filter { b -> now.none { it.toString() == b.toString() } }
         val box = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             val p = px(8f); setPadding(p, p, p, p)
@@ -164,6 +168,17 @@ class ChangePreview(private val c: Context, private val setup: Setup, private va
                 addView(android.widget.ImageView(c).apply { setImageDrawable(c.getDrawable(Glyphs.of(glyph))?.mutate()?.apply { setTint(if (new) look.accent else look.soft) }) }, LinearLayout.LayoutParams(px(20f), px(20f)))
                 addView(TextView(c).apply { text = name; textSize = 15f; setTextColor(look.ink); setPadding(px(12f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                 if (new) addView(TextView(c).apply { text = "New"; textSize = 12f; setTextColor(look.accent); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+            })
+        }
+        // Rows it takes out, crossed through at the end.
+        gone.forEach { i ->
+            val (glyph, name) = row(i)
+            box.addView(LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(px(8f), px(5f), px(8f), px(5f)); alpha = 0.6f
+                addView(android.widget.ImageView(c).apply { setImageDrawable(c.getDrawable(Glyphs.of(glyph))?.mutate()?.apply { setTint(look.soft) }) }, LinearLayout.LayoutParams(px(20f), px(20f)))
+                addView(TextView(c).apply { text = name; textSize = 15f; setTextColor(look.soft); paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG; setPadding(px(12f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(TextView(c).apply { text = "Goes"; textSize = 12f; setTextColor(look.soft) })
             })
         }
         return box
