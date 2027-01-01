@@ -6,7 +6,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import VimScreen from '#lib/components/VimScreen.svelte';
 	import { clip, media } from '#lib/media.ts';
-	import { DESCRIPTION, RELEASES, SHARE, TAGLINE } from '#lib/site.ts';
+	import { DESCRIPTION, PLAY, RELEASES, SHARE, TAGLINE } from '#lib/site.ts';
 
 	let { data } = $props();
 
@@ -35,7 +35,8 @@
 			>
 		</p>
 		<p class="small">
-			Free and open source. Works with Claude, ChatGPT and QVAC. No account, no Google.
+			Free and open source. Works with Claude, ChatGPT and QVAC. No account, no Google services
+			needed.
 		</p>
 	</Hero>
 
@@ -237,12 +238,16 @@
 
 	<section class="get" id="get-it">
 		<h2>Get it</h2>
+		<p class="actions">
+			<a class="button main" href={PLAY} rel="noopener">Get it on Google Play</a>
+		</p>
 		<p>
-			Install it with <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a> to
-			get updates.
+			New versions come out on GitHub first and reach Play a little later. To get them the day
+			they’re out, use <a href="https://github.com/ImranR98/Obtainium" rel="noopener">Obtainium</a>.
+			Boldly Terminal is only on GitHub, so Obtainium is the way to get it.
 		</p>
 		<p class="actions">
-			<a class="button main" href={data.getBoldly} rel="noopener">Add Boldly to Obtainium</a><a
+			<a class="button" href={data.getBoldly} rel="noopener">Add Boldly to Obtainium</a><a
 				class="button"
 				href={data.getTerminal}
 				rel="noopener">Add Boldly Terminal</a

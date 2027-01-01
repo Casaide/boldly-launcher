@@ -3,6 +3,7 @@ export const ORIGIN = __SITE_ORIGIN__;
 export const SITE_NAME = 'Boldly';
 export const REPO = 'https://github.com/Casaide/boldly-launcher';
 export const RELEASES = `${REPO}/releases`;
+export const PLAY = 'https://play.google.com/store/apps/details?id=casa.cassidy.boldly';
 export const ISSUES = `${REPO}/issues`;
 export const SHARE = `${REPO}/issues/new?template=share.yml`;
 export const TAGLINE = 'The last home screen you’ll install.';
