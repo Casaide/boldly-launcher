@@ -115,18 +115,15 @@ jobs:
         run: |
           sh .github/publish.sh "terminal-$VERSION" "Boldly Terminal $VERSION" "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/boldly-terminal-$VERSION-arm64.apk" "$RUNNER_TEMP/out/boldly-terminal-$VERSION-source.tar.gz"
-      # Google Play: the same version as a Play bundle (no All files access),
-      # signed with the upload key. Off until the repository variable
-      # TERMINAL_PLAY_TRACKS names the tracks (for example "internal alpha
-      # production"), because Play takes a new app's first bundle only in Play Console.
+      # Google Play: the same version as a Play bundle, signed with the upload
+      # key. The repository variable TERMINAL_PLAY_TRACKS overrides the tracks.
       - name: Google Play
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          PLAY_TRACKS: ${{ vars.TERMINAL_PLAY_TRACKS }}
+          PLAY_TRACKS: ${{ vars.TERMINAL_PLAY_TRACKS || 'internal alpha production' }}
         run: |
-          if [ -z "$PLAY_TRACKS" ]; then echo "::notice::Not sent to Play: set the TERMINAL_PLAY_TRACKS variable once Terminal is on Play"; exit 0; fi
           if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
             echo "::error::Sending to Play needs ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON"; exit 1
           fi
